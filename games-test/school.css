@@ -1,0 +1,157 @@
+/* The Meadow · Room 12 */
+body[data-game="first-day"] #page{max-width:1440px;padding-inline:clamp(16px,3.25vw,54px)}
+.schoolLayout{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(305px,1fr);align-items:center;gap:clamp(20px,3.1vw,46px);margin:clamp(16px,3.7svh,42px) 0 0}
+.schoolView{min-width:0}
+.schoolStage{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:1.55;border-radius:25px;background:#f6e5cb;box-shadow:0 6px 24px #57392412,0 0 0 1px #754f2e17}
+.schoolStage.live3d{touch-action:pan-y;cursor:grab}
+.schoolStage.live3d:active{cursor:grabbing}
+#schoolCanvas,#schoolStill,#schoolFilm,#schoolVoices,#schoolLayer,#schoolTone{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;object-fit:cover}
+#schoolTone{opacity:0;background:linear-gradient(#ffedaa,#b8ecde);transition:opacity .65s}
+#schoolLayer{display:grid;place-items:center}
+#schoolLayer button{pointer-events:auto}
+#schoolStory{display:flex;flex-direction:column;gap:clamp(12px,1.45vw,22px);text-align:left;align-items:flex-start;width:100%;min-width:0;outline:none}
+#schoolStory h2{font-size:clamp(32px,3.3vw,51px);line-height:1.04;text-wrap:balance;letter-spacing:-.037em}
+#schoolStory p{color:#435964;font-size:clamp(16px,1.36vw,20px);line-height:1.46;text-wrap:pretty}
+#schoolStory .aside12{font-size:15px;padding:11px 15px;border-left:3px solid #dfae5c;background:#fff3db;border-radius:0 13px 13px 0}
+.schoolOptions{width:100%;display:grid;gap:11px}
+.step12,.toolBtn{padding:15px 16px;box-shadow:0 3px 0 #d0dfd8;border:1.5px solid #c8dad3;background:white;color:var(--deep);font-size:clamp(16px,1.27vw,19px);font-weight:650;text-align:left;min-height:55px}
+.step12 span{flex:1}.step12 .arrow{transform:rotate(180deg);width:1.25em;height:1.25em}
+.chosen12{background:#136c68;border-color:#136c68;color:white;box-shadow:0 3px 0 #0b504c}
+.step12:hover,.toolBtn:hover{background:#e4f2ec}.chosen12:hover{background:#105954}
+.sceneBar,.schoolLinks{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;color:#526973;font-size:14px}
+.sceneBar{padding:12px 0 0;min-height:51px}.sceneBar span:first-child{flex:1}
+.sceneBar button{font-size:14px;padding:8px 13px;min-height:39px}.sceneBar .ic{width:19px;height:19px}
+.schoolLinks{justify-content:flex-start;gap:4px 21px}.schoolLinks button.text{padding:4px 0;min-height:34px;font-size:15px}
+.emotion12,.toolGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+.emotion12 .soft{border-radius:14px;min-height:54px;padding:10px 8px;font-size:16px}
+.emotion12 .soft:nth-child(2),.toolBtn:nth-child(1){background:#ffebbd;color:#653f0e}
+.emotion12 .soft:nth-child(3),.toolBtn:nth-child(3){background:#fad9ca;color:#803827}
+.emotion12 .soft:nth-child(4),.toolBtn:nth-child(4){background:#dce8ff;color:#2d467b}
+.emotion12 .soft:hover,.toolBtn:hover{box-shadow:inset 0 0 0 2px currentColor}
+.toolBtn{min-height:104px;flex-direction:column;gap:7px;padding:10px 6px;text-align:center;border:0;background:#cdf0e5}
+.toolBtn .ic{height:32px;width:32px}.toolBtn:nth-child(1){box-shadow:0 3px 0 #e4c47d}
+.toolBtn:nth-child(3){box-shadow:0 3px 0 #ddaa9c}.toolBtn:nth-child(4){box-shadow:0 3px 0 #b3c6eb}
+#schoolVoices{opacity:0}.talk{position:absolute;background:#fffef7f5;box-shadow:0 3px 16px #3e293529;border-radius:22px;padding:9px 14px;font-weight:700;font-size:clamp(12px,1.12vw,18px);line-height:1.24;animation:talk12 5.5s ease-in-out infinite}
+.talk:after{content:"";position:absolute;left:37%;bottom:-8px;border-top:11px solid #fffefa;border-inline:9px solid transparent}
+.t0{top:17%;left:6%}.t1{right:9%;top:20%;animation-delay:-2.15s}.t1:after{left:65%}
+.t2{left:31%;top:38%;animation-delay:-3.5s}.t3{right:35%;top:7%;animation-delay:-4.43s}
+@keyframes talk12{0%,100%{transform:translateY(3px);opacity:0}13%,46%{transform:translateY(-3px);opacity:1}56%,92%{opacity:0}}
+.easy12 .talk{animation:none}.easy12 .t2,.easy12 .t3{display:none}
+.breath12,.touch12{display:grid;place-items:center;width:100%;height:100%;background:#fff7e791;backdrop-filter:blur(4px)}
+#puff12,.touch12 .ic{color:#166862;background:#e5fbf5;box-shadow:inset -16px -18px 40px #498c9d30,0 0 0 11px #fff9de8c,0 0 0 24px #fdfbea55,0 12px 26px #1a495230;border-radius:50%;width:34%;aspect-ratio:1;display:grid;place-items:center}
+#puff12 .ic{width:45%;height:45%}
+.touch12 .ic{width:26%;height:auto;padding:5%;transition:scale .3s}.touch12.pressed .ic{scale:.84}
+#schoolStory .cue12{color:var(--deep);font-weight:bold}
+.pin12{position:absolute;translate:-50% -50%;background:#fff7d5;color:#133e4a;border:3px solid #ffba44;box-shadow:0 3px 7px #42230d50;border-radius:50%;height:clamp(39px,4.1vw,52px);aspect-ratio:1;font-size:19px;font-weight:bold}
+#schoolBall{position:absolute;translate:-50% -50%;aspect-ratio:1;background:radial-gradient(circle at 31% 25%,#ffae5f,#ee5324 67%,#ad3524);border-radius:50%;pointer-events:none;box-shadow:0 4px 10px #260e111f}
+#schoolBall:after{content:'';position:absolute;inset:1% 24%;border-inline:3px solid #ffe59d;border-radius:50%;rotate:26deg}
+.power12{width:100%}.power12 label{display:flex;justify-content:space-between;font-size:14px;font-weight:700}.power12 input{width:100%;margin:0;accent-color:var(--teal);height:40px}
+.cover.first-day{background:#fff3d3 url(art/school/room.webp) center/cover}
+.cover.first-day .stamp12{position:absolute;top:10px;left:11px;display:block;color:white;background:#184947;font-weight:750;padding:5px 10px;border-radius:12px;font-size:12px;line-height:1.2;box-shadow:0 2px 5px #0925262b}
+#notes12{width:min(100%,1100px);margin:24px auto 0;border-top:1px solid var(--line);color:var(--muted)}
+#notes12 summary{cursor:pointer;display:flex;gap:10px;align-items:center;padding:15px 0;list-style:none;font-size:15px;font-weight:650;color:var(--deep)}
+#notes12 summary::-webkit-details-marker{display:none}
+#notes12 summary:after{content:'+';margin-left:auto;font-size:24px;line-height:1}
+#notes12[open] summary:after{content:'−'}
+#notes12 summary:focus-visible{outline:3px solid #b95d26;border-radius:8px}
+#notes12+footer{margin-top:0!important}
+.noteBody{padding:6px 0 21px;max-width:770px;font-size:16px;line-height:1.55}
+.noteBody h3{font:500 29px/1.2 var(--serif);color:var(--ink);margin:0 0 8px}
+.noteBody p+p{margin-top:10px}.noteBody .source12{font-size:14px}
+.noteBody a{display:inline-block}
+@media(min-width:1050px){.tiles:has(.first-day){grid-template-columns:repeat(3,minmax(0,1fr));gap:20px 23px}.tiles:has(.first-day) .cover{aspect-ratio:2.01}}
+@media(min-width:761px) and (max-width:1049px){.tiles:has(.first-day){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:960px){
+ .schoolLayout{grid-template-columns:1fr;gap:12px;margin:15px auto 0;max-width:736px}
+ .schoolView{width:100%;margin:auto}.schoolStage{width:min(100%,68svh);margin:auto}
+ .sceneBar{margin:auto;width:min(100%,68svh)}
+ #schoolStory{margin:0 auto;max-width:626px;gap:12px}
+ #schoolStory h2{font-size:clamp(29px,4.6vw,40px)}
+ #schoolStory p{font-size:17px}
+ .step12{padding:11px 15px;min-height:48px}
+ .emotion12{grid-template-columns:repeat(3,1fr)}.emotion12 .soft{min-height:46px}
+ .toolGrid{grid-template-columns:repeat(4,1fr)}.toolBtn{font-size:15px;min-height:88px}
+}
+@media(max-width:760px){
+ #notes12{margin-top:15px}#notes12 summary{font-size:14px;padding:12px 1px}
+ .schoolLayout{margin-top:10px;gap:8px}
+ .schoolStage{border-radius:18px}.sceneBar{font-size:12px;padding-top:6px;min-height:42px}.sceneBar button{font-size:13px;min-height:36px;padding:6px 10px}
+ #schoolStory{gap:10px}#schoolStory h2{font-size:30px}
+ #schoolStory p{font-size:16px;line-height:1.35}#schoolStory .aside12{padding:8px 12px;font-size:14px}
+ .schoolOptions{gap:9px}.step12{font-size:16px;min-height:45px;padding:9px 12px}
+ .talk{font-size:12px;padding:6px 9px}.t0{left:3%;top:14%}.t1{right:3%;top:22%}.t2{top:38%;left:34%}
+ .t3{top:4%;right:25%}
+ .schoolLinks button.text{font-size:14px}
+ .toolGrid{grid-template-columns:1fr 1fr}.toolBtn{min-height:73px;gap:3px}.toolBtn .ic{height:26px;width:26px}
+ .emotion12{grid-template-columns:1fr 1fr;gap:9px}.emotion12 .soft{min-height:42px}
+}
+@media(max-height:560px) and (orientation:landscape) and (min-width:621px){
+ .schoolLayout{grid-template-columns:1.23fr 1fr;max-width:none;gap:16px;align-items:start}.schoolStage,.sceneBar{width:100%}
+ #schoolStory h2{font-size:24px}#schoolStory p,.step12{font-size:14px}.step12{min-height:38px;padding:7px}.toolGrid{grid-template-columns:1fr 1fr}.toolBtn{min-height:56px;flex-direction:row}
+}
+
+.step12.chosen12 .arrow{color:#fff}
+#schoolStory>.primary{min-width:50%}
+#schoolStage:not(.live3d) #schoolCanvas{visibility:hidden}
+@media(max-height:710px) and (max-width:760px) and (orientation:portrait){
+ .schoolLayout{gap:5px;margin-top:6px}
+ .schoolStage,.sceneBar{width:min(100%,48svh)}
+ #schoolStory{gap:8px}
+ #schoolStory h2{font-size:27px}
+ #schoolStory p{font-size:15px}
+ .schoolOptions{gap:7px}.step12{padding:8px 11px;min-height:43px}
+ .toolBtn{min-height:63px;padding:6px}
+}
+
+@media(max-width:600px){
+ .sceneBar{gap:4px 7px}
+ .sceneBar #cameraHint{font-size:12px;line-height:1.25}
+ .sceneBar #simple12{padding-inline:2px;font-size:12px}
+}
+/* Keep the scene cues above the cast. A static alternative is available in settings. */
+#schoolStage.fixed12{cursor:default;touch-action:pan-y}
+#schoolVoices .t0{top:6%;left:4%}
+#schoolVoices .t1{top:13%;right:5%}
+#schoolVoices .t2{top:13%;left:31%}
+#schoolVoices .t3{top:3%;right:35%}
+#schoolVoices .talk{padding:.47em .81em;max-width:47%;text-align:center}
+#schoolStage:after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 40% 46%,transparent 58%,#44203a16 100%);border-radius:inherit;box-shadow:inset 0 0 0 1px #632e1721}
+#schoolBall{z-index:1}
+#schoolLayer{z-index:2}
+#schoolLayer .grab12{position:absolute;translate:-50% -50%;width:max(11%,48px);aspect-ratio:1;border-radius:50%;border:2px dashed #fff6d8;box-shadow:0 0 0 2px #95561666;background:transparent;left:58%;top:87%;transition:box-shadow .2s}
+.grab12 span{position:absolute;bottom:112%;white-space:nowrap;font-size:clamp(13px,1.2vw,17px);padding:.38em .78em;background:#fff9e6;box-shadow:0 3px 12px #623a1230;border-radius:30px}
+#schoolLayer .grab12:hover{box-shadow:0 0 0 7px #ffe19999}
+#schoolStory .power12 input{cursor:pointer}
+.schoolStage:not(.live3d) #schoolStill{object-fit:fill}
+@media(max-width:600px){
+ #schoolVoices .t1{top:7%}
+ #schoolVoices .t2{top:9%}
+ #schoolVoices .t3{top:4%}
+ #schoolVoices .talk{font-size:clamp(10px,3vw,14px)}
+}
+#schoolLayer .pin12{translate:-50% -50%;background:#fff7d5;box-shadow:0 2px 5px #44211130;font-size:clamp(14px,1.5vw,19px);height:clamp(33px,3.3vw,45px);margin-top:-9%;border:2px solid #e8a32e}
+#schoolLayer .pin12:after{content:"";position:absolute;top:100%;border-top:8px solid #e8a32e;border-inline:6px solid transparent}
+#schoolLayer .pin12[data-v="0"]{margin-top:0;margin-left:-10%}
+#schoolLayer .pin12[data-v="0"]:after{top:40%;left:100%;rotate:-90deg}
+#schoolLayer .pin12[data-v="1"]{margin-top:-10%}
+#schoolLayer .pin12[data-v="2"]{margin-top:10%}
+#schoolLayer .pin12[data-v="2"]:after{top:-8px;rotate:180deg}
+#schoolBall.landed12{clip-path:ellipse(53% 43% at 50% 23%)}
+#schoolLayer .pinwheel12{position:absolute;translate:-50% -50%;width:max(49px,11%);aspect-ratio:1;border-radius:50%;font:650 14px var(--body);color:var(--deep);padding-top:0;line-height:1;text-indent:-9999px}
+.pinwheel12:after{content:"Spin";text-indent:0;background:#fff7d5;position:absolute;top:100%;border-radius:25px;padding:.4em .9em;box-shadow:0 2px 6px #592c1240}
+.pinwheel12:hover:after{background:white}
+#schoolStage .breath12{background:linear-gradient(#bee6ed94,#fff3bc98);backdrop-filter:blur(7px)}
+#schoolStage #puff12{height:80%;width:auto;aspect-ratio:16/21;background:transparent;box-shadow:none;will-change:transform}
+#puff12 svg{height:100%;width:100%;filter:drop-shadow(0 10px 12px #973d2926)}
+#schoolStory .findList{grid-template-columns:repeat(3,minmax(0,1fr))}
+#schoolStory .findList .soft{padding:8px 4px;font-size:clamp(14px,1.5vw,17px)}
+#schoolStory .findList .ic{width:1em}
+@media(max-width:600px){
+ .sceneBar #cameraHint{flex-basis:94px}
+ #schoolStage.fixed12+.sceneBar #cameraHint{display:none}
+ #schoolVoices .t2,#schoolVoices .t3{display:none}
+}
+@media(max-width:379px){
+ .sceneBar #cameraHint{display:none}
+ #schoolLayer .grab12{width:40px}
+}

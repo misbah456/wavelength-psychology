@@ -1,0 +1,70 @@
+/* Shared-screen play. Keep the number visible while a partner names a picture. */
+.wideBoard .memory,.wideBoard .square{border-radius:16px}
+.wideBoard .cardID,.wideBoard .matched,.numbered .gridboard .occupied .num,.numbered .gridboard .tip .num{
+ position:absolute;inset:5% auto auto 5%;display:grid;place-items:center;min-width:1.45em;height:1.45em;
+ font-size:clamp(11px,1.55svh,15px);font-weight:700;background:var(--paper);box-shadow:0 1px 4px #1544451a;
+ border-radius:2em;color:var(--deep);z-index:1
+}
+.wideBoard .matched{left:auto;right:4%;background:var(--deep);color:white;padding:.12em}
+.numbered .wideBoard .cardID,.numbered .gridboard .occupied .num,.numbered .gridboard .tip .num{font-size:clamp(14px,2.2svh,21px)}
+.wideBoard .picked .face{box-shadow:inset 0 0 0 4px var(--teal)}
+.wideBoard .square.gold{background:#ffe197;box-shadow:inset 0 0 0 4px #efb541}
+.wideBoard .square.tip{background:#ffefbd}
+.wideBoard .square.gold img{animation:land .33s ease-out}
+.wideBoard .square.gold:nth-child(even) img{animation-delay:.07s}
+.wideBoard .side .row{min-height:48px}
+.wideBoard [aria-disabled=true],.musicGame [aria-disabled=true],.roadGame [aria-disabled=true]{cursor:default}
+.wideBoard [aria-disabled=true]:active,.roadGame [aria-disabled=true]:active{transform:none}
+.musicGame .beads i{transition:transform .16s ease-out,background .16s ease-out}
+.musicGame .beads .playing{background:#ffd780;box-shadow:0 0 0 2px #fff;color:#113f49;transform:translateY(-16%)}
+.musicGame .beads .filled .ic{width:76%;height:76%}
+.musicGame .pad[aria-disabled=true]:not(.lit):hover{transform:none}
+.musicGame .pad.lit{transform:translateY(-4px)}
+.musicGame .controls .row{min-height:48px}
+.musicGame .bubble span{line-height:1.35}
+.roadGame .trailLegend{
+ display:flex;align-items:center;gap:8px;justify-content:center;color:var(--ink);font-size:clamp(14px,1.15vw,17px)
+}
+.trailLegend span{
+ display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:10px;text-align:left;
+ padding:7px 16px;border:1px solid #ccded8;border-radius:18px;line-height:1.18;font-size:.87em;background:#fff
+}
+.trailLegend b{font-size:1.26em}
+.trailLegend .goArrow,.trailLegend .stopSquare{width:23px;background:#157455;grid-row:span 2}
+.trailLegend .stopSquare{width:19px;margin-inline:2px;background:#bd4a38}
+.roadGame [aria-disabled=true]{opacity:.73}
+.roadGame .feedback{margin:0}
+.roadGame #rider.rolling>i:before,.roadGame #rider.rolling>i:after{animation:rollWheel .62s linear}
+.roadGame #rider>i:before,.roadGame #rider>i:after{
+ background:conic-gradient(#fffcf6 13%,#efae5c 13% 38%,#fffcf6 38% 63%,#efae5c 63% 88%,#fffcf6 88%)
+}
+@keyframes rollWheel{to{rotate:1turn}}
+@media(max-width:760px){
+ .musicGame .controls .row,.wideBoard .side .row{min-height:43px}
+ .musicGame .controls .row button,.wideBoard .side .row button{padding-inline:12px}
+ .wideBoard .memory,.wideBoard .square{border-radius:12px}
+ .musicGame .beads i{width:min(6%,18px)}
+ .musicGame .bubble span{font-size:.86em}
+ .roadGame .trailLegend span{padding:6px 13px;column-gap:8px}
+ .roadGame .feedback{min-height:1.5em}
+}
+@media(max-width:365px),(max-width:930px) and (min-width:761px){
+ .musicGame .controls .row button,.wideBoard .side .row button{font-size:14px;padding-inline:10px}
+ .musicGame .bubble{padding:10px 7px}
+ .wideBoard .memory .face small{font-size:clamp(8px,2.35vw,11px)}
+}
+@media(max-height:650px) and (max-width:760px){
+ .musicGame .controls .row,.wideBoard .side .row{min-height:37px}
+ .musicGame .bubble{padding:7px;font-size:14px}
+ .roadGame .trailLegend span{padding-block:4px}
+}
+@media(max-height:460px) and (orientation:landscape){
+ .musicGame .scene{height:max(190px,60svh)}
+ .musicGame .pads{width:min(46svh,100%)}
+ .musicGame .bubble{width:59%;left:auto;right:4%;top:43%;transform:translateY(-50%);font-size:14px}
+ .musicGame .actor{width:32%;left:1%;height:78%;bottom:14%}
+ .musicGame .beads{height:15px}
+ .wideBoard .side .row button,.musicGame .controls .row button{font-size:13px;padding-inline:8px}
+ .roadGame .controls{gap:6px}
+ .roadGame .signBox{height:105px}
+}

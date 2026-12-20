@@ -33,6 +33,54 @@
 .g.teal{--c:var(--teal);--cd:var(--teal-deep)}.g.coral{--c:var(--coral);--cd:var(--coral-deep)}.g.blue{--c:var(--blue);--cd:var(--blue-deep)}.g.sun{--c:#a36c00;--cd:var(--sun-deep)}.g.green{--c:#23805a;--cd:#165c40}
 .fine{max-width:none;text-align:left}
 @media (min-width:700px){.wrap{max-width:54rem}.glist{grid-template-columns:1fr 1fr;gap:16px}.g:last-child:nth-child(odd){grid-column:1/-1}.g{padding:20px 18px 20px 20px}}
+/* Compact phone gallery. Desktop retains the original list. */
+.preview{display:none}
+@media(max-width:699px){
+ .wrap{padding-inline:clamp(12px,4vw,20px)}
+ .screen{justify-content:flex-start;gap:14px;padding-top:12px}
+ .talk{min-height:0;align-items:center;padding:0 4px;overflow:visible;box-shadow:none;background:none}
+ .talk:before,.talk:after{display:none}
+ .talk .buddy{width:68px}
+ .talk-side{justify-content:center}
+ .talk .bubble{font-size:.875rem;line-height:1.38;margin:0;padding:11px 14px}
+ .talk .bubble:before{bottom:40%}
+ .glist{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px}
+ .g{display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:hidden;padding:0;border-radius:18px;box-shadow:0 1px 2px #16253f10,0 5px 15px #16253f0d,0 0 0 1px #16253f0e}
+ .g .tile,.g .chev,.g .tag,.g .long{display:none}
+ .g .caption{padding:11px 12px 13px}
+ .g h2{font-size:clamp(.94rem,4vw,1.2rem);letter-spacing:-.035em}
+ .g p{margin-top:5px;font-size:.8125rem;line-height:1.38;color:#465369;text-wrap:pretty}
+ .preview{display:grid;position:relative;isolation:isolate;place-items:center;aspect-ratio:1.56;overflow:hidden;background:#d9ece6 center/cover}
+ .preview>*{filter:drop-shadow(0 3px 2px #26203336)}
+ .teal{grid-column:1/-1;display:grid;grid-template-columns:43% 1fr}
+ .teal .preview{background-image:url(/games/previews/pond.webp);aspect-ratio:auto;height:100%;min-height:clamp(105px,29vw,150px)}
+ .teal .buddy{position:absolute;height:84%;width:auto;max-width:80%}
+ .teal .wind{position:absolute;top:15%;right:10%;font-size:24px;color:#fff}
+ .teal .tag{display:block;font-size:.74rem}
+ .coral .preview{background-image:url(/games/previews/hill.webp)}
+ .ride{position:absolute;bottom:16%;height:77%;aspect-ratio:1;left:19%;rotate:-6deg}
+ .ride .buddy{height:90%;width:auto;margin:auto}
+ .ride .board{display:block;width:100%;margin-top:-6%}
+ .finish{position:absolute;right:9%;bottom:18%;font-size:clamp(26px,8vw,40px);color:#cc4123}
+ .blue .preview{background-image:url(/games/previews/dusk.webp)}
+ .pads{position:absolute;height:75%;aspect-ratio:1;display:grid;grid-template:repeat(2,minmax(0,1fr)) / repeat(2,minmax(0,1fr));gap:7%;rotate:7deg}
+ .pads i{min-width:0;min-height:0;display:grid;grid-template:100% / 100%;place-items:center;background:#44b9aa;color:white;border-radius:24%;box-shadow:inset 0 2px #ffffff77,0 3px #144b4e}
+ .pads i:nth-child(2){background:#f3b63a;box-shadow:inset 0 2px #ffffff88,0 3px #bd7e1e,0 0 10px #ffe8ad}
+ .pads i:nth-child(3){background:#ef8263;box-shadow:0 3px #b4432b}
+ .pads i:last-child{background:#8496e6;box-shadow:0 3px #3a4fa3}
+ .pads .ic{width:68%;height:68%}
+ .sun .preview{background-image:url(/games/previews/camp.webp)}
+ .sun .preview i{position:absolute;bottom:14%;width:35%;background:#ffefd2;border:3px solid white;border-radius:16%;overflow:hidden}
+ .sun svg{display:block;width:100%}
+ .sun i:first-child{left:10%;rotate:-14deg}
+ .sun i:nth-child(2){z-index:1;bottom:22%;background:#e5f5fc}
+ .sun i:last-child{right:10%;rotate:14deg}
+ .green .preview{background-image:url(/games/previews/pond.webp)}
+ .xo{position:absolute;height:80%;background:#fffefa;border-radius:16%;padding:3%;rotate:-7deg}
+ @media(max-width:360px){.g .caption{padding:10px 9px}.glist{gap:11px 9px}.g h2{font-size:.88rem}}
+ @media(max-width:300px){.glist{grid-template-columns:1fr}.teal{display:flex}}
+}
+@media(min-width:700px){.g .short{display:none}}
 </style>
 </head>
 <body>
@@ -48,11 +96,11 @@
     <div class="talk-side"><p class="bubble" id="say" aria-live="polite">Hi! Pick a game. Some build skills, and some are just for fun.</p></div>
   </div>
   <div class="glist">
-    <a class="card g teal rise" style="--i:1" href="/games/brain-buttons"><span class="tile" data-icon="wind"></span><span><h2>Brain Buttons</h2><p>Help the worried buddy feel calm with breathing, happy thoughts, a dance party, and the 5 senses.</p><span class="tag">Calming skills · 5 min</span></span><span class="chev" data-icon="back"></span></a>
-    <a class="card g coral rise" style="--i:2" href="/games/stop-and-go"><span class="tile" data-icon="light"></span><span><h2>Stop and Go</h2><p>Tap on green. Hands off on red. Help the buddy roll to the flag.</p><span class="tag">Practice stopping · 1 min</span></span><span class="chev" data-icon="back"></span></a>
-    <a class="card g blue rise" style="--i:3" href="/games/copy-cat"><span class="tile" data-icon="sparkle"></span><span><h2>Copy Cat</h2><p>Watch the lights, then copy the pattern. Each round adds one more.</p><span class="tag">Memory · 1 player</span></span><span class="chev" data-icon="back"></span></a>
-    <a class="card g sun rise" style="--i:4" href="/games/friend-match"><span class="tile" data-icon="cards"></span><span><h2>Friend Match</h2><p>Flip the cards and find each pair of friends. Play alone or take turns.</p><span class="tag">Just for fun · 1 or 2 players</span></span><span class="chev" data-icon="back"></span></a>
-    <a class="card g green rise" style="--i:5" href="/games/three-in-a-row"><span class="tile" data-icon="grid"></span><span><h2>Three in a Row</h2><p>The classic. Get three in a row. Play a friend, or play the buddy.</p><span class="tag">Just for fun · 1 or 2 players</span></span><span class="chev" data-icon="back"></span></a>
+    <a class="card g teal rise" style="--i:1" href="/games/brain-buttons"><span class="tile" data-icon="wind"></span><span class="preview" aria-hidden="true"><svg class="buddy" data-mood="calm"></svg><span class="wind" data-icon="wind"></span></span><span class="caption"><h2>Brain Buttons</h2><p class="short">Breathe, dance or explore your senses.</p><p class="long">Help the worried buddy feel calm with breathing, happy thoughts, a dance party, and the 5 senses.</p><span class="tag">Calming skills · 5 min</span></span><span class="chev" data-icon="back"></span></a>
+    <a class="card g coral rise" style="--i:2" href="/games/stop-and-go"><span class="tile" data-icon="light"></span><span class="preview" aria-hidden="true"><span class="finish" data-icon="flag"></span><span class="ride"><svg class="buddy" data-mood="happy"></svg><svg class="board" viewBox="0 0 134 34" aria-hidden="true"><rect x="2" y="2" width="130" height="16" rx="8" fill="#ef8263"/><rect x="2" y="2" width="130" height="6" rx="3" fill="#fff" opacity=".25"/><g class="wheel"><circle cx="30" cy="22" r="11" fill="#16253f"/><path d="M30 14v16M22 22h16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></g><g class="wheel"><circle cx="104" cy="22" r="11" fill="#16253f"/><path d="M104 14v16M96 22h16" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/></g></svg></span></span><span class="caption"><h2>Stop and Go</h2><p class="short">Tap on green. Freeze on red.</p><p class="long">Tap on green. Hands off on red. Help the buddy roll to the flag.</p><span class="tag">Practice stopping · 1 min</span></span><span class="chev" data-icon="back"></span></a>
+    <a class="card g blue rise" style="--i:3" href="/games/copy-cat"><span class="tile" data-icon="sparkle"></span><span class="preview" aria-hidden="true"><span class="pads"><i><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="15" fill="currentColor"/></svg></i><i><svg class="ic" viewBox="0 0 48 48"><path fill="currentColor" d="M24 2 31 16 46 19 35 30 38 46 24 38 10 46 13 30 2 19 17 16Z"/></svg></i><i><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 9 40 37H8Z" fill="currentColor" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/></svg></i><i><svg class="ic" viewBox="0 0 48 48" aria-hidden="true"><rect x="10" y="10" width="28" height="28" rx="7" fill="currentColor"/></svg></i></span></span><span class="caption"><h2>Copy Cat</h2><p class="short">Copy the pattern of lights.</p><p class="long">Watch the lights, then copy the pattern. Each round adds one more.</p><span class="tag">Memory · 1 player</span></span><span class="chev" data-icon="back"></span></a>
+    <a class="card g sun rise" style="--i:4" href="/games/friend-match"><span class="tile" data-icon="cards"></span><span class="preview" aria-hidden="true"><i><svg viewBox="0 0 100 104" aria-hidden="true"><g fill="#17100c"><circle cx="20" cy="30" r="14"/><circle cx="80" cy="30" r="14"/><path d="M22 52q0-30 28-30t28 30q-8-14-28-14T22 52Z"/></g><path d="M26 104q0-22 24-22t24 22Z" fill="#7a63c9"/><circle cx="50" cy="56" r="28" fill="#6b4226"/><path d="M22 54q2-30 28-30t28 30q-8-14-28-14T22 54Z" fill="#17100c"/><circle cx="39" cy="57" r="3.4" fill="#16253f"/><circle cx="61" cy="57" r="3.4" fill="#16253f"/><circle cx="32" cy="66" r="5" fill="#f29a8e" opacity=".55"/><circle cx="68" cy="66" r="5" fill="#f29a8e" opacity=".55"/><path d="M41 68q9 9 18 0" fill="none" stroke="#16253f" stroke-width="2.6" stroke-linecap="round"/></svg></i><i><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M26 104q0-22 24-22t24 22Z" fill="#4f7fd0"/><circle cx="50" cy="56" r="28" fill="#f6d7c0"/><path d="M21 54q-2-34 29-34t29 34q-8-16-29-16T21 54Z" fill="#b5532a"/><circle cx="39" cy="57" r="3.4" fill="#16253f"/><circle cx="61" cy="57" r="3.4" fill="#16253f"/><circle cx="32" cy="66" r="5" fill="#f29a8e" opacity=".55"/><circle cx="68" cy="66" r="5" fill="#f29a8e" opacity=".55"/><path d="M41 68q9 9 18 0" fill="none" stroke="#16253f" stroke-width="2.6" stroke-linecap="round"/><g fill="none" stroke="#16253f" stroke-width="2.2"><circle cx="39" cy="57" r="8"/><circle cx="61" cy="57" r="8"/><path d="M47 57h6"/></g></svg></i><i><svg viewBox="0 0 100 104" aria-hidden="true"><path d="M14 92q-2-70 36-72 38 2 36 72-10 8-36 8t-36-8Z" fill="#3f7f86"/><path d="M26 104q0-22 24-22t24 22Z" fill="#3f7f86"/><circle cx="50" cy="56" r="28" fill="#c98f62"/><path d="M24 54q2-26 26-26t26 26q-8-12-26-12T24 54Z" fill="#3f7f86"/><circle cx="39" cy="57" r="3.4" fill="#16253f"/><circle cx="61" cy="57" r="3.4" fill="#16253f"/><circle cx="32" cy="66" r="5" fill="#f29a8e" opacity=".55"/><circle cx="68" cy="66" r="5" fill="#f29a8e" opacity=".55"/><path d="M41 68q9 9 18 0" fill="none" stroke="#16253f" stroke-width="2.6" stroke-linecap="round"/></svg></i></span><span class="caption"><h2>Friend Match</h2><p class="short">Flip the cards to find matching faces.</p><p class="long">Flip the cards and find each pair of friends. Play alone or take turns.</p><span class="tag">Just for fun · 1 or 2 players</span></span><span class="chev" data-icon="back"></span></a>
+    <a class="card g green rise" style="--i:5" href="/games/three-in-a-row"><span class="tile" data-icon="grid"></span><span class="preview" aria-hidden="true"><svg class="xo" viewBox="0 0 90 90" fill="none" stroke-linecap="round"><path d="M30 3V87M60 3V87M3 30H87M3 60H87" stroke="#b9dbd6" stroke-width="3"/><g stroke="#de6342" stroke-width="5"><circle cx="45" cy="15" r="9"/><circle cx="15" cy="45" r="9"/></g><path stroke="#167578" stroke-width="5" d="M7 7l16 16m0-16L7 23M37 37l16 16m0-16L37 53M67 67l16 16m0-16L67 83"/></svg></span><span class="caption"><h2>Three in a Row</h2><p class="short">Get three in a row to win.</p><p class="long">The classic. Get three in a row. Play a friend, or play the buddy.</p><span class="tag">Just for fun · 1 or 2 players</span></span><span class="chev" data-icon="back"></span></a>
   </div>
   <p class="fine">These games have no accounts, no ads, and no tracking. Nothing a child does here is saved or sent anywhere. They are for practice and play, and are not therapy or medical advice.</p>
 </section>
