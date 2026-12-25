@@ -197,13 +197,15 @@ const icon=Play.icon, img=(n,cl='',alt='')=>typeof Friends!=='undefined'&&Friend
 const b=(cmd,label,cls='',v='',extra='')=>`<button class="${cls}" data-c="${cmd}" data-v="${v}" type="button" ${extra}>${label}</button>`;
 const row=(...a)=>'<div class="row">'+a.join('')+'</div>';
 const group=(cmd,names,active,aria='Options')=>`<div class="seg" role="group" aria-label="${aria}">${names.map((t,i)=>b(cmd,t,'',i,'aria-pressed="'+(active===i)+'"')).join('')}</div>`;
+// The one quiet way to other rules, speeds and sizes. It looks the same in every game.
+const waysButton=(text='More ways to play')=>b('ways',icon('ways')+'<span>'+text+'</span>','text moreWays');
 const label=t=>'<span class="tag">'+t+'</span>', hint=t=>'<p class="hint">'+t+'</p>';
 const dots=(n,k)=>`<span class="steps" aria-label="${k} of ${n}">${range(n).map(i=>'<i class="'+(i<k?'on':'')+'"></i>').join('')}</span>`;
 const shell=(left,right,cls='')=>`<div class="shell ${cls}">${left}<div class="controls">${right}</div></div>`;
 const scene=(name,content,cl='')=>`<div class="scene ${name} ${cl}">${content}</div>`;
 const friend=(art,words,bg='hill',cl='')=>scene(bg,`<p class="bubble" id="speech" role="status">${words}</p>${img(art,'actor '+cl)}`,'withFriend');
 const note=(slot=0,dur=.28)=>Play.tone([293.66,369.99,440,554.37,659,880][slot%6],0,dur,'sine',.13);
-let current='',game=null,paused=false,prior=null,filter=0,bigLabels=false;
+let current='',game=null,paused=false,prior=null,bigLabels=false;
 const modules={}, tasks=new Set();
 function arm(t){
  t.start=performance.now();
@@ -238,29 +240,25 @@ function preserve(node,html){
 }
 function draw(html){preserve(el('app'),html)}
 // Only world props and display preferences travel. Activities discard their own answers.
-function newVisit(){return {dusk:false,season:'spring',painted:false,mapStill:false,paperMap:false,largeShelf:false,hideSigns:false,kiteFree:false,readerDocked:false,pondStill:false,plane:null,boat:null,sky:null,seen:[]}}
+function newVisit(){return {dusk:false,season:'spring',painted:false,mapStill:false,paperMap:false,kind:0,hideSigns:false,kiteFree:false,readerDocked:false,pondStill:false,plane:null,boat:null,sky:null,seen:[]}}
 let visit=newVisit(),homeView='map',pending=null,entrySerial=0,loading3d=null,originButton='';
 function setHomeView(view){
  homeView=view==='library'?'library':'map';
  openGame();
 }
+// Every game has the same three buttons in the same places: the way back, sound, and Pause.
+// Everything a grown-up might want sits behind Pause.
 function topbar(){
- const name=current?games[current][0]:'The Meadow';
+ const name=current?games[current][0]:'The Meadow',from=homeView==='map'?'Map':'Games';
  document.title=name+' · Wavelength Psychology';
  const sound=b('audio','','circle','','id="audio"');
- const options=b('options','<span class="sliders"><i></i><i></i><i></i></span>','circle','','aria-label="Play settings"');
- const adults=b('pause',current?'<span class="pauseMark"></span><span class="long">Pause</span>':icon('grown')+'<span>For adults</span>','light session','','aria-label="'+(current?'Pause and open session tools':'For adults and session tools')+'"');
- const homeText=homeView==='map'?'Map':'Games';
- const navigation=current?
-  b('home',icon('back')+'<span>'+homeText+'</span>','back','','aria-label="Back to '+homeText.toLowerCase()+'"')+'<h1>'+name+'</h1>':
-  Meadow.masthead(homeView);
- el('bar').innerHTML='<div class="barInner">'+navigation+'<div class="tools">'+adults+sound+options+'</div></div>';
+ el('bar').innerHTML='<div class="barInner">'+(current?
+  b('home',icon('back')+'<span>'+from+'</span>','back','','aria-label="Back to '+from.toLowerCase()+'"')+'<h1>'+name+'</h1><div class="tools">'+sound+
+   b('pause','<span class="pauseMark"></span>','circle','','aria-label="Pause" title="Pause"')+'</div>':
+  Meadow.masthead(homeView,sound))+'</div>';
  soundButton();
- el('foot').innerHTML=current?b('restart','Restart<span class="wide"> game</span>','text')+b('switch','All games','text')+b('ideas','Play together','text'):
-  '<div class="bottomWord">'+img('Signature','','Wavelength Psychology')+'</div><span>Just for this visit. No saved answers.</span><div class="endLinks">'+
-   (homeView==='library'?b('shelfSize',visit.largeShelf?'Ticket view':'<span>Larger pictures<span class="wideOnly"> &amp; filters</span></span>','text')+
-    // Games that show a moving cover also show how to stop it.
-    (typeof Covers!=='undefined'&&Covers.available()?b('stillCovers',visit.mapStill?'Play motion':'Pause motion','text'):''):'')+b('guide','Session guide','text')+b('confirm','Fresh start','text')+'</div>';
+ el('foot').hidden=!!current;
+ el('foot').innerHTML=current?'':'<div class="bottomWord">'+img('brand/logo','','Wavelength Psychology')+'</div><span>Nothing here is saved. It all clears when you leave.</span>'+b('grownups','For grown-ups','text');
 }
 // Keep visual play and narration independent of the device clock.
 Play.clockChange=()=>{
@@ -283,7 +281,7 @@ function toggleSound(){
  if(Play.sound)MeadowSound.note('open');else Narrator.stop();
 }
 // The 3D library is neither parsed nor fetched for a visit to the map or another game.
-// While loading, the illustrated story remains an immediate choice.
+// While it loads, the first picture and its words are already there. After four seconds the painted version opens.
 function engine(){
  if(window.Meadow3D)return Promise.resolve(true);
  if(!loading3d)loading3d=new Promise(resolve=>{
@@ -321,8 +319,8 @@ function loadClass(config,ticket){
   mount(()=>modules['first-day']({...config,story:story||!window.Meadow3D}));
   el('app').focus({preventScroll:true});
  }
- game={act(c){if(c==='useStill')begin(true)},onResume(){if(ready)begin(preferStory)},dispose(){clearTimeout(timeout);completed=true}};
- draw('<div class="prepSchool">'+img('school/start','','School hallway')+'<div><h2>Maple Grove School</h2><p role="status">Opening Room 12…</p>'+b('useStill','Play in story view','soft')+'</div></div>');
+ game={act(){},onResume(){if(ready)begin(preferStory)},dispose(){clearTimeout(timeout);completed=true}};
+ draw(Play.schoolOpening(config));
  timeout=setTimeout(()=>begin(true),4300);
  engine().then(loaded=>begin(!loaded));
 }
@@ -332,23 +330,34 @@ function openGame(id='',config={}){
  all('.spark').forEach(n=>n.remove());
  try{game?.dispose?.()}finally{el('app').replaceChildren()}
  current=Object.hasOwn(games,id)?id:'';game=null;pending=null;
- // A return to Games always exposes the whole collection, including
- // when a previous game was reached through a filter on the large shelf.
- if(!current&&homeView==='library')filter=0;
  document.body.dataset.game=current;
  document.body.dataset.home=current?'':homeView;
- topbar();showNotes(current);
+ topbar();
  if(current)Meadow.remember?.(current);
  let mounted=true;
  if(current==='first-day'&&!config.story&&!window.Meadow3D)loadClass(config,ticket);
  else mounted=mount(()=>current?modules[current](config):Meadow.create(homeView));
- arrive();window.scrollTo(0,0);
+ arrive();window.scrollTo(0,0);begun=false;listen(4200);
  const homeTarget=!current&&originButton&&el('app').querySelector(originButton);
  (homeTarget||el('app')).focus({preventScroll:true});
  if(homeTarget)(homeTarget.querySelector('.pin')||homeTarget).scrollIntoView({block:'nearest',behavior:'instant'});
  if(!current)originButton='';
  if(mounted)tell(current?games[current][0]:homeView==='map'?'The Meadow map':'All games');
 }
+// After a quiet moment, the next thing to try starts to glow. A game names that thing with next().
+// In open play the glow is only an invitation: once a child has begun, it is their game and nothing points.
+const openPlay=new Set(['story-stage','pocket-worlds','weather-maker','stillwater','little-rivers','quiet-train']);
+let quiet=0,glowing=null,begun=false;
+function calm(){glowing?.classList.remove('glow');glowing=null}
+function listen(ms=7000){
+ calm();clearTimeout(quiet);
+ quiet=setTimeout(()=>{
+  if(paused||document.hidden||begun&&openPlay.has(current))return;
+  const found=game?.next?.(),node=typeof found==='string'?el('app').querySelector(found):found;
+  if(node?.isConnected&&!node.disabled&&node.getClientRects().length){glowing=node;node.classList.add('glow')}
+ },ms)
+}
+for(const touch of ['pointerdown','keydown'])document.addEventListener(touch,e=>{if(e.target.closest?.('#app'))begun=true;listen()},true);
 // Each place fades up from the page instead of cutting to it.
 let arrived=false;
 function arrive(){
@@ -360,10 +369,11 @@ function arrive(){
 }
 function leaveFor(id,config={},view){
  const next=()=>{if(view)homeView=view;openGame(id,config)};
- if(current&&(game?.hasWork?.()||current==='story-stage'&&document.querySelector('#stCanvas,.stPlayer,.stWatch,.stPlayback'))){
+ if(current&&game?.hasWork?.()){
   pending=next;
-  modal('<h2>Leave '+games[current][0]+'?</h2><p>This clears what you made here. You can stay and keep playing.</p>'+
-   row(b('resume','Stay here','soft'),b('leaveFor','Leave & switch','primary')));
+  const again=id===current;
+  modal('<h2>'+(again?'Start over?':'Leave this game?')+'</h2><p>What you made here will be cleared.</p>'+
+   row(b('resume','Keep playing','soft'),b('leaveFor',again?'Start over':'Leave','primary')),'small');
  }else next();
 }
 function modal(html,kind=''){
@@ -382,7 +392,7 @@ function closePanel(resume=true){
  document.body.classList.remove('atGate');
  el('shade').hidden=true;el('page').removeAttribute('inert');el('panel').textContent='';freeze(false);
  if(resume&&prior?.isConnected)prior.focus({preventScroll:true});prior=null;
- pending=null;
+ pending=null;listen();
  if(resume)game?.onResume?.();
 }
 function looks(){
@@ -398,8 +408,8 @@ function applyPrefs(){
 }
 function clean(){
  Narrator.reset();visit=newVisit();originButton='';pending=null;
- filter=0;homeView='map';Play.sound=false;Play.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;bigLabels=false;
- MeadowSound.reset();resetTools();applyPrefs();openGame();Play.sound=false;soundButton();tell('Fresh start. Sound off. Ready for a new visit.');
+ homeView='map';Play.sound=false;Play.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;bigLabels=false;
+ MeadowSound.reset();applyPrefs();openGame();Play.sound=false;soundButton();tell('Fresh start. Sound off. Ready for a new visit.');
 }
 // A new confirmation or a second actor's choices can open under a finger.
 // Block the other half of a double tap on just those buttons. Keyboard
@@ -466,7 +476,7 @@ document.addEventListener('click',ev=>{
   case 'resume':closePanel();break;
   case 'restart':if(game?.confirmReset)game.confirmReset();else leaveFor(current);break;
   case 'clean':clean();break;
-  case 'options':case 'pause':case 'ideas':case 'plan':case 'byGame':case 'planGame':case 'allStarts':case 'pref':case 'route':case 'confirm':case 'guide':case 'howLong':case 'howPlay':case 'pickPreset':case 'presetMenu':tools(c,v);break;
+  case 'options':case 'pause':case 'grownups':case 'ways':case 'way':case 'plan':case 'pref':case 'route':case 'confirm':case 'guide':tools(c,v);break;
   case 'stDelete':case 'stReset':case 'stRevisit':
    if(current==='story-stage'&&paused&&el('panel').contains(target))game.act(c,v);break;
   case 'placeGame':case 'placeNext':case 'ziggy':if(!current)game.act(c,v,target,ev);break;
@@ -474,8 +484,8 @@ document.addEventListener('click',ev=>{
  }
  if(ev.detail>0){
   if(paused&&!el('panel').contains(target)){
-   const targets=['pause','goPlace','meet','plan','planGame','byGame','allStarts'].includes(c)?'button':replaceVisit;
-   guardTap(el('panel').querySelectorAll(targets),ev,['planGame','byGame','allStarts'].includes(c)?285:370)
+   const targets=['pause','ways','grownups','goPlace','meet','plan'].includes(c)?'button':replaceVisit;
+   guardTap(el('panel').querySelectorAll(targets),ev,370)
   }
   // A second tap on All games or Fresh start can also hit a new
   // ticket or map door. Protect both directions of a visit.
@@ -498,7 +508,7 @@ document.addEventListener('click',ev=>{
 // Arrows follow the visible rows. Each ticket remains a native Tab stop.
 function browseRows(e){
  if(e.altKey||e.metaKey||e.ctrlKey||e.shiftKey||e.defaultPrevented||!e.target.closest)return false;
- const grid=e.target.closest('.gameShelf,.byGame,.planChoices');
+ const grid=e.target.closest('.gameShelf,.planChoices');
  if(!grid||!['ArrowLeft','ArrowRight','ArrowDown','ArrowUp','Home','End'].includes(e.key))return false;
  const items=Array.from(grid.querySelectorAll('button')),at=items.indexOf(e.target);
  if(at<0)return false;
@@ -4217,7 +4227,6 @@ const Lawn=(()=>{
   Object.assign(Play.icons,{
    lawnUndo:`<path ${ink} d="M19 9 9.500 18.500 19 28M10.500 18.500H29a9.700 9.700 0 0 1 0 19.500H17"/>`,
    lawnAgain:`<path ${ink} d="M39 24a15 15 0 1 1-4.800-11M35.500 4.500v9.300h-9.300"/>`,
-   lawnMore:`<path ${ink} d="M7 15h14M35.500 15H41M7 33h5.500M27 33h14"/><circle ${ink} cx="28.500" cy="15" r="5.500"/><circle ${ink} cx="19.500" cy="33" r="5.500"/>`,
    lawnMix:`<path ${ink} d="M6 14h6c9 0 13 20 23 20h6M6 34h6c3.500 0 6.200-3 8.700-6.500M27 17c2.300-2 4.800-3 8-3h6M36 8.500l5.500 5.500-5.500 5.500M36 28.500l5.500 5.500-5.500 5.500"/>`,
    lawnDone:`<path ${ink} stroke-width="5.200" d="m12 25 8.500 8.500L37 16"/>`,
    lawnNext:`<path ${ink} stroke-width="5" d="M9 24h29M27 12.500 38.500 24 27 35.500"/>`
@@ -4283,10 +4292,9 @@ const Lawn=(()=>{
  }
 
  // ---------------------------------------------------------------- the page
- // One drawer holds the choices that rarely change. The rest of the page is for playing.
- const drawer=(cmd,open,rows)=>`<div class="lawnSheet" role="group" aria-label="Change the game"${open?'':' hidden'}><div class="sheetTop"><b>Change the game</b>${b(cmd,icon('lawnDone')+'<span>Done</span>','sheetDone',0)}</div>${rows.filter(Boolean).map(([name,keys])=>`<div class="sheetRow"><span>${name}</span>${keys}</div>`).join('')}</div>`;
- const key=(cmd,pic,words,cls='soft',extra='')=>b(cmd,icon(pic)+'<span>'+words+'</span>','lawnKey '+cls,'',extra);
- const frame=({cls,pic,turn='',board,tag,title,help,keys,cmd,open,rows})=>`<div class="lawnGame ${cls}" data-turn="${turn}"><div class="lawnScene"><div class="lawnPaint" data-keep="1"><img src="${asset('art/table/'+pic+'.webp')}" alt="" draggable="false"></div>${board}<i class="lawnTufts" aria-hidden="true" data-keep="1"></i><canvas class="lawnCast" aria-hidden="true" data-keep="1"></canvas><i class="lawnBunch near" aria-hidden="true"></i><i class="lawnBunch far" aria-hidden="true"></i></div><section class="side"><div class="lawnSign">${label(tag)}<h2><span>${title}</span></h2></div>${hint(help)}<div class="lawnKeys">${keys.join('')}${key(cmd,'lawnMore','Change<i class="more"> the game</i>','soft','aria-label="Change the game" aria-expanded="'+!!open+'"')}</div></section>${b(cmd,'','sheetAway',0,'aria-label="Close" tabindex="-1"'+(open?'':' hidden'))}${drawer(cmd,open,rows)}</div>`;
+ // The page is for playing. Other sizes and rules are one quiet link away.
+ const key=(cmd,pic,words,cls='soft',extra='',v='')=>b(cmd,icon(pic)+'<span>'+words+'</span>','lawnKey '+cls,v,extra);
+ const frame=({cls,pic,turn='',board,tag,title,help,keys})=>`<div class="lawnGame ${cls}" data-turn="${turn}"><div class="lawnScene"><div class="lawnPaint" data-keep="1"><img src="${asset('art/table/'+pic+'.webp')}" alt="" draggable="false"></div>${board}<i class="lawnTufts" aria-hidden="true" data-keep="1"></i><canvas class="lawnCast" aria-hidden="true" data-keep="1"></canvas><i class="lawnBunch near" aria-hidden="true"></i><i class="lawnBunch far" aria-hidden="true"></i></div><section class="side"><div class="lawnSign">${label(tag)}<h2><span>${title}</span></h2></div>${hint(help)}<div class="lawnKeys">${keys.filter(Boolean).join('')}</div>${waysButton()}</section></div>`;
 
  // Change only what is different. A hop, a turn or a painting carries on underneath.
  function match(a,b){
@@ -4453,10 +4461,6 @@ const Lawn=(()=>{
    again(){const s=find('.lawnBoard').style;s.animation='none';find('.lawnBoard').offsetWidth;s.animation=''},
    dispose(){gone=true;cancelAnimationFrame(raf);seen?.disconnect();living?.dispose();guests.length=bits.length=0;plan.gone?.()}
   });
-  // Escape closes the drawer before it means pause.
-  const shut=e=>{if(e.key==='Escape'&&!paused&&root.isConnected&&plan.shut?.()){e.preventDefault();e.stopPropagation()}};
-  document.addEventListener('keydown',shut,true);
-  const bye=yard.dispose;yard.dispose=()=>{document.removeEventListener('keydown',shut,true);bye()};
   const pic=paint.querySelector('img');pic.addEventListener('error',()=>{pic.hidden=true});
   fit();grow();seen?.observe(scene);
   return yard
@@ -4468,14 +4472,14 @@ const Lawn=(()=>{
    buttons on the page are the cards: this deals them, turns them and nudges them, and
    everything that can be read or pressed is still an ordinary button. */
 modules['friend-match']=opts=>{
- let mode=fairChoice(opts.mode,3),count=fairChoice(opts.count,3,1),theme=fairChoice(opts.theme,3),cards,open,found,turn,score,busy,peek,message,review;
+ let mode=fairChoice(opts.mode,3),count=fairChoice(opts.count,3),theme=fairChoice(opts.theme,3),cards,open,found,turn,score,busy,peek,message,review;
  const sizes=[3,6,8],teams=['Sun','Moon'],keeps=FairPrint.keepsakes;
  const keepsake=()=>theme===2;
  const nameOf=i=>cards[i].title;
  const friend=k=>keeps[k][0].split('-')[0];
  const object=k=>FairPrint.svg(keeps[k][3]);
  // What two open cards are waiting to do. A third card hurries them along.
- let settle=null,more=false;
+ let settle=null;
  let album=-1,returnCard=-1,revealed=false;
  const stories=()=>theme!==1;
  function photoKey(){
@@ -4483,9 +4487,8 @@ modules['friend-match']=opts=>{
   return keepsake()?card:keeps.findIndex(([art])=>art.split('-')[0]===card.split('-')[0])
  }
  function initial(){
-  if(keepsake())return 'Match a friend to their little picture. Tap a pair for its story.';
-  if(!stories()&&mode!==1)return 'Choose two cards. Look for twins.';
-  return mode===1?'Sun picks a card. Moon looks for its partner.':'Find matching pictures. Tap a pair for its story.';
+  if(mode===1)return 'Sun picks a card. Moon looks for its partner.';
+  return keepsake()?'Match each friend to their little picture.':'Tap two cards. Look for twins.';
  }
  function deal(){
   clearTasks();fairSettle();settle=null;turn=0;score=[0,0];open=[];found=new Set();busy=false;peek=false;review=false;album=-1;
@@ -4528,7 +4531,7 @@ modules['friend-match']=opts=>{
    'fairVignette'+(revealed?' openPhoto':''),'','aria-label="Turn over the '+detail+'" aria-pressed="'+revealed+'" aria-describedby="storyText"');
   const picture=scene(['dusk','hill','pond','camp'][key%4],img(art,'fairVisitor',friend(key))+action,'fairPhoto');
   yard?.away();
-  draw(shell(picture,label('Found at the fair')+`<h2 class="fairFocus">${friend(key)}’s ${detail}</h2>
+  draw(shell(picture,`<h2 class="fairFocus">${friend(key)}’s ${detail}</h2>
    <p class="fairTale" id="storyText">${story}</p>
    <p class="fairClue">${revealed?surprise:invitation}</p>`+nav+b('mBack','Back to cards','primary'),'fairAlbum'));
   tell(revealed?surprise:story+' '+invitation)
@@ -4537,14 +4540,13 @@ modules['friend-match']=opts=>{
  function render(way='',at=[]){
   if(album!==-1){readPhoto();return}
   const won=found.size===sizes[count],head=won?'All paired up!':peek?'Take a peek':review?'Two clues!':mode===0?'Find a pair':teams[whose()]+'’s turn';
-  const tally=mode===2?'Sun '+score[0]+'  ·  Moon '+score[1]:found.size+' of '+sizes[count]+' pairs';
-  const action=review?Lawn.key('mNext','lawnNext','Next turn','primary'):won&&stories()?Lawn.key('mAlbum','bookFair','Read stories','primary'):
-   Lawn.key('mPeek','eye',peek?'Hide cards':'Peek',peek?'primary':'soft',won?'disabled':'');
+  const tally=mode===2?'Sun '+score[0]+'  ·  Moon '+score[1]:`<span class="pairDots" role="img" aria-label="${found.size} of ${sizes[count]} pairs">${range(sizes[count]).map(i=>'<i'+(i<found.size?' class="on"':'')+'></i>').join('')}</span>`;
+  const keys=review?[Lawn.key('mNext','lawnNext','Next turn','primary')]:
+   won?[Lawn.key('mDeal','lawnAgain','Play again','primary'),count<2&&Lawn.key('mCount','cards','More cards','soft','',count+1)]:
+   [Lawn.key('mPeek','eye',peek?'Hide cards':'Peek',peek?'primary':'soft')];
   const html=Lawn.frame({
-   cls:'matchGame'+(keepsake()?' keeps':''),pic:'picnic',turn:mode&&!won?whose()+1:'',tag:tally,title:head,help:peek?'Take your time. Hide the cards when you’re ready.':message,cmd:'mMore',open:more,
-   board:`<div class="lawnBoard picnic"><canvas class="cloth" aria-hidden="true" data-keep="1"></canvas><div class="board matchGrid n${sizes[count]}" role="group" aria-label="Picture cards">${cards.map(displayCard).join('')}</div><i class="dapple"></i></div>`,
-   keys:[action,Lawn.key('mDeal',won?'lawnAgain':'lawnMix',won?'Play again':'Shuffle',won&&!stories()?'primary':'soft')],
-   rows:[['Players',group('mMode',['Solo','Team','Versus'],mode,'Players')],['How many',group('mCount',['3 pairs','6 pairs','8 pairs'],count,'Board size')],['Cards',group('mTheme',['Friends','Outdoors','Keepsakes'],theme,'Card set')]]
+   cls:'matchGame'+(keepsake()?' keeps':''),pic:'picnic',turn:mode&&!won?whose()+1:'',tag:tally,title:head,help:peek?'Take your time. Hide the cards when you’re ready.':message,keys,
+   board:`<div class="lawnBoard picnic"><canvas class="cloth" aria-hidden="true" data-keep="1"></canvas><div class="board matchGrid n${sizes[count]}" role="group" aria-label="Picture cards">${cards.map(displayCard).join('')}</div><i class="dapple"></i></div>`
   });
   if(!yard){draw(html);if(Lawn.page)yard=Lawn.open(plan);return}
   const other=pack.length!==cards.length;yard.patch(html);
@@ -4562,6 +4564,8 @@ modules['friend-match']=opts=>{
   render();document.querySelector('.fairVignette')?.focus({preventScroll:true});
  }
  function act(c,v){
+  // A new board closes the story that is open.
+  if(album!==-1&&['mMode','mCount','mTheme'].includes(c)){Play.stopTones();album=-1;yard?.back()}
   if(album!==-1){
    if(c==='mBack'){
     Play.stopTones();album=-1;yard?.back();render();tell(message);
@@ -4577,11 +4581,7 @@ modules['friend-match']=opts=>{
    }
    return;
   }
-  if(c==='mMore'){
-   more=!more&&v!=='0'&&v!==0;render();
-   yard?.find(more?'.lawnSheet button[aria-pressed=true]':'.side [data-c=mMore]')?.focus({preventScroll:true});return
-  }
-  if((c==='mMode'&&+v===mode)||(c==='mCount'&&+v===count)||(c==='mTheme'&&+v===theme))return;
+  if((c==='mMode'&&+v===mode)||(c==='mCount'&&+v===count)||(c==='mTheme'&&+v===theme)){render();return}
   // A second player can come and go during a cooperative board. Preserve
   // the active clue and any in-flight match. A scored round starts clean.
   if(c==='mMode'&&mode!==2&&+v!==2){
@@ -4594,7 +4594,6 @@ modules['friend-match']=opts=>{
   if(c==='mMode'||c==='mCount'||c==='mTheme'||c==='mDeal'){
    if(c==='mMode')mode=+v;if(c==='mCount')count=+v;if(c==='mTheme')theme=+v;deal();render('deal');tell(message);return;
   }
-  if(c==='mAlbum'&&stories()&&found.size===sizes[count]){showStory(cards.findIndex(x=>x.k===Array.from(found)[0]));return}
   if(c==='mPeek'){
    if(settle)hurry();
    if(busy&&!peek||found.size===sizes[count])return;
@@ -4885,10 +4884,16 @@ modules['friend-match']=opts=>{
    if(turned&&found.size)render()
   },
   step,
-  hold(){moods();for(const q of yard.guests){q.a.pose=q.rest;q.a.hold()}rest()},
-  shut(){if(!more)return false;act('mMore',0);return true}
+  hold(){moods();for(const q of yard.guests){q.a.pose=q.rest;q.a.hold()}rest()}
  };
- deal();return {render,act,onResume(){yard?.resume()},dispose(){yard?.dispose()},key(e){
+ deal();return {render,act,
+  next:()=>album>=0?'[data-c=mBack]':review?'[data-c=mNext]':found.size===sizes[count]?'[data-c=mDeal]':peek?'[data-c=mPeek]':busy?null:open.length||found.size?'[data-c=mPeek]':'.memory',
+  ways:()=>[
+   ['Who plays?','mMode',[[0,'Just me'],[1,'Together'],[2,'Two teams']],mode],
+   ['How many?','mCount',[[0,'3 pairs'],[1,'6 pairs'],[2,'8 pairs']],count],
+   ['Which cards?','mTheme',[[0,'Friends',img('Mira')],[1,'Outdoors',img('Butterfly')],[2,'Keepsakes',object(0)]],theme]
+  ],
+  onResume(){yard?.resume()},dispose(){yard?.dispose()},key(e){
   if(album<0)boardKeys(e,'.memory',cols());
   else if(found.size>1&&['ArrowLeft','ArrowRight'].includes(e.key)){
    e.preventDefault();act('mPage',e.key==='ArrowLeft'?-1:1)
@@ -5028,11 +5033,10 @@ modules['three-in-a-row']=opts=>{
    return b('cell',`<span class="num">${i+1}</span>${symbol}`,style,i,`aria-label="Square ${i+1}, ${names[p]||'empty'}${desc}" aria-disabled="${!!(p||end||busy)}"`);
   };
   const html=Lawn.frame({
-   cls:'rowGame',pic:'lawn',turn:end?'':turn,tag:status,title,help:message,cmd:'tMore',open:more,
+   cls:'rowGame',pic:'lawn',turn:end?'':turn,tag:status,title,help:message,
    board:`<div class="lawnBoard"><i class="boardShade"></i><i class="boardEdge"></i><div class="board gridboard" role="group" aria-label="${n} by ${n} game board" style="--n:${n}">${cells.map(square).join('')}</div><i class="dapple"></i></div>`,
-   keys:[Lawn.key('tHint','star',tip>=0?'Hide hint':'Hint','soft',end||busy?'disabled':''),Lawn.key('undo','lawnUndo','Undo','soft',!history.length?'disabled':''),Lawn.key('tNew','lawnAgain',mode===2?'Next puzzle':'New round',end?'primary':'soft')],
-   rows:[['Players',group('tMode',['Vs. Bird','2 players','Team puzzle'],mode,'Game type')],['Board',group('tSize',['3 × 3','4 × 4'],large,'Board size')],
-    mode===0?['Bird plays',group('tSkill',['Friendly','Clever'],skill,'Opponent strategy')]:mode===2?['Puzzle',group('tTask',['Line up','Block','Two ways'],task,'Choose a team puzzle')]:null]
+   keys:[end?Lawn.key('tNew','lawnAgain',mode===2?'Next puzzle':'Play again','primary'):Lawn.key('tHint','star',tip>=0?'Hide hint':'Hint','soft',busy?'disabled':''),
+    (!end||mode===2)&&Lawn.key('undo','lawnUndo','Undo','soft',history.length?'':'disabled')]
   });
   if(!yard){draw(html);if(Lawn.page)yard=Lawn.open(plan);return}
   yard.patch(html,end&&way==='move'?turn===2?.62:.44:0);
@@ -5043,7 +5047,7 @@ modules['three-in-a-row']=opts=>{
  // ---- who is where
  // One friend of each kind waits beside the board. The one whose turn it is hops on, and
  // the next one comes along to wait. Undo sends everybody back the way they came.
- let yard=null,more=false,marks=[],shown=0,ground=null,tiles=[],aim=-1,party=null,finish=-1,habit=2,look=1;
+ let yard=null,marks=[],shown=0,ground=null,tiles=[],aim=-1,party=null,finish=-1,habit=2,look=1;
  const who=['','marmalade','skye'],seats=new Map(),gate=[null,null,null];
  const {clamp,mix,ease,rand}=Lawn,{sin,cos,min,max,hypot,PI}=Math;
  // From the flat board to where that point lands on the screen.
@@ -5231,8 +5235,7 @@ modules['three-in-a-row']=opts=>{
    if(!y.live)return;come(1,.15);come(2,.45);seat('fresh')
   },
   step,under:ribbon,over:numbers,
-  hold(){moods();if(finish>=0){celebrate(finish,true);finish=-1}for(const q of yard.guests){q.a.pose=q.rest;q.a.hold()}},
-  shut(){if(!more)return false;act('tMore',0);return true}
+  hold(){moods();if(finish>=0){celebrate(finish,true);finish=-1}for(const q of yard.guests){q.a.pose=q.rest;q.a.hold()}}
  };
  function instruction(){
   if(mode===2){
@@ -5284,10 +5287,6 @@ modules['three-in-a-row']=opts=>{
  function act(c,v){
   if((c==='tMode'&&+v===mode)||(c==='tSize'&&+v===large)||(c==='tSkill'&&+v===skill)||(c==='tTask'&&+v===task))return;
   if(c==='cell'){move(+v);return}
-  if(c==='tMore'){
-   more=!more&&v!=='0'&&v!==0;render();
-   yard?.find(more?'.lawnSheet button[aria-pressed=true]':'.side [data-c=tMore]')?.focus({preventScroll:true});return
-  }
   let way='';
   if(c==='tHint'){
    if(end||busy)return;
@@ -5311,7 +5310,14 @@ modules['three-in-a-row']=opts=>{
   render(way);tell(message);
  }
  reset();return {
-  render,act,onResume(){yard?.resume()},dispose(){yard?.dispose()},
+  render,act,
+  next:()=>busy?null:end?'[data-c=tNew]':history.length||mode===2?'[data-c=tHint]':'.square[data-v="'+Math.floor(n*n/2)+'"]',
+  ways:()=>[
+   ['Who plays?','tMode',[[0,'Me and Bird',img('Skye-Hello')],[1,'Two players',img('Marmalade-Hello')],[2,'Puzzles',icon('star')]],mode],
+   ['How big?','tSize',[[0,'3 across'],[1,'4 across']],large],
+   mode===0?['How does Bird play?','tSkill',[[0,'Friendly'],[1,'Clever']],skill]:mode===2?['Which puzzle?','tTask',[[0,'Line up'],[1,'Block'],[2,'Two ways']],task]:null
+  ],
+  onResume(){yard?.resume()},dispose(){yard?.dispose()},
   key(e){
    boardKeys(e,'.gridboard .square',n);
    // On the small board, a number key plays that square while the board has focus.
@@ -5329,7 +5335,7 @@ modules['copy-cat']=opts=>{
  const titles=['Sun','Star','Heart','Snow'],symbols=['sun','star','heart','snow'];
  const pitches=[293.66,369.99,440,493.88],harmony=[2,3,0,1];
  let mode=fairChoice(opts.mode,3),speed=fairChoice(opts.speed,3),seq=[],held=[],answer=[],at=0,phase='',message='',tip=-1,strike=0;
- let draft=[[],[]],edits=[],band=null,stand=null,again=false,night=null,sizes=null;
+ let draft=[[],[]],edits=[],band=null,stand=null,again=false,joined=false,night=null,sizes=null;
  const focus=[.5,.5];
  const replayIcon=FairPrint.svg('<path d="M22 40A32 32 0 1 1 23 68M22 13V40H50" stroke="currentColor" stroke-width="10"/>');
  const swapIcon=FairPrint.svg('<path d="M12 31H87L67 12M88 69H13L34 88" stroke="currentColor" stroke-width="10"/>');
@@ -5338,11 +5344,11 @@ modules['copy-cat']=opts=>{
  const helpMark=()=>'<i class="hintPaw">'+aPaw()+icon('sparkle')+'</i>';
  const watching=()=>phase==='watch'||phase==='preview'||phase==='duet';
  const composing=()=>phase==='write'||phase==='preview'||phase==='duet';
- const noteName=k=>(k+1)+' · '+titles[k];
+ const noteName=k=>titles[k];
  const keysActive=()=>document.activeElement?.matches?.('.musicGame button:focus-visible');
  function focusNext(was){
   if(!was||keysActive())return;
-  const action={pass:'listen',watch:'skip',write:'key',echo:'key',preview:'edit',duet:'edit',won:'next'}[phase];
+  const action={pass:'listen',watch:'key',write:'key',echo:'key',preview:'edit',duet:'edit',won:'next'}[phase];
   document.querySelector('.musicGame [data-c="'+action+'"]')?.focus({preventScroll:true})
  }
  function quiet(){clearTasks();fairSettle();Play.stopTones()}
@@ -5352,12 +5358,12 @@ modules['copy-cat']=opts=>{
   if(edits.length>36)edits.shift()
  }
  function advice(){
-  return seq.length?seq.length+' of 12. Tap a note to stretch it.':'Tap, slide or borrow a tune.'
+  return seq.length?'Tap a note up here to stretch it.':'Tap the keys. Any notes you like.'
  }
  function reset(){
   again=false;quiet();answer=[];at=0;tip=-1;phase=mode===2?'write':'ready';
   [seq,held]=mode===2?draft.map(part=>part.slice()):[[],[]];
-  message=mode===2?advice():mode===1?'Start, then copy it backwards.':'Then press Start.'
+  message=mode===2?advice():mode===1?'Then copy my tune backwards.':'Then copy my tune.'
  }
  function score(){
   if(composing()){
@@ -5390,24 +5396,25 @@ modules['copy-cat']=opts=>{
    return '<i></i>'
   }).join('')+'</div>'
  }
+ // One main button at a time. The quiet link under it keeps its place, so nothing jumps.
  function buttons(){
-  const edit=b('edit',sign(icon('back'),'Back to tune'),'soft');
-  switch(phase){
-   case 'write':return seq.length?
-    row(b('undo','Undo','soft','',edits.length?'':'disabled'),b('preview','Play it','soft'),b('duet','Duet','soft'),b('send','Pass & play','primary')):
-    row(edits.length?b('undo','Undo','soft'):'',b('sample',icon('music')+'Borrow a tune','soft'));
-   case 'preview':case 'duet':return row(edit,b(phase==='duet'?'preview':'duet',phase==='duet'?'Play solo':'Play duet','primary'));
-   case 'ready':return row(b('start',sign(aPaw(),'Start'),'primary'));
-   case 'pass':return row(edit,b('listen',sign(aPaw(),'I’m ready'),'primary'));
-   case 'watch':return row(b('skip',sign(icon('hand'),'Try now'),'soft'),mode===2?edit:'');
-   case 'won':return row(b('replay',sign(replayIcon,'Same tune'),'soft'),mode===2?b('edit','Change it','soft'):'',b('next',mode===2?'Swap roles':seq.length>=12?'New tune':'Add a note','primary'));
-   default:return row(b('replay',sign(replayIcon,'Replay'),'soft'),b('tip',sign(helpMark(),'Hint'),'soft'),mode===2?edit:'')
-  }
+  const edit=b('edit',sign(icon('back'),'Back to my song'),'soft');
+  const main={
+   write:()=>seq.length?row(b('undo','Undo','soft','',edits.length?'':'disabled'),b('preview','Play it','soft'),b('send','Pass it on','primary')):
+    row(edits.length?b('undo','Undo','soft'):'',b('sample',icon('music')+'Borrow a tune','soft')),
+   preview:()=>row(edit),duet:()=>row(edit),
+   ready:()=>row(b('start',sign(aPaw(),'Start'),'primary big')),
+   pass:()=>row(b('listen',sign(aPaw(),'I’m ready'),'primary big')),
+   watch:()=>'',
+   echo:()=>row(b('replay',sign(replayIcon,'Again'),'soft'),b('tip',sign(helpMark(),'Hint'),'soft')),
+   won:()=>row(b('replay',sign(replayIcon,'Same tune'),'soft'),mode===2?b('edit','Change it','soft'):'',b('next',mode===2?'Swap':seq.length>=12?'New tune':'One more note','primary'))
+  }[phase]();
+  return main+(['ready','won','write'].includes(phase)?waysButton():'')
  }
  function render(){
   const was=keysActive(),can=phase==='write'&&seq.length<12||phase==='echo'||phase==='ready';
-  const title={write:'Make a tune',preview:'Your tune',duet:'Skye’s duet',pass:'Pass it on!',ready:'Try the notes',watch:'Watch the shapes',echo:mode===1?'Go backwards':'Your turn',won:'You got it!'}[phase];
-  const musicBox=titles.map((t,i)=>b('key',icon(symbols[i])+`<span><i>${i+1} · </i>${t}</span>`,'pad p'+i+(i===tip?' clue':''),i,'aria-disabled="'+!can+'" aria-keyshortcuts="'+(i+1)+'"')).join('');
+  const title={write:'Make a song',preview:'Your song',duet:'Skye sings along',pass:'Now you try!',ready:'Tap the keys',watch:'Watch me',echo:mode===1?'Your turn, backwards':'Your turn',won:'You got it!'}[phase];
+  const musicBox=titles.map((t,i)=>b('key',icon(symbols[i])+`<span>${t}</span>`,'pad p'+i+(i===tip?' clue':''),i,'aria-disabled="'+!can+'" aria-keyshortcuts="'+(i+1)+'"')).join('');
   const speech='<strong>'+title+'</strong><span>'+message+'</span>';
   if(stand?.isConnected){
    // Keep the same four keys and the same pair of paws between turns.
@@ -5415,22 +5422,18 @@ modules['copy-cat']=opts=>{
    const call=el('songCall');
    call.className='';call.dataset.when='';
    el('speech').innerHTML=speech;
-   all('[data-c=cMode]').forEach((n,i)=>n.setAttribute('aria-pressed',String(mode===i)));
    all('.musicGame .pad').forEach((n,i)=>{
     n.classList.remove('lit','reply');n.classList.toggle('clue',i===tip);
     n.setAttribute('aria-disabled',String(!can));
    });
    preserve(el('musicSheet'),score());preserve(el('musicActions'),buttons())
   }else{
-   const modes=[sign(aPaw(),'Echo'),sign(swapIcon,'Reverse'),sign(icon('music'),'Compose')];
    const playArea='<div class="musicScene"><div class="bandSet">'+img('valley/bandstand','bandHills')+'</div>'+
     '<canvas id="bandCast" width="8" height="6" aria-hidden="true"></canvas><div id="bandUnderstudy"></div>'+
     b('pet','','petCat','','aria-label="Pet Marmalade"')+
     '<div class="pads" role="group" aria-label="Play keys 1 to 4">'+musicBox+'</div>'+
     '<canvas id="bandHands" width="8" height="6" aria-hidden="true"></canvas><i id="songCall" aria-hidden="true"></i></div>';
-   draw('<div class="musicGame"><div class="bandTabs">'+group('cMode',modes,mode,'How to play')+'</div>'+
-    playArea+'<i class="bandCard" aria-hidden="true"></i><div id="speech">'+speech+'</div><div id="musicSheet">'+score()+'</div>'+
-    '<div class="bandSpeed">'+group('cSpeed',['Slow','Steady','Quick'],speed,'Playback speed')+'</div>'+
+   draw('<div class="musicGame">'+playArea+'<i class="bandCard" aria-hidden="true"></i><div id="speech">'+speech+'</div><div id="musicSheet">'+score()+'</div>'+
     '<div id="musicActions">'+buttons()+'</div></div>');
    stand=document.querySelector('.musicGame');
    if(stand?.isConnected)open()
@@ -5448,17 +5451,17 @@ modules['copy-cat']=opts=>{
    if(art.complete)show();else art.addEventListener('load',show,{once:true})
   }
   seat();
-  if(typeof ResizeObserver!=='undefined'){sizes=new ResizeObserver(seat);for(const part of['.musicScene','.bandCard','.bandTabs'])sizes.observe(stand.querySelector(part))}
+  if(typeof ResizeObserver!=='undefined'){sizes=new ResizeObserver(seat);for(const part of['.musicScene','.bandCard'])sizes.observe(stand.querySelector(part))}
   if(typeof Living!=='undefined')night=Living.mount(stand.querySelector('.bandSet'),'bandstand',{dpr:1.5,focus})
  }
  // The card covers one side of the picture. The band takes the part that is left.
  function seat(){
   if(!stand?.isConnected||typeof FairBand==='undefined')return;
-  const rect=q=>stand.querySelector(q).getBoundingClientRect(),view=rect('.musicScene'),card=rect('.bandCard'),tabs=rect('.bandTabs');
+  const rect=q=>stand.querySelector(q).getBoundingClientRect(),view=rect('.musicScene'),card=rect('.bandCard');
   if(!view.width)return;
   // Under the band the card sits in the middle. Beside it, nearly all the free room is on one side.
   const free=card.left-view.left,beside=free>120&&free>2*(view.right-card.right);
-  const room=beside?{l:0,t:0,r:free-8,b:view.height}:{l:0,t:Math.max(0,tabs.bottom-view.top),r:view.width,b:card.top-view.top};
+  const room=beside?{l:0,t:0,r:free-8,b:view.height}:{l:0,t:6,r:view.width,b:card.top-view.top};
   // Beside the card you see the oak and the lanterns. In a tall picture the big wheel shows.
   // Beside the card the cat stands right in front of the mountain. Show the top of the painting, so the peak is behind the head and not on it.
   focus[0]=beside?.36:view.width>600?.62:.80;focus[1]=beside?0:.5;stand.style.setProperty('--look',focus[0]*100+'% '+focus[1]*100+'%');
@@ -5539,9 +5542,7 @@ modules['copy-cat']=opts=>{
   }
   // Cats like to be asked first. This one says yes.
   if(c==='pet'){band?.pet();for(let i=0;i<9;i++)Play.tone(i%2?82:92,i*.075,.07,'triangle',.035);tell('Marmalade purrs.');return}
-  if(c==='cSpeed'){
-   speed=k;all('[data-c=cSpeed]').forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===speed)));return
-  }
+  if(c==='cSpeed'){speed=k;return}
   if(c==='start'&&phase==='ready'||c==='next'&&phase==='won'){
    if(mode===2){
     edits=[snapshot()];draft=[[],[]];reset();
@@ -5557,7 +5558,8 @@ modules['copy-cat']=opts=>{
   }
   if(c==='listen'&&phase==='pass'||c==='replay'&&(phase==='echo'||phase==='won')){replay();return}
   if(c==='skip'&&phase==='watch'){quiet();playBack();return}
-  if((c==='preview'||c==='duet')&&composing()&&seq.length){replay(c);return}
+  // The song plays alone first. Ask for it again and Skye sings along.
+  if((c==='preview'||c==='duet')&&composing()&&seq.length){replay(c==='duet'||joined?'duet':'preview');joined=!joined;return}
   if(c==='sample'&&phase==='write'&&!seq.length){
    remember();seq=[0,2,3,1];held=[false,false,true,true];replay('preview');return
   }
@@ -5631,6 +5633,12 @@ modules['copy-cat']=opts=>{
  reset();
  return {
   render,act,
+  // What starts to glow after a quiet moment.
+  next:()=>({ready:'[data-c=start]',pass:'[data-c=listen]',echo:'[data-c=tip]',won:'[data-c=next]',write:seq.length?'[data-c=preview]':'[data-c=sample]'}[phase]),
+  ways:()=>[
+   ['What shall we play?','cMode',[[0,'Copy me',aPaw()],[1,'Copy me backwards',swapIcon],[2,'Make my own song',icon('music')]],mode],
+   ['How fast?','cSpeed',[[0,'Slow'],[1,'Steady'],[2,'Quick']],speed]
+  ],
   hasWork:()=>!!(mode===2?seq.length:draft[0].length)||edits.some(([tune])=>tune.length>0),
   onPause(){cancelStrokes();band?.pause()},onResume(){band?.resume()},
   dispose(){unbind();sizes?.disconnect();night?.dispose();band?.dispose();band=night=sizes=stand=null},
@@ -6350,7 +6358,7 @@ modules['stop-and-go']=opts=>{
  function ticket(){
   if(stage==='start')return '<span class="whoRides">Who’s coming?</span>'+riders.map(([k,n,art],i)=>b('invite',img(art),'riderPick',i,'aria-pressed="'+aboard.has(k)+'" aria-label="'+n+' rides with Fern"')).join('');
   if(stage==='build'||stage==='pass'){const n=stage==='build'?plan.length:count;return icon('flag')+'<b>'+n+(n===1?' sign':' signs')+'</b>'}
-  return dots(count,pos)+'<b>'+pos+' / '+count+'</b>'
+  return dots(count,pos)
  }
  const wheelWords=()=>'Turn the Ferris wheel'+(waiting()?'. Invite '+waiting()[1]:'');
  function rider(){
@@ -6360,14 +6368,12 @@ modules['stop-and-go']=opts=>{
  function ruleLine(){
   return (pace?'Tap on the ':'Roll on the ')+(rule?'square':'arrow')+'. '+(pace?'Wait':'Rest')+' on the '+(rule?'arrow.':'square.')
  }
- const paceHint=()=>hint(!pace?'Take as long as you like.':(pace===1?'2.8':'About 1.6')+' seconds a sign. Wait means hands off!');
  function legend(){
   const badge=s=>shape(s)+title(s);
   const roll='<span>'+badge(!rule)+' <b>'+(pace?'Tap':'Roll')+'</b></span>';
   const rest='<span>'+badge(rule)+' <b>'+(pace?'Wait':'Rest')+'</b></span>';
-  return '<div class="trailLegend">'+(pace?roll+rest:rest+roll)+'</div>';
+  return '<div class="trailLegend">'+rest+roll+'</div>';
  }
- const rules=()=>group('rules',['Classic','Opposite','Switch'],mode,'Rules'),paces=()=>group('pace',['My pace','Steady','Quick'],pace,'Pace');
  const deck=(name,...a)=>'<div class="deck '+name+'">'+a.join('')+'</div>';
  function build(){
   const tiles=range(10).map(i=>i<plan.length?
@@ -6375,32 +6381,30 @@ modules['stop-and-go']=opts=>{
     'aria-label="Sign '+(i+1)+', '+title(plan[i])+'. Change to '+title(!plan[i])+'"'):
    '<span class="trailSpace" aria-hidden="true">'+(i+1)+'</span>').join('');
   const add=k=>b('addSign',shape(k)+title(k),'trailAdd '+(k?'green':'red'),k,plan.length===10?'disabled':'');
-  return deck('making',label('Build a trail · '+['My pace','Steady','Quick'][pace]),'<h2>Choose the signs</h2>',rules(),
-    hint(plan.length===10?'Tap a sign to change it, or pass it on.':plan.length<2?'Pick 2 to 10 signs. Tap one to change it.':mode===2?'The rule swaps after sign '+Math.ceil(plan.length/2)+'.':'Tap a sign in your row to change it.'),
+  return deck('making','<h2>Make a trail</h2>',
+    hint(plan.length<2?'Pick 2 to 10 signs.':mode===2?'The rule swaps after sign '+Math.ceil(plan.length/2)+'.':'Tap a sign to change it.'),
     row(add(1),add(0)),'<div class="trailStrip" role="group" aria-label="Your trail">'+tiles+'</div>',
-    row(b('newTrail','Back','text','','aria-label="Back to trails"'),b('undoTrail','Undo','soft','',edits.length?'':'disabled'),b('playTrail','Pass &amp; play','primary','',plan.length<2?'disabled':'')))
+    row(b('newTrail','Back','soft','','aria-label="Back to the start"'),b('undoTrail','Undo','soft','',edits.length?'':'disabled'),b('playTrail','Play it','primary','',plan.length<2?'disabled':'')))
  }
  function panel(){
   if(stage==='build')return build();
-  if(stage==='pass')return deck('card',label(count+' signs · '+(mode===2?'the rule swaps after sign '+half():['Classic','Opposite'][mode])),'<h2>Pass it on</h2>',legend(),paces(),paceHint(),
-   row(b('makeTrail','Edit trail','soft'),b('go','I’m ready','primary')));
-  if(stage==='start')return deck('card',label('Ten signs'+(mode===2?' · the rule swaps halfway':' · Fern drives')),'<h2>Ready to roll?</h2>',rules(),legend(),paces(),paceHint(),
-   row(b('go','Start trail','primary'),b('makeTrail',plan.length?'Edit trail':'Make a trail','soft')));
-  if(stage==='swap')return deck('news',label('Halfway'),'<h2>Switch the rule!</h2>',legend(),hint('Show someone the new sign for '+(pace?'Tap':'Roll')+', or try it on your own.'),b('resumeRide','I’m ready','primary'));
-  if(stage==='done')return deck('news',label('At the flag'),'<h2>Fern made it!</h2>',hint(custom?'Trade places and make a trail for each other.':mode===2?'You tried both rules. Which one would you teach a friend?':rests&&road?'Everybody you stopped for is here!':'Ten signs together. Want to lead the next round?'),
-    row(b('go','Roll again','primary'),b('makeTrail',plan.length?'Edit trail':'Make a trail','soft')),b('newTrail','Change rules','text'));
+  if(stage==='pass')return deck('card','<h2>Your trail is ready</h2>',legend(),b('go','Go!','primary big'),b('makeTrail','Change the signs','text moreWays'));
+  if(stage==='start')return deck('card','<h2>Ready to roll?</h2>',legend(),b('go','Go!','primary big'),waysButton());
+  if(stage==='swap')return deck('news','<h2>Switch the rule!</h2>',legend(),b('resumeRide','I’m ready','primary big'));
+  if(stage==='done')return deck('news','<h2>Fern made it!</h2>',hint(custom?'Trade places and make a trail for each other.':mode===2?'You tried both rules.':rests&&road?'Everybody you stopped for is here!':'You reached the flag together.'),
+    b('go','Roll again','primary big'),waysButton());
   const live=stage==='sign',cl='sign '+(sign?'green':'red')+(live?'':' still');
   const aria='aria-label="'+title(sign)+' sign"',off=' aria-disabled="'+!live+'"';
   const cue=pace?b('drive',shape(sign),cl,'sign',aria+off):
     '<span class="'+cl+' pushCue" role="img" '+aria+'>'+shape(sign)+'</span>';
   const which=v=>!live&&rolled===v?' acted':'';
   const actions='<div class="riderKeys">'+(pace?
-    b('drive',img('Fern-Wave')+'Tap','rollKey'+which(true),'tap',off+' aria-keyshortcuts="ArrowRight"')+b('untimed','My pace','soft'):
+    b('drive',img('Fern-Wave')+'Tap','rollKey'+which(true),'tap',off+' aria-keyshortcuts="ArrowRight"')+b('untimed','No timer','soft'):
     b('stay',img('Fern-Rest')+'Rest','restKey'+which(false),'',off+' aria-keyshortcuts="ArrowLeft"')+
     b('drive',img('Fern-Wave')+'Roll','rollKey'+which(true),'tap',off+' aria-keyshortcuts="ArrowRight"'))+'</div>';
-  return deck('keys','<div class="ruleRow">'+label(rule?'Opposite rule':'Classic rule')+legend()+'</div>',
+  return deck('keys','<div class="ruleRow">'+legend()+'</div>',
    pace?'<div class="meter">'+(live?'<i style="animation-duration:'+duration()+'ms"></i>':'')+'</div>':'',
-   actions,'<p class="feedback">'+(live?(pace?'For Wait, let the sign pass.':'Rest or roll?'):msg)+'</p>')+'<div class="signBox">'+cue+'</div>';
+   actions,'<p class="feedback">'+(live?(pace?'To wait, hands off!':'Rest or roll?'):msg)+'</p>')+'<div class="signBox">'+cue+'</div>';
  }
 
  // ---- the world behind the buttons. Without it the page keeps a still picture and plays the same.
@@ -6476,17 +6480,19 @@ modules['stop-and-go']=opts=>{
    else{road?.spin();fairSound('wood');invite()}
    return
   }
-  if(c==='makeTrail'&&['start','done','pass'].includes(stage)){
-   fairSettle();stage='build';pos=0;sign=1;rule=Number(mode===1);road?.begin(10,sky(),false);
+  if(c==='makeTrail'&&stage!=='build'){
+   fairSettle();clearTasks();stage='build';pos=0;sign=1;rule=Number(mode===1);road?.begin(10,sky(),false);
    render();tell('Make a trail. Choose two to ten signs.');return
   }
   if(c==='newTrail'){
    fairSettle();stage='start';pos=0;sign=1;count=10;rule=Number(mode===1);custom=false;clearTasks();road?.begin(count,sky(),false);render();return
   }
-  if(c==='rules'&&(stage==='start'||stage==='build')){
-   mode=+v;rule=Number(mode===1);render();tell(ruleLine());return
+  // New rules or a new speed start a fresh ride. A trail someone built stays.
+  if(c==='rules'||c==='pace'){
+   if(!['start','build','pass'].includes(stage))act('newTrail');
+   if(c==='pace')pace=+v;else{mode=+v;rule=Number(mode===1)}
+   render();tell(ruleLine());return
   }
-  if(c==='pace'&&(stage==='start'||stage==='pass')){pace=+v;render();return}
   if(stage==='build'&&['addSign','editSign','undoTrail'].includes(c)){
    let last=null;
    if(c==='undoTrail'){
@@ -6504,10 +6510,10 @@ modules['stop-and-go']=opts=>{
    pace=0;
    if(stage==='sign'){clearTasks();road?.sign(sign,0,count-pos)}
    if(stage==='response')preserve(document.querySelector('.roadGame .controls'),panel());else update();
-   look();tell('No timer. Choose Rest or Roll.');return
+   look();tell('No timer. Rest or roll?');return
   }
   if(c==='playTrail'&&stage==='build'&&plan.length>=2){
-   stage='pass';count=plan.length;road?.show();render();tell('Pass it on. Choose a pace when you’re ready. '+ruleLine());return
+   stage='pass';count=plan.length;road?.show();render();tell('Your trail is ready. '+ruleLine());return
   }
   if(c==='go'&&['start','pass','done'].includes(stage)){
    fairSettle();custom=stage==='pass'||stage==='done'&&custom;
@@ -6521,6 +6527,15 @@ modules['stop-and-go']=opts=>{
  }
  return {
   render,act,hasWork:()=>!!plan.length,
+  next(){
+   if(stage==='sign')return pace?null:'[data-c='+(!!sign!==!!rule?'drive':'stay')+']';
+   return {start:'[data-c=go]',pass:'[data-c=go]',done:'[data-c=go]',swap:'[data-c=resumeRide]',build:plan.length>1?'[data-c=playTrail]':'[data-c=addSign]'}[stage]
+  },
+  ways:()=>[
+   ['Which rule?','rules',[[0,'Arrow means roll'],[1,'Arrow means rest'],[2,'Switch halfway']],mode],
+   ['How fast?','pace',[[0,'My own pace'],[1,'Steady'],[2,'Quick']],pace],
+   stage==='build'?null:['Or make your own trail','makeTrail',[['','Pick the signs',icon('flag')]]]
+  ],
   key(e){
    if(stage==='build')boardKeys(e,'.trailPiece',5);
    if(stage==='sign'&&(e.key==='ArrowRight'||!pace&&e.key==='ArrowLeft')){e.preventDefault();choose(e.key==='ArrowRight')}
@@ -6700,16 +6715,17 @@ modules['story-trails']=(opts={})=>{
  let stage=null,shown='',told=0;
  const moves=[['hand','Stop'],['tlSay','Say'],['ear','Listen'],['tlWait','Wait'],['tlStep','Step away'],['tlHelp','Get help'],['heart','Care'],['sparkle','Invent']];
  const feeling=['Excited','Unsure','Mad','Sad','Worried','Curious','Relieved','Left out','Something else'];
+ const looks=['laugh','unsure','angry','sad','scared','curious','calm','rest'];
  const paper=()=>{if(typeof MeadowSound!=='undefined')MeadowSound.note('paper')};
- const portraits=(s,j=0,cl='')=>acts?acts.face(s.cast[j]):img(s.cast[j],cl);
+ const portraits=(s,j=0,cl='',feel)=>acts?acts.face(s.cast[j],feel):img(s.cast[j],cl);
  const picture=k=>'<span class="tlArt'+(k>=6?' tlDark':'')+'" aria-hidden="true" style="--x:'+(k%2*100)+'%;--y:'+(Math.floor(k%6/2)*50)+'%"><svg aria-hidden="true" viewBox="0 0 150 100"><circle cx="104" cy="30" r="14" fill="#ffe4a3"/><path d="M0 76Q49 26 87 57T150 58V100H0Z" fill="#5f8885"/><path d="M0 74Q30 41 78 64T150 52V100H0Z" fill="#426c68"/><path d="M0 62Q68 88 150 62V100H0Z" fill="#234f50"/><path d="m45 84 17-33 26 2 17 28Z" fill="#f59e57"/><path d="M47 83 62 51 78 82Z" fill="#ffe4a3"/><path d="M54 83 62 62 70 82Z" fill="#86502f"/><path d="M126 77h3V58h-3Z" fill="#184435"/><path d="M115 64l12-27 12 27Z" fill="#1c5447"/></svg></span>';
  const stamps=moves.map(([ic])=>ic);
  const quiet=()=>Play.reduced;
  // The stage outlives each redraw, so nothing on it blinks when the words
  // beside it change.
  const slot=()=>'<div class="tlStage stScene" data-story="'+index+'">'+picture(index)+'<svg class="tlPlay" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>';
- const sides=['Daylight','After dark'];
- const available=typeof Narrator!=='undefined'&&typeof window.SpeechSynthesisUtterance==='function';
+ const sides=['Mira, Jay and Sam','Noor, Leo and Lin'];
+ const available=typeof Narrator!=='undefined'&&(typeof bundledArt==='undefined'||typeof window.SpeechSynthesisUtterance==='function');
  let shelf=opts.shelf===1?1:0,index=-1,turn=0,aside=-1,mode='',route=[],sketch=[],feel=[[],[]],saved=null,reading=false,disposed=false;
  const story=()=>books[index];
  const phase=()=>Math.min(turn,1);
@@ -6727,12 +6743,10 @@ modules['story-trails']=(opts={})=>{
  }
  if(Number.isInteger(opts.story)&&books[opts.story])change(opts.story);
  function fireside(){
-  const lights=range(11).map(j=>'<i style="left:'+(4+j*19%91)+'%;top:'+(18+j*43%61)+'%;animation-delay:-'+(j*.51)+'s"></i>').join('');
-  const rack=range(6).map(j=>{
+  return '<section class="tlShelf"><h2>Which story?</h2><div class="tlRack">'+range(6).map(j=>{
    const k=shelf*6+j,s=books[k];
-   return b('story',picture(k)+'<span class="tlTag">'+portraits(s)+'<span>'+s.title+'</span>'+icon('back','arrow')+'</span>','tlCard',k)
-  }).join('');
-  return '<section class="tlShelf"><div class="tlMast camp"><div class="tlMotes" aria-hidden="true">'+lights+'</div><div><h2>Stories by the fire</h2><p>'+(!shelf?'Mira, Jay and Sam':'Noor, Leo and Lin')+'</p></div>'+group('shelf',sides,shelf,'Story shelf')+'</div><div class="tlRack">'+rack+'</div></section>'
+   return b('story',picture(k)+'<span class="tlTag">'+portraits(s)+'<strong>'+s.title+'</strong></span>','tlCard',k)
+  }).join('')+'</div>'+waysButton('More stories')+'</section>'
  }
  // What the stage shows now: the story so far, and a gesture being tried out.
  function beat(){
@@ -6752,51 +6766,51 @@ modules['story-trails']=(opts={})=>{
  function taleLine(part,j){
   return '<div class="tlLine">'+portraits(story(),j)+'<span><b>'+story().cast[j]+'</b> '+(part.signs?.length?comic(part.signs):part.line)+'</span></div>'
  }
- function rewind(){
-  return b('again',icon('back')+'Back a turn','text')
- }
- function atFire(){
-  return b('shelf','All stories','text',shelf)
- }
+// Any feelings, none, or something else. The faces are the character's own.
  function wordTools(){
   const s=story();
-  return strip()+'<h2 class="tlText tlShort">How might '+s.cast[0]+' feel '+(!turn?'at the start':'now')+'?</h2>'+hint('Pick any, or leave it blank.')+
+  return strip()+'<h2 class="tlText tlShort">How might '+s.cast[0]+' feel '+(!turn?'at the start':'now')+'?</h2>'+
    (turn&&feel[0].length?'<p class="tlEarlier"><b>At first</b> '+feel[0].map(j=>feeling[j]).join(', ')+'</p>':'')+
-   '<div class="tlWords" role="group" aria-label="Possible feelings">'+feeling.map((x,j)=>b('feel',x,'soft',j,'aria-pressed="'+values().includes(j)+'"')).join('')+'</div>'+
-   row(b('tlClose','Back to the story','primary'),b('tlClear','Clear','text','',values().length?'':'disabled'))
+   '<div class="tlMoods" role="group" aria-label="Possible feelings">'+feeling.map((x,j)=>b('feel',(looks[j]?portraits(s,0,'',looks[j]):icon('sparkle'))+'<span>'+x+'</span>','tlMood',j,'aria-pressed="'+values().includes(j)+'"')).join('')+'</div>'+
+   row(b('tlClose','Back to the story','primary'))
  }
  function stampTools(){
-  return strip()+'<h2 class="tlText tlShort">Take '+who()+'’s part</h2>'+hint('Pick up to three. '+who()+' acts them out.')+
-   '<div class="tlDraft">'+comic(sketch)+(sketch.length<3?'<i aria-hidden="true"></i>':'')+b('tlUndo','Undo','text','',sketch.length?'':'disabled')+'</div>'+
+  return strip()+'<h2 class="tlText tlShort">What does '+who()+' do?</h2>'+
+   '<div class="tlDraft">'+comic(sketch)+range(3-sketch.length).map(()=>'<i aria-hidden="true"></i>').join('')+b('tlUndo',icon('back'),'circle','','aria-label="Take back the last picture"'+(sketch.length?'':' disabled'))+'</div>'+
    '<div class="tlSigns">'+moves.map(([ic,word],j)=>b('tlMove',icon(ic)+word,'tlStamp',j,sketch.length===3?'disabled':'')).join('')+'</div>'+
-   row(b('tlClose','Go back','soft'),b('tlGive',sketch.length?(turn?'Finish':'Pass to '+story().cast[1]):'Leave it open','primary'))
+   row(b('tlClose','Go back','soft'),b('tlGive',sketch.length?(turn?'Finish':'Now '+story().cast[1]):'Leave it open','primary'))
  }
  function compare(){
   const shot=(trail,upto)=>acts?'<div class="tlStill">'+picture(index)+acts.print(acts.scene(index,trail.slice(0,upto),stamps))+'</div>':'';
   const panel=(trail,name)=>'<section><h3>'+name+'</h3>'+trail.map((part,j)=>'<div class="tlStep">'+shot(trail,j+1)+taleLine(part,j)+(part.text?'<p>'+part.text+'</p>':'')+'</div>').join('')+'</section>';
-  return '<div class="tlCompare"><h2>'+story().title+'</h2><p>'+story().setup+'</p><div class="tlPaths">'+panel(saved,'First path')+panel(route,'This path')+'</div>'+
-   row(b('tlClose','Back to this path','primary'),b('tlForget','Clear first path','soft'),atFire())+'</div>'
+  return '<div class="tlCompare"><h2>'+story().title+'</h2><div class="tlPaths">'+panel(saved,'One way')+panel(route,'Another way')+'</div>'+
+   row(b('tlClose','Go back','soft'),b('nextStory','Next story'+icon('back','arrow'),'primary'))+'</div>'
  }
- // Title first. Once somebody has chosen, their words take its place.
+// Title first. Once somebody has chosen, their words take its place, and
+ // tapping them goes back to that choice.
  function strip(){
-  const listen=available?b('tlListen',icon('ear')+'<span>Read aloud</span>','text','','id="tlListen" aria-label="Read this part with a device voice"'):'';
-  return '<div class="tlHead">'+(turn?taleLine(route[turn-1],turn-1):label(story().title))+listen+'</div>'
+  const listen=available?b('tlListen',icon('soundOn')+'<span>Read to me</span>','soft tlEar','','id="tlListen" aria-label="Read this part to me"'):'';
+  const said=turn?b('again',icon('back')+taleLine(route[turn-1],turn-1),'tlSaidLine','','aria-label="Go back and change what '+story().cast[turn-1]+' does"'):'<strong class="tlName">'+story().title+'</strong>';
+  return '<div class="tlHead">'+said+listen+'</div>'
  }
  function decisions(){
   const s=story(),open=turn<2,free=turn===1&&route[0].n===2,first=route[0]?.n;
   let items='';
   if(open){
    const cards=free?'':range(2).map(j=>b(turn?'tlReply':'branch','<span class="tlPic">'+(acts?acts.card(index,turn,first,j):'')+'</span><span>'+choice(s,turn,j).line+'</span>','tlPick',j)).join('');
-   items='<h3 class="tlTurn">'+who()+'’s turn</h3><div class="tlFork'+(free?' tlFree':'')+'">'+cards+(free?b('tlImprov',icon('cards')+(sketch.length?'Edit pictures':'Show a reply'),'tlPick tlImprov')+b('tlOpen','Leave it here','tlPick tlOpen'):'')+'</div>';
-  }else{
-   const both=saved?b('tlCompare',icon('cards')+'See both paths','primary'):'';
-   items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+(both||reel())+b('tlTry',icon('tlFork')+'<span class="tlSlim">'+(saved?'Try this path again':'Keep & try another path')+'</span>',both?'soft':'primary')+b('nextStory','Next story'+icon('back','arrow'),'soft')+'</div>';
-  }
-  const moods=values();
-  const wonder=turn===1?'':b('tlWords',moods.length?'Feelings · '+moods.length:'Feelings?','text');
-  const idea=open&&!free?b('tlImprov',icon('cards')+(sketch.length?'Edit pictures':'My own idea'),'text tlIdea'):'';
+   items='<h3 class="tlTurn">What does '+who()+' do?</h3><div class="tlFork'+(free?' tlFree':'')+'">'+cards+(free?b('tlImprov',icon('cards')+'Show an answer','tlPick')+b('tlOpen','Leave it here','tlPick'):'')+'</div>';
+  }else items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+reel()+(saved?b('tlCompare',icon('cards')+'See both ways','primary'):b('tlTry',icon('tlFork')+'Try another way','primary'))+b('nextStory','Next story'+icon('back','arrow'),'soft')+'</div>';
   return strip()+'<h2 class="tlText">'+screenText()+'</h2>'+items+
-   '<div class="tlFoot">'+(turn?rewind():'')+idea+wonder+atFire()+'</div><p id="tlReaderNote" role="status"></p>'
+   '<div class="tlFoot">'+(open&&!free?b('tlImprov',icon('cards')+'My own idea','soft'):'')+waysButton()+'</div><p id="tlReaderNote" role="status"></p>'
+ }
+ function ways(){
+  if(index<0)return [['Whose stories?','shelf',sides.map((name,j)=>[j,name,range(2).map(k=>portraits(books[j*6+k])).join(''),j?'For older kids':'']),shelf]];
+  const s=story();
+  return [
+   turn===1?null:['Stop and wonder','tlWords',[['','How might '+s.cast[0]+' feel?','',values().map(j=>feeling[j]).join(', ')]]],
+   turn===2&&saved?['Once more','tlTry',[['','Try another way']]]:null,
+   ['Which story?','story',range(6).map(j=>[shelf*6+j,books[shelf*6+j].title,picture(shelf*6+j)])]
+  ]
  }
  function render(){
   if(disposed)return;
@@ -6812,7 +6826,7 @@ modules['story-trails']=(opts={})=>{
  function perform(old){
   const seat=typeof document!=='undefined'&&document.querySelector?.('.tlSlot');
   if(!acts||!seat?.replaceWith)return;
-  if(old?.dataset?.story===String(index)&&stage){stage.settle();seat.replaceWith(old);old.classList.remove('tlNear')}
+  if(old?.dataset?.story===String(index)&&stage){stage.settle();seat.replaceWith(old);stage.frame();old.classList.remove('tlNear')}
   else{
    leave();seat.outerHTML=slot();
    stage=acts.theatre(document.querySelector('.tlStage'),quiet)
@@ -6858,6 +6872,15 @@ modules['story-trails']=(opts={})=>{
   const options=turn&&route[0].n===2?'Show a reply, or leave it here.':range(2).map(j=>choice(s,turn,j).line).join(' … or ')+'. Or make up your own.';
   return text+' '+who()+'’s turn. '+options;
  }
+ // Where those words sit in the story. The recordings go by these names, and
+ // review/checks/voices.cjs holds the two together.
+ function part(){
+  const [a,b]=route;
+  if(aside>=0)return 'think'+aside;
+  if(!turn)return 'start';
+  if(turn===1)return a.signs?'open1':'turn'+a.n;
+  return b.signs?'open2':'end'+a.n+b.n
+ }
  function stop(){if(reading)Narrator.stop();reading=false}
  function listen(){
   if(!available||mode||index<0)return;
@@ -6868,9 +6891,9 @@ modules['story-trails']=(opts={})=>{
   Narrator.readCard(passage(),failed=>{
    reading=false;
    if(disposed||!button.isConnected)return;
-   span.textContent='Read aloud';button.setAttribute('aria-label','Read this part with a device voice');
-   report.textContent=failed?'No local English voice is ready. Read together or try again.':''
-  })
+   span.textContent='Read to me';button.setAttribute('aria-label','Read this part to me');
+   report.textContent=failed?'The reader isn’t ready. Read it together, or try again.':''
+  },index,part())
  }
  function decide(n){
   const option=choice(story(),turn,n);
@@ -6880,15 +6903,14 @@ modules['story-trails']=(opts={})=>{
  }
  function focusTurn(c,previous,seen){
   let target;
-  if(['story','branch','tlReply','tlGive','tlOpen','again','nextStory','tlTry','tlWords','tlImprov','tlCompare','tlForget'].includes(c)){
+  if(['story','branch','tlReply','tlGive','tlOpen','again','nextStory','tlTry','tlWords','tlImprov','tlCompare'].includes(c)){
    target=document.querySelector('.tlLines .tlText, .tlCompare h2')
   }else if(c==='tlClose'){
-   const source={words:'tlWords',stamps:'tlImprov',compare:'tlCompare'}[previous];
+   const source={words:'ways',stamps:'tlImprov',compare:'tlCompare'}[previous];
    if(source)target=document.querySelector('.tlLines [data-c="'+source+'"]')
   }else if(c==='tlMove'&&sketch.length===3)target=document.querySelector('.tlDraft');
   else if(c==='tlUndo'&&!sketch.length)target=document.querySelector('.tlStamp');
   else if(c==='tlHide')target=document.querySelectorAll('.tlWho')[seen];
-  else if(c==='tlClear')target=document.querySelector('.tlWords button');
   if(!target)return;
   if(!target.matches('button'))target.tabIndex=-1;
   target.focus()
@@ -6911,7 +6933,7 @@ modules['story-trails']=(opts={})=>{
    mode='';aside=-1
   }else if(c==='tlWords'||c==='tlImprov'){
    aside=-1;mode=c==='tlWords'?'words':'stamps'
-  }else if(c==='tlClear')feel[phase()]=[];
+  }
   else if(c==='feel'&&feeling[j]){
    const list=values(),k=list.indexOf(j);
    if(k>=0)list.splice(k,1);else list.push(j)
@@ -6929,13 +6951,12 @@ modules['story-trails']=(opts={})=>{
    feel[1]=[];mode='';aside=-1;paper()
   }
   else if(c==='tlTry'&&turn===2){
-   if(!saved)saved=route;
+   saved=route;
    route=[];turn=0;mode='';sketch=[];aside=-1;feel=[[],[]];paper()
   }else if(c==='tlCompare'&&saved)mode='compare';
-  else if(c==='tlForget'){mode='';saved=null}
   else return;
   render();
-  if(['story','shelf','nextStory','tlTry','tlCompare','again','tlForget'].includes(c))window.scrollTo?.(0,0);
+  if(['story','shelf','nextStory','tlTry','tlCompare','again'].includes(c))window.scrollTo?.(0,0);
   if(['branch','tlReply','tlGive','tlOpen','tlWords','tlImprov','tlClose'].includes(c)&&window.scrollY){
    const lines=document.querySelector('.tlLines');
    if(lines){
@@ -6944,14 +6965,15 @@ modules['story-trails']=(opts={})=>{
    }
   }
   if(event?.detail===0)focusTurn(c,previous,seen);
-  if(index<0)tell(sides[shelf]+'. Pick a story.');
+  if(index<0)tell('Stories about '+sides[shelf]+'. Pick one.');
   else if(aside>=0)tell(story().cast[aside]+' at the start. '+story().aside[aside]);
   else if(mode==='stamps')tell(who()+'’s part. '+sketch.map(n=>moves[n][1]).join(', '));
   else if(mode==='compare')tell('Two paths for '+story().title+'.');
   else if(mode==='words'){if(c!=='feel')tell('Possible feelings for '+story().cast[0]+'. Pick any or pass.')}
   else tell(screenText()+(turn<2?' '+who()+'’s turn.':''));
  }
- return {render,act,onPause:stop,dispose(){stop();leave();disposed=true;change(-1)}}
+ const next=()=>index<0?'.tlCard':mode?null:turn<2?'.tlPick':'.tlLanding .primary';
+ return {render,act,ways,next,onPause:stop,dispose(){stop();leave();disposed=true;change(-1)}}
 };
 
 ;
@@ -7631,7 +7653,9 @@ modules['pocket-worlds']=(config={})=>{
  const A=PocketArt,box=[cast.slice(0,6),cast.slice(6),people,bits,A.newThings,A.little];
  const missions=['Build a hideout for two friends.','Make a scene where someone just arrived.','Take turns adding surprise guests.','Hide a tiny mouse for someone to find.','Show two friends who want different things.','Build the strangest campsite you can imagine.','Set up a place for a quiet moment.','Give a character something unexpected.','Show what happens next without talking.','Hide a passenger in something that can fly.'];
  let objects=[],selected=-1,place=0,page=0,drag=null,mission=-1,showing=false,panel='',dirty=false;
- let story=null,reader=null,disposed=false;
+ // The five printed pages, in the order they are turned, and the player’s own page while another is open.
+ const order=[3,4,0,1,2];
+ let story=null,reader=null,disposed=false,mine=null;
  // The living paper over the page, and what it should do on the next drawing:
  // a new page pops up, a new sticker flies in from where it was picked up.
  const toy=PocketPaper?.open({land:o=>{if(!showing)aud('foldBack')}});
@@ -7731,27 +7755,37 @@ modules['pocket-worlds']=(config={})=>{
  function ideas(){
   const obj=objects[selected];
   if(mission>=0)return '<div class="pkIdea">'+hint(missions[mission])+b('freeWorld','×','soft','','aria-label="Hide story idea"')+'</div>';
-  if(panel==='sets')return hint('Which stickers do you want?');
   if(panel==='join')return hint('Pick a sticker to pin to '+name(obj)+'. They’ll move together.');
-  if(step())return hint(step()===.5?'Where should it pass halfway? Tap a spot or use the arrows.':'Where should it land? Drag it, tap a spot or use the arrows.');
-  if(panel==='flap')return hint('Pick a guest to hide under '+name(obj)+'.');
-  if(!objects.length)return hint('Pick a sticker or drag one onto the page.');
-  const subject=objects.length===1?'<strong>'+name(obj)+'</strong>':
-   b('nextPiece',name(obj)+icon('back'),'pkSelection','','aria-label="'+name(obj)+', '+(selected+1)+' of '+objects.length+'. Select next sticker"');
+  if(step())return hint(step()===.5?'Where should it pass on the way? Tap a spot.':'Where should it go? Tap a spot.');
+  if(panel==='flap')return hint('Who will hide under '+name(obj)+'?');
+  if(!objects.length)return hint('Pick a sticker for your page.');
+  const subject='<strong>'+name(obj)+'</strong>';
   if(panel==='tune')return subject;
   const line=objects.length===24?'Your scene is full. Remove one.':'Drag it, or tap a spot.';
   return '<div class="pkSelected">'+subject+'<span>'+line+'</span></div>'
  }
 
- function choices(){
-  const list=[3,4,0,1,2].map(i=>{
-   const data=A.page(i);
-   const scene=data.objects.map((o,k)=>'<span class="pkDemo" style="'+pos(o,k,0)+'">'+A.make(o.art)+'</span>').join('');
-   return b('pkSample','<span class="pkCover '+pics[data.place]+'" data-place="'+data.place+'" aria-hidden="true">'+scene+'</span><span>'+A.samples[i][0]+'</span>','pkSample',i)
-  }).join('')+b('pkBlank','<span class="pkCover hill" aria-hidden="true"><i>+</i></span><span>Start empty</span>','pkSample pkEmpty');
-  draw('<section class="pkShelf'+(dirty?' pkKept':'')+'" aria-labelledby="pkShelfTitle"><h2 id="pkShelfTitle">Pages to play with</h2>'+
-   '<div class="pkSamples">'+list+'</div>'+b('pkShelf','Back to my page','soft')+
-   (dirty?hint('Undo restores your page.'):'')+'</section>')
+ // A printed page, small, as it looks before anything moves.
+ function cover(i){
+  const data=A.page(i);
+  return '<span class="pkCover '+pics[data.place]+'" data-place="'+data.place+'">'+data.objects.map((o,k)=>'<span class="pkDemo" style="'+pos(o,k,0)+'">'+A.make(o.art)+'</span>').join('')+'</span>'
+ }
+ // Everything that is not needed on every turn waits on one page.
+ function ways(){
+  const o=objects[selected],kept=mine||story==null&&objects.length;
+  const pages=['Which page?','pkOpen',[...order.map(i=>[i,A.samples[i][0],cover(i)]),kept?['mine','My page','<span class="pkCover '+pics[(mine||{place}).place]+'"><i>'+icon('star')+'</i></span>']:['new','An empty page','<span class="pkCover hill"><i>+</i></span>']],story??(kept&&!mine?'mine':'')];
+  if(showing)return [pages,
+   reader?.flaps?['Where are the flaps?','pkGuide',[[0,'Let me look'],[1,'Show me with stars']],Number(reader.guided())]:null,
+   story!=null?['This page','showWorld',[['','Change it my way']]]:objects.some(z=>z.flap!=null)?null:['A surprise','pkGuest',[['','Hide a guest for me']]]
+  ];
+  const tricks=o&&[objects.length>1&&selected>0?['back','Behind the others']:null,objects.length>1&&selected<objects.length-1?['front','In front']:null,
+   objects.some(z=>!P.together(o,z))?['join','Pin it to another']:null,o.pin!=null?['part','Unpin it']:null].filter(Boolean);
+  return [
+   ['Which stickers?','page',sets.map((s,i)=>[i,s,'<span class="pkArt">'+A.make(box[i][i===3?0:i===4?2:i===5?1:0])+'</span>']),page],
+   tricks?.length?[name(o),'pkTrick',tricks]:null,
+   ['Need an idea?','mission',[['','Give me one']]],
+   objects.length?null:pages
+  ]
  }
  function iconTool(id){
   const art={
@@ -7761,71 +7795,53 @@ modules['pocket-worlds']=(config={})=>{
    set:'<path fill="#d9e5db" d="m6 14 28-9 10 30-28 9z"/><rect fill="#fff7da" x="13" y="9" width="26" height="32" rx="4"/><path fill="#da7651" d="M18 27q0-14 8-9 10-6 9 9l-8 8Z"/>',
    place:'<rect x="5" y="9" width="38" height="30" rx="5" fill="#cfe6ee"/><path d="M6 33q9-12 17-4 8-10 19 0v6q0 4-4 4H10q-4 0-4-4Z" fill="#8fbf7d"/><circle cx="33" cy="18" r="4" fill="#f6c46b"/>',
    undo:'<path d="M17 11 8 20l9 9"/><path d="M9 20h19c8 0 12 5 12 10s-4 9-10 9h-6"/>',redo:'<path d="m31 11 9 9-9 9"/><path d="M39 20H20C12 20 8 25 8 30s4 9 10 9h6"/>',
-   idea:'<path d="M24 5c9 0 15 6 15 14 0 6-4 9-6 13H15c-2-4-6-7-6-13C9 11 15 5 24 5Z" fill="#ffe08a"/><path d="M17 38h14M20 43h8"/>',
-   pages:'<path d="M5 11q10-4 19 2v28q-9-6-19-2Z" fill="#fff5df"/><path d="M43 11q-10-4-19 2v28q9-6 19-2Z" fill="#cfe6d6"/>'
-  };
+   };
   return '<svg class="ic" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">'+art[id]+'</svg>'
- }
- function chooseSet(){
-  const choices=sets.map((s,i)=>b('page','<span class="pkArt">'+A.make(box[i][i===3?0:i===4?2:i===5?1:0])+'</span>'+s,'pkType',i,'aria-pressed="'+(i===page)+'"')).join('');
-  return '<div class="pkTypes">'+choices+'</div>'+b('pkPanel','Back','soft')
  }
  function drawer(o){
   const full=objects.length===24,next=change=>(page+change+sets.length)%sets.length;
-  const stepper=d=>b('pkPage',icon('back'),'circle',d,'aria-label="'+(d<0?'Previous':'Next')+' stickers. '+sets[next(d)]+'"');
-  const setsBar='<div class="pkSets" role="group" aria-label="Sticker sets">'+stepper(-1)+
-   b('page',iconTool('set')+'<span>'+sets[page]+'</span>'+icon('back'),'pkPick',page,'aria-pressed="true" aria-label="Choose stickers. '+sets[page]+'"')+stepper(1)+'</div>';
+  const stepper=d=>b('pkPage',icon('back',d>0?'arrow':''),'circle',d,'aria-label="'+(d<0?'Previous':'Next')+' stickers. '+sets[next(d)]+'"');
+  const setsBar='<div class="pkSets" role="group" aria-label="Sticker sets">'+stepper(-1)+'<strong>'+sets[page]+'</strong>'+stepper(1)+'</div>';
   const set='<div class="pkStickers">'+box[page].map((x,i)=>b('add','<span class="pkArt">'+A.make(x)+'</span>','pkAdd',i,'aria-label="Add '+A.artTitle(x)+'"'+(full?' disabled':''))).join('')+'</div>';
-  const feats=o?'<div class="pkMake">'+b('pkPanel',iconTool('hide')+(o.flap!=null?'Guest':'Hide guest'),'soft','flap','aria-label="Hide a guest"')+
-   b('pkPanel',iconTool('move')+'Pull tab','soft','move')+b('pkPanel',iconTool('tune')+'Change','soft','tune')+'</div>':'';
-  const more=b('pkShelf',iconTool('pages')+'<span>More pages</span>','text pkMore','','aria-label="More pages"')+
-   b('mission',iconTool('idea')+'<span>'+(mission<0?'Story idea':'Another idea')+'</span>','text pkMore','','aria-label="'+(mission<0?'Story idea':'Another idea')+'"');
-  return setsBar+set+(feats||'<div class="pkMake" aria-hidden="true"></div>')+'<div class="pkExtra">'+more+'</div>'
+  const feats=o?'<div class="pkMake">'+b('pkPanel',iconTool('hide')+'Hide','soft','flap','aria-label="Hide a guest under it"')+
+   b('pkPanel',iconTool('move')+'Move','soft','move','aria-label="Make it move with a pull tab"')+b('pkPanel',iconTool('tune')+'Change','soft','tune')+'</div>':'<div class="pkMake" aria-hidden="true"></div>';
+  return setsBar+set+feats
  }
  function spare(o){
   if(o.ex==null||o.flap==null)return '';
   return b('pkStay',(o.stay?icon('check'):'')+'Guest gets off at the end','soft pkStay','','aria-pressed="'+!!o.stay+'"')
  }
  function motion(o){
-  const mode=b('pkPanel','End','soft','move','aria-pressed="'+(step()===1)+'"')+
-   b('pkPanel','Halfway','soft','bend','aria-pressed="'+(step()===.5)+'"');
-  const arrows=['Left','Up','Down','Right'].map((s,i)=>b('pkGo',icon('back')+'<span>'+s+'</span>','soft',i)).join('');
-  const reset=step()===.5?b('pkLine','Go straight','text','',o.mx==null?'disabled':''):
-   b('pkStill','Keep still','text','',o.ex==null?'disabled':'');
-  return '<div class="pkModes" role="group" aria-label="Point on the trip">'+mode+'</div>'+
-   '<div class="pkMoves">'+arrows+'</div>'+spare(o)+row(b('pkPanel','Done','primary'),reset)
+  const extra=step()===.5?b('pkLine','Go straight','soft','',o.mx==null?'disabled':''):
+   o.ex==null?'':b('pkPanel','Add a bend','soft','bend')+b('pkStill','Keep still','soft');
+  return row(b('pkPanel','Done','primary'),extra)
  }
  function flap(o){
   return '<div class="pkStickers">'+A.tiny.map((x,i)=>b('pkHide','<span class="pkArt">'+A.make('tiny'+i)+'</span>','pkAdd',i,'aria-pressed="'+(o.flap===i)+'" aria-label="Hide '+x+'"')).join('')+
-   '</div>'+spare(o)+row(b('pkPanel','Back','soft'),o.flap==null?'':b('pkEmpty','Take out guest','text'))
+   '</div>'+spare(o)+row(b('pkPanel','Done','primary'),o.flap==null?'':b('pkEmpty','Take out guest','soft'))
  }
  function change(o){
-  const tools=[['Smaller',o.size<=10],['Bigger',o.size>=46],['Flip',false],['Remove',false]];
-  if(objects.length>1)tools.push(['To back',selected<1],['To front',selected===objects.length-1]);
-  const part=o.pin!=null?b('pkPart','Unpin','soft'):'';
-  const join=objects.some(z=>!P.together(o,z))?b('pkPanel','Pin together','soft','join'):'';
-  const buttons=tools.map(([x,disabled],i)=>b('editItem',x,'soft',i,disabled?'disabled':'')).join('');
-  return '<div class="pkEdit">'+buttons+join+part+'</div>'+b('pkPanel','Done','primary')
+  const buttons=[['Smaller',o.size<=10],['Bigger',o.size>=46],['Flip',false],['Remove',false]].map(([x,disabled],i)=>b('editItem',x,'soft',i,disabled?'disabled':'')).join('');
+  return '<div class="pkEdit">'+buttons+'</div>'+row(b('pkPanel','Done','primary'))
  }
  function attach(o){
   return '<div class="pkTargets">'+objects.map((z,i)=>!P.together(o,z)?b('pkWith','<span class="pkArt">'+A.make(z.art)+'</span><small>'+(i+1)+'</small>','pkType',i,
-   'aria-label="Pin to '+name(z)+', sticker '+(i+1)+'"'):'').join('')+'</div>'+b('pkPanel','Cancel','soft','tune')
+   'aria-label="Pin to '+name(z)+', sticker '+(i+1)+'"'):'').join('')+'</div>'+row(b('pkPanel','Never mind','soft'))
  }
  function editor(){
   const obj=objects[selected];
-  if(!obj&&panel!=='sets')panel='';
-  const worldActions='<div class="pkBar">'+b('place',iconTool('place')+'<span>'+places[place]+' ›</span>','soft','','aria-label="Change place. '+places[place]+'"')+
+  if(!obj)panel='';
+  const worldActions='<div class="pkBar">'+b('place',iconTool('place')+'<span>'+places[place]+'</span>','soft','','aria-label="Change place. '+places[place]+'"')+
    b('undo',iconTool('undo')+'<span>Undo</span>','soft','','aria-label="Undo"'+(undo.length?'':' disabled'))+b('redo',iconTool('redo')+'<span>Redo</span>','soft','','aria-label="Redo"'+(redo.length?'':' disabled'))+
-   b('showWorld',icon('play')+'<span>Play page</span>','primary','',objects.length?'':'disabled')+'</div>';
-  const body=({sets:chooseSet,flap,move:motion,bend:motion,tune:change,join:attach})[panel]||drawer;
+   b('showWorld',icon('play')+'<span>Play</span>','primary','',objects.length?'':'disabled')+'</div>';
+  const body=({flap,move:motion,bend:motion,tune:change,join:attach})[panel]||drawer;
   draw('<section class="pkBook pkBuilding"><div class="pkCard">'+stage()+worldActions+'</div>'+
-   '<div class="pkTray" data-panel="'+panel+'"><div class="pkCue">'+ideas()+'</div>'+body(obj)+'</div></section>');
+   '<div class="pkTray" data-panel="'+panel+'"><div class="pkCue">'+ideas()+'</div>'+body(obj)+(panel?'':waysButton())+'</div></section>');
   redraw();bind(el('world'));bindStickers()
  }
 
  function render(){
   if(disposed)return;
-  if(panel==='shelf'){reader?.pause();choices();clothe();return}
   if(showing)show();
   else{reader?.dispose();reader=null;editor()}
   clothe();
@@ -7927,14 +7943,21 @@ modules['pocket-worlds']=(config={})=>{
  }
  function act(c,v){
   if(disposed||drag)return;
-  if(c==='pkShelf'){panel=panel==='shelf'?'':'shelf';render();return}
-  if(c==='pkBlank'||c==='pkSample'&&A.samples[+v]){
+  // Turning the page keeps the player’s own page safe behind it.
+  if(['pkOpen','pkNext','pkMine','pkSample','pkBlank'].includes(c)){
+   const to=c==='pkNext'?order[(order.indexOf(story)+1)%order.length]:c==='pkMine'?'mine':c==='pkBlank'?'new':v,own=story==null&&objects.length;
+   if(to==='mine'&&own&&!mine){tell('This is your page.');return}
+   if(to!=='mine'&&to!=='new'&&!A.samples[+to])return;
+   const keep=to==='mine'&&mine;
    reader?.dispose();reader=null;
-   record(snapshot(),false);panel='';mission=-1;fresh=true;
-   showing=c==='pkSample';
-   if(showing)restore(A.page(+v));
+   record(snapshot(),false);if(own)mine=undo[undo.length-1];else if(keep||to==='new')mine=null;
+   undo.length=redo.length=0;
+   panel='';mission=-1;fresh=true;
+   showing=to!=='mine'&&to!=='new';
+   if(showing)restore(A.page(+to));
+   else if(keep){restore({...keep,objects:keep.objects.map(x=>({...x}))})}
    else restore({objects:[],place:0,selected:-1,story:null});
-   render();tell(showing?A.samples[+v][0]:'A blank page. Pick a sticker.');return
+   render();tell(showing?A.samples[+to][0]:keep?'Your page is just as you left it.':'A blank page. Pick a sticker.');return
   }
   if(c==='showWorld'&&objects.length){
    showing=!showing;panel='';
@@ -7951,16 +7974,16 @@ modules['pocket-worlds']=(config={})=>{
   if(c==='undo'&&undo.length){redo.push(snapshot());restore(undo.pop());panel=''}
   if(c==='redo'&&redo.length){undo.push(snapshot());restore(redo.pop());panel=''}
   if(c==='place'){record();place=(place+1)%pics.length}
-  if(c==='page'){
-   if(panel==='sets'){page=+v;panel=''}
-   else{panel='sets';mission=-1}
-  }
+  if(c==='page'){page=+v;panel='';mission=-1}
   if(c==='pkPage')page=(page+ +v+sets.length)%sets.length;
   if(c==='piece'&&!step())selected=+v;
-  if(c==='nextPiece'&&objects.length)selected=(selected+1)%objects.length;
   if(c==='mission'){mission=(mission+1)%missions.length;panel=''}
   if(c==='freeWorld')mission=-1;
   if(c==='pkPanel'){panel=v||'';mission=-1}
+  if(c==='pkTrick'&&o){
+   if(v==='join'){panel='join';mission=-1}
+   else{act(...v==='part'?['pkPart']:['editItem',v==='back'?4:5]);return}
+  }
   if(c==='pkHide'&&o){
    if(o.flap!==+v){record();o.flap=+v;aud('paper')}
    tell(A.tiny[o.flap]+' is hiding under '+name(o)+'.');panel=''
@@ -7978,12 +8001,6 @@ modules['pocket-worlds']=(config={})=>{
   }
   if(c==='pkPart'&&o&&o.pin!=null){
    record();P.part(objects,o);panel='';aud('paper');tell(name(o)+' can move on its own.')
-  }
-  if(c==='pkGo'&&o){
-   record();const [x,y]=coords(o,selected);
-   const distance=step()===.5?12:18;
-   placeAt(o,x+[-1,0,0,1][+v]*distance,y+[0,-1,1,0][+v]*distance);
-   tell(posText(selected))
   }
   if(c==='add'&&objects.length<24){
    const from=toy&&el('app').querySelector('[data-c=add][data-v="'+v+'"]')?.getBoundingClientRect?.(),r=from&&el('world').getBoundingClientRect();
@@ -8009,7 +8026,7 @@ modules['pocket-worlds']=(config={})=>{
   }
   render();
   if(c==='mission')tell(missions[mission]);
-  if(['add','piece','nextPiece','editItem','undo','redo'].includes(c)){
+  if(['add','piece','editItem','undo','redo'].includes(c)){
    const item=objects[selected];
    tell(item?name(item)+' selected. Sticker '+(selected+1)+' of '+objects.length+'. Use arrow keys to move.':objects.length+' stickers in the scene.')
   }
@@ -8019,7 +8036,7 @@ modules['pocket-worlds']=(config={})=>{
   reader?.pause()
  }
  function key(e){
-  if(!e.key.startsWith('Arrow')||selected<0||showing||drag||panel==='shelf'||panel==='join'||panel==='sets')return;
+  if(!e.key.startsWith('Arrow')||selected<0||showing||drag||panel==='join')return;
   if(e.target&&e.target!==el('app')&&!e.target.closest('.pkBook'))return;
   e.preventDefault();record();
   if(!step()&&e.target?.dataset?.c==='piece')selected=+e.target.dataset.v;
@@ -8031,14 +8048,8 @@ modules['pocket-worlds']=(config={})=>{
  const resized=()=>{cancelDrag();if(toy&&!disposed&&!showing)clothe()};
  window.addEventListener('resize',resized);
  window.addEventListener('blur',cancelDrag);
- function invitation(){
-  if(showing&&story===3&&panel!=='shelf')return [
-   'One door, two jobs','“Want the door or the pull tab?”',
-   'Wait for a signal to move the snail. Leave the door open as it comes back, then try with it closed. Switch jobs if you like.',
-   '“Where shall we leave the house?”'
-  ];
- }
- return {render,act,onPause,key,invitation,onResume(){if(panel!=='shelf')reader?.resume();toy?.wake()},hasWork:()=>dirty,dispose(){
+ const next=()=>showing?reader?.first:panel?'.pkTray .primary':objects.length?'[data-c=showWorld]':'.pkAdd';
+ return {render,act,onPause,key,ways,next,onResume(){reader?.resume();toy?.wake()},hasWork:()=>dirty,dispose(){
    disposed=true;reader?.dispose();reader=null;tidy?.();toy?.dispose();
    objects=[];undo.length=redo.length=0;drag?.ghost?.remove();drag=null;
    window.removeEventListener('resize',resized);window.removeEventListener('blur',cancelDrag)
@@ -8212,7 +8223,7 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
    }
    if(s.tab===1)return reading()?'Push back with the door open. Who stays here?':'A snail borrowed the door! Pip kept reading.';
    if(mid())return s.tab<.34?'Keep pulling, or push the door home.':'Pip has a book. Where’s the door going?';
-   return reading()?'A ladybug is reading inside. Where could the door go?':'Try the door or pull the golden tab.'
+   return reading()?'A ladybug is reading inside. Where could the door go?':'Pull the golden tab, or try the door.'
   }
   if(cats){
    if(s.peek===0)return 'There’s a reader under that Marmalade.';
@@ -8230,7 +8241,7 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
    return A.tiny[o.flap]+' is here!'+(o.stay&&s.tab===1?' Push back to leave a guest here.':'')
   }
   if(guides)return 'The little gold stars mark the flaps.';
-  return flaps.length?'Lift a sticker to look underneath.':'Lift a sticker, or let me hide a guest for you.'
+  return flaps.length?'Lift a sticker to look underneath.':'Tap a sticker to lift it.'
  }
  function labelFor(i){
   const o=objects[i],visible=s.peek===i;
@@ -8261,18 +8272,9 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
     '<input type="range" min="0" max="100" step=".01" id="pkTab" value="0" aria-label="'+slideName()+'">'+
     '</div>'
  }
- function mainButtons(){
-  const pull=hasTab?b('pkPull',icon('play')+'<span>Pull tab</span>','primary'):'';
-  const second=door?b('pkVisit','Open door','soft'):cats?b('pkBalance','Balance','soft'):
-   b('pkMore',flaps.length?'Peek next':'Lift next',pull?'soft':'primary');
-  return pull+second
- }
- function links(){
-  const go=b('showWorld',book?'Edit this page':'Keep building','text');
-  const shelf=b('pkShelf','More pages','text');
-  if(door||cats)return go+shelf+b('pkBlank','Start empty','text');
-  const help=flaps.length?b('pkGuide','Show clues','text','','aria-pressed="false"'):b('pkGuest','Hide one for me','text');
-  return go+help+shelf
+ // One thing to press. The door, the flaps and the golden tab all answer to a finger too.
+ function mainButton(){
+  return hasTab?b('pkPull',icon('play')+'<span>Pull tab</span>','primary big'):b('pkMore',flaps.length?'Peek':'Lift a sticker','primary big')
  }
  function drawPage(){
   draw('<section class="pkReading pkBook pkToyBook'+(door?' pkWalking':'')+(cats?' pkCats':'')+'" aria-labelledby="pkBookTitle">'+
@@ -8280,8 +8282,9 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
     '<div class="scene '+pics[place]+' pkStage" id="world" role="group" aria-label="'+description()+'">'+
     (door?'<span class="pkSlit" aria-hidden="true"></span>':'')+
     objects.map(cut).join('')+catches.map(dock).join('')+'</div>'+(hasTab?rail():'')+
-    '</div></div><div class="pkCommands">'+mainButtons()+'</div>'+
-    '<p id="pkPrompt">'+message()+'</p><div class="pkLinks">'+links()+'</div></section>');
+    '</div></div><p id="pkPrompt">'+message()+'</p><div class="pkCommands">'+mainButton()+
+    '<div class="pkTurn">'+(book?b('pkMine','Make my own','soft'):b('showWorld','Keep making','soft'))+
+    b('pkNext','<span>Next page</span>'+icon('back','arrow'),'soft')+'</div></div>'+waysButton()+'</section>');
   appearance='';mount();caller()
  }
  function stopped(){
@@ -8392,9 +8395,6 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
    part.setAttribute('aria-expanded',String(i===s.peek));
    part.setAttribute('aria-label',labelFor(i))
   }
-  if(door){
-   el('app').querySelector('[data-c=pkVisit]').textContent=s.peek===4?'Close door':'Open door';
-  }
  }
  // Keep the range for keyboards and assistive technology. The hand belongs
  // to its pointer. A second player's tap can end native WebKit dragging
@@ -8437,7 +8437,7 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
   book.onpointerdown=e=>{
    touched=null;
    if(!grip||e.pointerId===grip.id||visitor||paused)return;
-   const button=e.target.closest('[data-c=pkPeek],[data-c=pkVisit]');
+   const button=e.target.closest('[data-c=pkPeek]');
    if(!button)return;
    e.preventDefault();
    visitor={id:e.pointerId,button,x:e.clientX,y:e.clientY}
@@ -8478,8 +8478,6 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
  }
  function act(c,v){
   if(c==='pkPeek')flip(+v);
-  if(c==='pkVisit')flip(4);
-  if(c==='pkBalance')run(.5);
   if(c==='pkCollect'&&s.waiting.has(+v)){
    if(s.peek!==+v)open(+v);
    run(1)
@@ -8490,18 +8488,13 @@ function pocketReader({story,objects,place,name,pos,flat,aud}){
    const i=list.indexOf(s.peek);
    flip(list[(i+1)%list.length])
   }
-  if(c==='pkGuide'){
-   guides=!guides;
-   const key=el('app').querySelector('[data-c=pkGuide]');
-   key.setAttribute('aria-pressed',String(guides));
-   key.textContent=guides?'Hide clues':'Show clues';paint();say()
-  }
+  if(c==='pkGuide'){guides=!!+v;paint();say()}
   if(c==='pkPull'&&!grip){
    if(s.ride){halt();paint();say()}
    else run(s.tab===1?0:1)
   }
  }
- return {render:drawPage,act,
+ return {render:drawPage,act,first:hasTab?'[data-c=pkPull]':'[data-c=pkMore]',flaps:flaps.length,guided:()=>guides,
   pause(){grip=visitor=null;stopped()},
   resume(){
    if(s.ride&&flat())run(s.ride.to);
@@ -8771,7 +8764,7 @@ const SkyPainter=(()=>{
 ;
 /* observatory.js */
 'use strict';
-// A view through the observatory window. A journal is an undo list in this activity only.
+// A view through the observatory window. Eight keys and the window itself are all there is.
 // The weather itself goes home with the child, so the map shows it for the rest of this visit.
 // Drawings, labels and tool choices are never kept or exported.
 const Station=(()=>{
@@ -8792,11 +8785,10 @@ const Station=(()=>{
  function symbol(i){
   return '<svg class="skyIcon" aria-hidden="true" viewBox="0 0 48 48" stroke-linecap="round" stroke-linejoin="round">'+art[i]+'</svg>'
  }
- const turn=back=>'<svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">'+(back?'<path d="M9 5 4 10l5 5M4 10h9a6 6 0 0 1 0 12h-2" transform="translate(0 -2)"/>':'<path d="m15 5 5 5-5 5m5-5h-9a6 6 0 0 0 0 12h2" transform="translate(0 -2)"/>')+'</svg>';
- const toolHints=['Drag the sun. Low makes a sunset.','Drag the cloud. Tap it for a new shape.','Draw on the foggy glass.','Swipe to turn the wind.','Drag the rainbow anywhere.','Join stars to draw a picture.','Stamp a snowflake.'];
+ const broom='<svg class="skyIcon" aria-hidden="true" viewBox="0 0 48 48" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M36 6 25 21" stroke="#9a632f" stroke-width="4.4"/><path d="M18 19q8-2 13 7l-4 14q-12 3-19-5 8-5 10-16Z" fill="#ffd980" stroke="#c1822b" stroke-width="2.4"/><path d="m17 24 13 7M15 35q4-2 6-6m1 9q3-3 4-7" stroke="#c1822b" stroke-width="2.2"/><path d="M38 27v6m-3-3h6M41 38v4m-2-2h4" stroke="#6ca3b8" stroke-width="2.4"/></svg>';
+ const toolHints=['Drag the sun. Low makes a sunset.','Drag the cloud. Tap it to change it.','Draw on the foggy glass.','Swipe to turn the wind around.','Drag the rainbow anywhere.','Tap the sky to join the stars.','Tap the sky for a big snowflake.'];
  const buttons=['Move sun','New cloud','Make a splash','Turn the wind','Move rainbow','Add a star','Add a flake'];
  const pairs=[['First sky','Second sky'],['Before','After'],['Here','There'],['Mine','Yours']];
- const questions=['Two skies','What changed or stayed the same?','Two places','What would you like me to notice?'];
  const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
  // After dark the sun's place belongs to the moon, and its strength is how round it is.
  const night=m=>m.on.includes(5),called=(m,k)=>k===0&&night(m)?'Moon':names[k],sizes=(m,k)=>k===0&&night(m)?phases:levels;
@@ -8849,7 +8841,7 @@ const Station=(()=>{
   if(aim)s+='<circle cx="'+x(aim)+'" cy="'+y(aim)+'" r="23" stroke="#16433f" fill="#ffffff70" stroke-width="6"/>';
   return '<svg aria-hidden="true" viewBox="0 0 960 640">'+s+'</svg>'
  }
- function paper(m){return {m,undo:[],redo:[]}}
+ function paper(m){return {m,was:null}}
  // Only for this visit, only in memory: the weather, never the drawings.
  function bring(opts){
   if(typeof visit==='undefined')return initial(opts.start);
@@ -8864,17 +8856,10 @@ const Station=(()=>{
  }
  function create(opts={}){
   const back=!opts.start&&!opts.fresh&&typeof visit!=='undefined'&&!!visit.skyMix,books=[paper(bring(opts))],worlds=new Map();
-  let active=0,comparing=false,pair=0,restorable=false,frames=[],raf=0,clock=0,last=0,aim=null,drag=null,burst=null,disposed=false,edited=false,plain=false,news='',said=0;
+  let active=0,comparing=false,pair=0,frames=[],raf=0,clock=0,last=0,aim=null,drag=null,burst=null,disposed=false,edited=false,plain=false,news='',said=0;
   const book=()=>books[active],sky=()=>book().m,world=()=>worlds.get(active);
-  function record(before){
-   const a=book();
-   a.undo.push(before||copy(a.m));if(a.undo.length>48)a.undo.shift();
-   a.redo=[];edited=true;restorable=false
-  }
-  function step(back){
-   const a=book(),src=back?a.undo:a.redo,dst=back?a.redo:a.undo;
-   if(src.length){dst.push(a.m);a.m=src.pop()}restorable=false;burst=null
-  }
+  // A change of any kind. The sky that was swept away can only come back until then.
+  function record(){edited=true;book().was=null}
   function sound(){
    if(typeof MeadowSound==='undefined')return;
    if(disposed||comparing){MeadowSound.stop();return}
@@ -8931,32 +8916,25 @@ const Station=(()=>{
    const msg=describe(m),p=photos[m.place];
    const art=img('valley/'+p,'skyView')+'<canvas id="wxCanvas'+i+'" aria-hidden="true"></canvas>'+
     '<span class="wxStatic" hidden></span>';
-   return comparing?'<figure class="wxComparison"><div class="wxWindow" id="wxPane'+i+'" role="img" aria-label="'+msg+'">'+art+'</div><figcaption><b>'+pairs[pair][i]+'</b>'+b('edit','Edit '+(i?'second':'first'),'soft',i)+'</figcaption></figure>':
+   return comparing?'<figure class="wxComparison"><div class="wxWindow" id="wxPane'+i+'" role="img" aria-label="'+msg+'">'+art+'</div><figcaption><b>'+pairs[pair][i]+'</b>'+b('edit','Change it','soft',i,'aria-label="Change '+pairs[pair][i]+'"')+'</figcaption></figure>':
     b('wxSurface',art,'wxWindow','','id="wxSurface" aria-describedby="wxTip" aria-label="'+msg+' '+(m.tool<0?'Add sunshine.':act_(m))+'. Use the arrow keys then Enter."')
   }
   const act_=m=>m.tool===0&&night(m)?'Move moon':buttons[m.tool],hint_=m=>m.tool===0&&night(m)?'Drag the moon anywhere.':toolHints[m.tool];
   function craft(){
-   const m=sky(),tool=m.tool,j=book(),two=books.length>1;
-   const left='<div class="wxScene">'+picture(m,active)+'<button type="button" class="wxJob" id="wxJob" data-c="wxJob" data-v="" hidden></button><p class="wxSay" id="wxSay" aria-hidden="true"></p></div>'+
-    '<div class="wxBar">'+b('scene',signs[m.place]+' '+icon('back','arrow'),'soft','','aria-label="Change place. '+where[m.place]+'"')+
-    '<div class="wxDo">'+b('undoSky',turn(1),'circle','','aria-label="Undo" title="Undo"'+(j.undo.length?'':' disabled'))+b('redoSky',turn(0),'circle','','aria-label="Redo" title="Redo"'+(j.redo.length?'':' disabled'))+'</div>'+
-    b('compare',two?'See both':'Make a second','primary')+'</div>';
-   const tools=names.map((n,k)=>b('sky',symbol(k||!night(m)?k:7)+'<span>'+called(m,k)+'</span>'+(m.on.includes(k)?'<i aria-hidden="true">✓</i>':''),
-    'wxKey '+(k===tool?'using':''),k,'aria-pressed="'+m.on.includes(k)+'" aria-label="'+called(m,k)+'"')).join('');
-   const clear=restorable?b('restoreSky',icon('back')+'<span>Put back</span>','wxKey wxClear'):b('clearSky','<i aria-hidden="true">×</i><span>Clear</span>','wxKey wxClear','',m.on.length?'':'disabled');
-   const knob=tool<0?'<span class="wxBlank">Choose any weather.</span>':
-     '<div class="wxLevel">'+(m.on.length>1?b('wxNext',called(m,tool)+' '+icon('back','arrow'),'wxNext','','aria-label="Adjusting '+called(m,tool)+'. Switch to '+called(m,m.on[(m.on.indexOf(tool)+1)%m.on.length])+'"'):'<strong>'+called(m,tool)+'</strong>')+
-     group('intense',sizes(m,tool),m.level[tool],called(m,tool)+' strength')+'</div>';
-   const more=tool===5&&m.stars.length?b('wxLine','New line','text','','aria-pressed="'+!!m.split+'"'):tool===2&&m.wet.length?b('wxLine','Wipe glass','text'):'';
-   const deck='<section class="wxDeck"><h2'+(two?' class="two"':'')+'>'+(two?pairs[pair][active]:'Mix your sky')+'</h2>'+
-    '<div class="wxKeys" role="group" aria-label="Mix weather">'+tools+clear+'</div>'+
-    '<div class="wxMix">'+knob+'<p id="wxTip">'+(news||(tool<0?'Tap the window to bring back the sun.':hint_(m)))+'</p>'+
-    '<div class="wxActions">'+b('wxTry',tool<0?'Add sun':act_(m),'soft')+more+'</div></div></section>';
-   return '<div class="observatory">'+left+deck+'</div>'
+   const m=sky(),two=books.length>1;
+   const keys=names.map((n,k)=>{
+    const on=m.on.includes(k),name=called(m,k),much=m.level[k];
+    return b('sky',symbol(k||!night(m)?k:7)+'<span>'+name+'</span><em class="wxMuch" aria-hidden="true">'+range(3).map(i=>'<i'+(on&&i<=much?' class="on"':'')+'></i>').join('')+'</em>',
+     'wxKey much'+(on?much+1:0)+(k===m.tool?' using':''),k,'aria-pressed="'+on+'" aria-label="'+name+(on?', '+sizes(m,k)[much].toLowerCase()+(much<2?'. More':'. Take it away'):'')+'"')
+   }).join('');
+   const sweep=book().was?b('restoreSky','<b class="skyIcon">'+icon('back')+'</b><span>Put back</span>','wxKey wxClear'):b('clearSky',broom+'<span>Clear</span>','wxKey wxClear','',m.on.length?'':'disabled');
+   return '<div class="observatory"><div class="wxScene">'+picture(m,active)+'<button type="button" class="wxJob" id="wxJob" data-c="wxJob" data-v="" hidden></button><p class="wxSay" id="wxSay" aria-hidden="true"></p></div>'+
+    '<section class="wxDeck"><h2'+(two?' class="two"':'')+'>'+(two?pairs[pair][active]:'Make the weather')+'</h2><p id="wxTip">'+(news||(m.tool<0?'Tap any weather.':edited||back?hint_(m):'Tap the weather. Tap again for more.'))+'</p>'+
+    '<div class="wxKeys" role="group" aria-label="Weather">'+keys+sweep+'</div>'+
+    '<div class="wxFoot">'+(two?b('compare','See both skies','primary'):'')+waysButton()+'</div></section></div>'
   }
   function compare(){
-   return '<section class="wxPair"><h2>'+questions[pair]+'</h2><div class="wxBoth">'+books.map((a,i)=>picture(a.m,i)).join('')+'</div>'+
-    '<div class="skyPairs" role="group" aria-label="Sky labels">'+pairs.map(([x,y],i)=>b('skyPair',x+' / '+y,'soft',i,'aria-pressed="'+(i===pair)+'"')).join('')+'</div></section>'
+   return '<section class="wxPair"><h2>Two skies</h2><div class="wxBoth">'+books.map((a,i)=>picture(a.m,i)).join('')+'</div>'+waysButton()+'</section>'
   }
   function render(){
    if(disposed)return;
@@ -8994,10 +8972,10 @@ const Station=(()=>{
    tell(comparing?books.map(({m},i)=>pairs[pair][i]+'. '+describe(m)).join(' '):
     (books.length>1?pairs[pair][active]+'. ':'')+describe(sky())+(sky().tool<0?'':' Adjusting '+called(sky(),sky().tool)+'.'))
   }
+  // Every tap is a little more of it. After the most there can be, it is gone again.
   function setTool(m,k){
-   if(!m.on.includes(k)){m.on=m.on.concat(k);m.tool=k}
-   // The first tap on something already in the sky picks it. The next one puts it away.
-   else if(k!==m.tool)m.tool=k;
+   if(!m.on.includes(k)){m.on=m.on.concat(k);m.level[k]=0;m.tool=k}
+   else if(m.level[k]<2){m.level[k]++;m.tool=k}
    else{m.on=m.on.filter(x=>x!==k);m.tool=m.on.at(-1)??-1}
   }
   // Some mixes make something nobody asked for. The card says what it is.
@@ -9026,7 +9004,7 @@ const Station=(()=>{
    if(k===3){if(nudge)m.direction=-m.direction;else if(first)m.direction=x<=.5?-1:1}
    if(k===4)p.splice(0,2,clamp(x,.16,.84),clamp(y,.16,.72));
    if(k===5){
-    m.stars.push([...p,!!m.split]);m.split=false;m.stars=m.stars.slice(-36)
+    m.stars.push([...p,false]);m.stars=m.stars.slice(-36)
    }
    if(k===6){m.frost.push(p);m.frost=m.frost.slice(-24)}
    m.pts[k]=p;
@@ -9081,6 +9059,8 @@ const Station=(()=>{
      else{begin(drag.from);drag.hello=false}
     }
     const prev=drag.last;
+    // A tap joins one more star on. A drag draws a line of its own.
+    if(m.tool===5&&!drag.line&&near(drag.from,p)>.05){drag.line=true;m.stars.at(-1)[2]=true}
     if(near(prev,p)<([.004,.004,.013,.025,.004,.094,.09][m.tool]||.005)&&drag.last!==drag.from)return;
     if(m.tool===3){if(Math.abs(p[0]-prev[0])>.012)m.direction=p[0]>prev[0]?1:-1;drag.last=p;paint();return}
     if(drag.shift){p=[p[0]+drag.shift[0],p[1]+drag.shift[1]]}
@@ -9088,7 +9068,7 @@ const Station=(()=>{
    };
    surface.onpointerup=e=>{
     if(!drag||e.pointerId!==drag.id||paused)return;
-    const {before,from,began,hello,grab}=drag,m=sky();world()?.hold(-1);
+    const {from,began,hello,grab}=drag,m=sky();world()?.hold(-1);
     if(!began){
      if(hello){drag=null;greet();return}
      if(grab>=0&&grab!==m.tool&&m.tool!==3){drag=null;m.tool=grab;pop(m.pts[grab],grab);play(['sun','wood','','','boat'][grab],0);render();announce();return}
@@ -9096,14 +9076,14 @@ const Station=(()=>{
      if(grab>=0&&grab===m.tool&&grab!==1){drag=null;pop(m.pts[grab],grab);play(grab?'boat':'sun',0);return}
      dab(grab===1?m.pts[1]:from,true)
     }
-    drag=null;record(before);
+    drag=null;record();
     render();report(sky().pts[sky().tool])
    };
    surface.onlostpointercapture=surface.onpointercancel=e=>{if(e.pointerId===drag?.id)cancel()};
    surface.onblur=()=>{aim=null;world()?.aim(null);paint()}
   }
   function act(c,v,target,event){
-   if(disposed||drag||paused)return;
+   if(disposed||drag)return;
    const m=sky();
    if(c==='wxSurface'){
     if(event?.detail>0)return;
@@ -9112,38 +9092,30 @@ const Station=(()=>{
    }
    if(c==='wxJob')return greet();
    aim=null;world()?.aim(null);news='';
-   if(c==='wxTry')return place(points[m.next%points.length],true);
    if(c==='sky'){
     if(!names[+v])return;
-    const had=m.on.includes(+v),chosen=m.tool===+v;
-    if(!had||chosen)record();
+    const had=m.on.includes(+v);record();
     setTool(m,+v);burst=null;
-    if(had&&!chosen)pop(m.pts[+v],+v);
-    if(!had)news=made(m,+v)
-   }else if(c==='wxNext'&&m.on.length)m.tool=m.on[(m.on.indexOf(m.tool)+1)%m.on.length];
-   else if(c==='wxLine'){
-    record();if(m.tool===2)m.wet=[];else if(m.tool===5)m.split=!m.split
+    if(!had)news=made(m,+v);else if(m.on.includes(+v))pop(m.pts[+v],+v)
    }
-   else if(c==='intense'&&m.tool>=0){if(m.level[m.tool]===+v)return;record();m.level[m.tool]=+v}
-   else if(c==='scene'){record();m.place=(m.place+1)%photos.length;news=made(m,-1)}
-   else if(c==='undoSky'||c==='redoSky')step(c==='undoSky');
+   else if(c==='scene'){const p=v===''||v==null?(m.place+1)%photos.length:+v;if(p===m.place||!photos[p])return;record();m.place=p;news=made(m,-1)}
    else if(c==='clearSky'&&m.on.length){
-    record();Object.assign(m,{on:[],tool:-1,stars:[],wet:[],frost:[],split:false});restorable=true;burst=null
+    record();book().was=copy(m);Object.assign(m,{on:[],tool:-1,stars:[],wet:[],frost:[]});burst=null
    }
-   else if(c==='restoreSky'&&restorable)step(true);
-   else if(c==='compare'){
-    restorable=false;burst=null;
-    if(books.length===2)comparing=true;
-    else{books.push(paper(copy(m)));active=1;edited=true}
+   else if(c==='restoreSky'&&book().was){book().m=book().was;book().was=null}
+   else if(c==='skies'){
+    if(+v===books.length)return;
+    if(+v===2){books.push(paper(copy(m)));active=1;edited=true}
+    else{books.splice(1-active,1);const w=worlds.get(active);if(active&&w){worlds.get(0)?.dispose();worlds.set(0,w);worlds.delete(1)}active=0;comparing=false}
    }
-   else if(c==='edit'){active=+v;comparing=false}
-   else if(c==='skyPair')pair=+v;
+   else if(c==='compare'&&books.length===2){burst=null;comparing=true}
+   else if(c==='edit'&&books[+v]){active=+v;comparing=false}
+   else if(c==='skyPair'&&pairs[+v])pair=+v;
    else return;
    render();
    // Another control slides under the finger here. The second half of a double tap is not for it.
    if(event?.detail>0&&['compare','edit'].includes(c)&&typeof guardArrival==='function')guardArrival(event.clientX,event.clientY,entrySerial,event.timeStamp);
    if(c==='sky'&&m.on.includes(+v))play(['sun','wood','water','wings','boat','stars','chime'][+v],+v%6);
-   else if(c==='intense')play('chime',+v);
    else if(c==='scene')play('swish');
    announce();if(news)tell(news+' '+describe(m))
   }
@@ -9163,7 +9135,13 @@ const Station=(()=>{
    window.removeEventListener('resize',wake)
   }
   window.addEventListener('resize',wake);
-  return {render,act,key,onPause,onResume(){if(plain&&worlds.size===0&&!frames.length)render();worlds.forEach(w=>w.rest(false));wake();sound()},audio:sound,dispose,hasWork:()=>edited,
+  return {render,act,key,onPause,onResume(){if(plain&&worlds.size===0&&!frames.length)render();worlds.forEach(w=>w.rest(false));wake();sound()},audio:sound,dispose,
+   // The weather goes along to the map. Only a drawing or a second sky would be left behind.
+   hasWork:()=>edited&&(books.length>1||['stars','wet','frost'].some(k=>sky()[k].length)),
+   next:()=>comparing?null:'.wxKey[data-v="2"]',
+   ways:()=>[['Where?','scene',signs.map((n,i)=>[i,n,img('valley/'+photos[i])]),sky().place],
+    ['How many skies?','skies',[[1,'One'],[2,'Two']],books.length],
+    books.length>1?['What are they called?','skyPair',['First and second','Before and after','Here and there','Mine and yours'].map((n,i)=>[i,n]),pair]:null],
    // Starting over means a new sky, not the one still hanging over the map.
    confirmReset(){leaveFor('weather-maker',{fresh:true})}}
  }
@@ -9174,60 +9152,87 @@ modules['weather-maker']=Station.create;
 ;
 /* play-notes.js */
 'use strict';
-// References describe the underlying activities. A round is not a measure of progress.
+// For grown-ups. Each game has one short note: what it is for, something to say, something to try,
+// what is good to know, and a way to finish. review/guide-page.py prints the same words in guide.html.
 const adultNotes={
- 'quiet-train':['Spending time side by side',
-  'This train makes a loop and has no final stop. You can watch together for a moment, leave a view still or trade places choosing the next stop.',
-  '“You can point when you want me to stop.” Let a player lead a swallow from one side of the window to the other. Try leaving a little silence after your turn. All stops also holds a separate story. Try one platform each, or make a pretend postcard for either friend. A picture can stand alone.',
-  'Check whether the moving view is welcome. Hold stops the scenery. Reduce motion offers still pictures, including the orchards and fields. The story’s music button says when it will turn on sound. Nothing on a postcard is sent.','play'],
- 'story-stage':['Taking turns as storytellers',
-  'Each player adds a detail and leaves room for a partner’s idea. A move or a change of expression can be a whole turn.',
-  'Take one puppet each in Toast & Jam, or put a fox at the edge of a picture. “I wonder if the fox wants to come closer.” Wait for the child to show you. Replay a favorite moment together.',
-  'In Hand puppets, Play repeats up to 24 moves. No voices are recorded. In the story editor, Next turn copies the picture. Let the storyteller decide what matters.','play'],
- 'first-day':['Asking for support in a new place',
-  'The new student hears laughter without knowing why. A separate story contains deliberate exclusion. Offer a preview and let the player decide whether to try it.',
-  'Offer to play Ms. June. “Would you like me to wait here or walk in with you?” Let the child point, answer in character or suggest a different way to help.',
-  'Less chatter changes the room, with no expectation that a feeling changes. A request for space at Sam’s desk differs from leaving someone out on purpose. If the story brings up real harm, stop and follow up privately.','school'],
- 'stillwater':['A pause with no task',
-  'Watch quietly or take turns deciding where a paper boat goes. No one has to describe a feeling or complete a sequence.',
-  '“I’m going to sit on this dock. Want to send a leaf past me?” Wait for a gesture or let the water be enough.',
-  'One player floats a few leaves. The other can lead the fish, steer a boat or let it follow the path. Still water takes the trip one leaf at a time. A paper plane keeps only its color.','play'],
- 'brain-buttons':['Choosing a way to pause',
-  'Pip offers four kinds of breaks. The child can try a gentle breath, imagine a place, move or notice something nearby.',
-  'In Five senses, take turns finding one texture. “My sleeve feels a little scratchy.” Let the child point to a texture or skip to another sense.',
-  'Watching counts. Skip any uncomfortable prompt. For fewer words, choose No narration in Play settings and leave music on if the child likes it.','relax'],
- 'stop-and-go':['Pausing and switching rules',
-  'In My pace, choose Rest or Roll for Fern. In a timed round, tap or let the sign pass. Switch changes the rule halfway through.',
-  'Choose My pace. Trace an arrow and a square in the air. Ask the child to tell you what to do for each sign, then try it again when the rule changes.',
-  'A missed sign is a chance to check the rule together. Use untimed play over video so a delay doesn’t rush the child.','thinking'],
- 'copy-cat':['Remembering a pattern',
-  'Echo asks the player to hold a short sequence in mind. Reverse asks them to work through it backwards.',
-  'Choose Compose and invite the child to make a two-note tune for you. Say the shapes aloud while you copy it. “How would you remember it?”',
-  'Try tapping a table, pointing to shapes or calling out numbers. Keep the same short tune for another round if that feels right.','thinking'],
- 'friend-match':['Sharing clues and taking turns',
-  'In Team, one person turns over a card and the other looks for its partner. Both players can share what they remember.',
-  'Choose three pairs. After a mismatch, name one useful clue. “Now we know who’s in that corner.” Leave the cards in view until the child chooses Next turn.',
-  'Let the child direct both turns by pointing or calling out card numbers. You can do the tapping.','thinking'],
- 'three-in-a-row':['Planning and revising a move',
-  'The player can picture another player’s next move. Team puzzle gives both players a shared goal.',
-  'While playing against Bird, ask, “Where might Bird go next?” After Bird moves, use Undo to try a different plan.',
-  'Use Large board numbers in Play settings to call out moves. In Team puzzle, trace a line between two cats and look for the empty square together.','thinking'],
- 'story-trails':['Considering another point of view',
-  'Try both parts of a made-up scene. The two portraits show what each person was thinking at the beginning. The friends can still misunderstand one another.',
-  '“I’ll play the second part. Want to direct the first?” Use My own idea to answer in pictures. Try two paths with an older player. “What changed? What still matters?”',
-  'Feelings are optional. Leave the story unfinished if you like. Understanding a person’s intention doesn’t undo harm. If someone shares a real concern, pause the game and follow up privately.','feelings'],
- 'weather-maker':['Showing a feeling without words',
-  'The child can layer different kinds of weather to show how a moment feels, or simply make a sky they like.',
-  'Make two skies for two people at the same party. Ask, “What would you like me to notice?” Let the child point to a detail or leave the pictures as they are.',
-  'A storm can just be a storm. There’s no need to end with sunshine.','feelings'],
- 'little-rivers':['Sharing a plan',
-  'Turn pieces of meadow, swap straights for bends, or ring a little bell with a passing boat. A short river makes music too.',
-  'Let the player point to the bend you should turn, then switch jobs. Or use Bells and launch the boat on a river you already built. The notes also light up.',
-  'The mill is optional. Offer a hint if asked. In Bells, try B to switch between notes and pieces, and arrows to move. Reduce motion can play the notes with a still boat. Only the chosen paper color can travel to the pond.','play'],
- 'pocket-worlds':['Following the child’s lead',
-  'The child directs a little world. The adult practices noticing, describing and waiting for an invitation.',
-  'Offer a choice of operating the door or the tab. For a blank page, choose Start empty. Describe one detail. “You put the butterfly up high.” Ask before adding anything.',
-  'Let the child change or remove your pieces. Take the scene at face value unless they offer a meaning.','play']
+ 'story-stage':{focus:'Letting the child tell it',
+  why:'The child decides who is who and what happens. One small move can be a whole turn.',
+  say:'“You put the fox behind the tree.”',
+  try:'Pick up a puppet if they ask you to. Whisper, “What should mine say?” and then say exactly that.',
+  know:'The puppets can play their moves back. No voices are recorded. If a scene turns sad or scary, it can stay that way. Stay close and say what you see.',
+  end:'“One more scene, and then the curtain closes.”',ref:'play'},
+ 'pocket-worlds':{focus:'Following along',
+  why:'A small world to look into, change or build from nothing. There is no right way to look at a page.',
+  say:'“You put the butterfly up high.”',
+  try:'Let them lift the flaps first. On an empty page, wait for their first sticker and ask before you add one.',
+  know:'Use their words for things. Until they name something, “that one” works fine.',
+  end:'“One more page, and then we’ll close the book.”',ref:'play'},
+ 'weather-maker':{focus:'Making any sky they like',
+  why:'All weather can go together, even sun and rain. A sky can show a feeling, or it can just be a sky.',
+  say:'“You made the rain really heavy.”',
+  try:'If they want company, choose two skies and make one each. Let them tell you what theirs means, if it means anything.',
+  know:'A storm can stay a storm. It doesn’t have to end with sunshine.',
+  end:'“Should we leave it like this, or clear it?”',ref:'play'},
+ stillwater:{focus:'A pause with nothing to do',
+  why:'Watch the water, drop a stone, float a leaf or steer a little boat. Just sitting there counts, too.',
+  say:'“The ripples went all the way to the frog.”',
+  try:'Sit through one quiet moment before you say anything. If they hand you a turn, drop one stone and watch where the ripples go.',
+  know:'For anyone who wants less movement, there is still water in More ways to play.',
+  end:'“One more ripple, and then we’ll say goodbye to the frog.”',ref:'play'},
+ 'little-rivers':{focus:'Trying things out',
+  why:'Turn the pieces, ring the bells and send a boat. The boat will sail a short river, too, so nothing has to be finished.',
+  say:'“You turned that one, and now the water comes this way.”',
+  try:'Let them work it out. Count to ten before you help, and offer the hint only if they ask.',
+  know:'Bells, new shapes and three more rivers are in More ways to play.',
+  end:'“One more boat, and then we’ll leave the river running.”',ref:'play'},
+ 'quiet-train':{focus:'Sitting side by side',
+  why:'The train goes around in a loop, so there is nowhere to get to. Watching together can be the whole visit.',
+  say:'“I’ll sit here with you and watch the fields go by.”',
+  try:'Say one thing you see, then leave some quiet. If they tap the window or the cup, follow what they do.',
+  know:'Moving scenery bothers some people. Hold stops the view, and Reduce motion in Settings shows still pictures. Under the clock, in More ways to play, is a story about two friends for older kids.',
+  end:'“One more stop, and then we’ll get off.”',ref:'play'},
+ 'copy-cat':{focus:'Remembering a short pattern',
+  why:'Marmalade plays a little tune and the player plays it back. It grows by one note at a time.',
+  say:'“I’ll say the shapes out loud while you play.”',
+  try:'Trade places. In Make my own song, the child makes two notes and you copy them.',
+  know:'Tapping on a table or pointing at the shapes works just as well. Over video, call out sun, star, heart and snow.',
+  end:'“What helped you remember it?”',ref:'thinking'},
+ 'stop-and-go':{focus:'Stopping, starting and switching a rule',
+  why:'An arrow means roll and a square means rest. Once that feels easy, the rule can switch halfway.',
+  say:'“Show me a tiny go and a tiny stop.”',
+  try:'Start with My own pace. Let the child call the signs while you move your hands, then trade.',
+  know:'A missed sign is only a missed sign. Over video, My own pace keeps a slow connection from rushing anyone.',
+  end:'“What helped you stop?”',ref:'thinking'},
+ 'friend-match':{focus:'Sharing clues and taking turns',
+  why:'Two cards turn over at a time. When you play together, one of you turns a card and the other looks for its twin.',
+  say:'“Now we know who’s in that corner.”',
+  try:'Choose Together and three pairs. Let them decide when to peek.',
+  know:'If only one of you can tap, the other can point or call out where to look.',
+  end:'“What did we figure out together?”',ref:'thinking'},
+ 'three-in-a-row':{focus:'Making a plan, and changing it',
+  why:'The player thinks about what the other one might do next. In the puzzles, you are both on the same side.',
+  say:'“Where might Bird go now?”',
+  try:'Use Undo to go back and try a different plan, then see what Bird does.',
+  know:'Losing can sting. Friendly Bird leaves more openings than Clever Bird. Large board numbers, in Settings, help over video.',
+  end:'“Can you show me another way?”',ref:'thinking'},
+ 'first-day':{focus:'Practicing a first day',
+  why:'The morning comes in six small steps, from the hallway to going home. The child can look inside first, take a break or go back to any step.',
+  say:'“Let’s look at the six pictures first. Where do you want to start?”',
+  try:'Start with an easy picture and go one step further each time. Then act it out. Walk up to a real door, knock and wave. Use the real names of the school and the teacher.',
+  know:'Being left out is a separate, harder story. Read it yourself first. If it brings up something that really happened, stop playing and give that your full attention.',
+  end:'“If this kid goes back tomorrow, what should they remember?”',ref:'school'},
+ 'story-trails':{focus:'Seeing both sides',
+  why:'Two friends see the same moment differently. The child picks what happens, then can go back and try another way.',
+  say:'“Who should I play?”',
+  try:'Act it out, one friend each. Then go back and change one thing.',
+  know:'No path is the right one, and meaning well doesn’t undo a hurt. The stories for older kids include a photo shared without permission. Read those first.',
+  end:'“What would you want that friend to know?”',ref:'feelings'},
+ 'brain-buttons':{focus:'Finding a way to slow down',
+  why:'Pip has four short breaks to try: slow breaths, a place to imagine, a dance and the five senses.',
+  say:'“I’ll do the same one as you. You tell me when to stop.”',
+  try:'Practice on a calm day, so it feels familiar on a hard one. Keep the one they like and skip the rest.',
+  know:'Watching counts. Skip a breath, a movement or a body question that feels uncomfortable. In Settings, Pip can read out loud.',
+  end:'“Which one would you like to keep?”',ref:'relax'}
 };
 const noteSources={
  school:['American Academy of Pediatrics · Back-to-school tips','https://www.healthychildren.org/English/ages-stages/gradeschool/school/Pages/Back-to-School-Tips.aspx'],
@@ -9236,16 +9241,26 @@ const noteSources={
  thinking:['Harvard Center on the Developing Child · Activities guide','https://developingchild.harvard.edu/resources/handouts-tools/activities-guide-enhancing-and-practicing-executive-function-skills/'],
  play:['CDC · Child-led play','https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html']
 };
-function showNotes(id){
- el('notes12')?.remove();
- if(!adultNotes[id])return;
- const [head,why,how,tip,ref]=adultNotes[id],details=document.createElement('details');
- const links=(id==='first-day'?[ref,'relax']:[ref]).map(key=>typeof bundledArt!=='undefined'?noteSources[key][0]:'<a href="'+noteSources[key][1]+'" target="_blank" rel="noopener noreferrer">'+noteSources[key][0]+'</a>').join('<br>');
- details.id='notes12';
- details.innerHTML='<summary>For adults<span class="wide"> · What this game practices</span></summary><div class="noteBody"><h3>'+head+'</h3><p>'+why+'</p>'+
-  '<p><strong>Try it together</strong><br>'+how+'</p><p>'+tip+'</p>'+
-  '<p class="source12">These ideas are for play and conversation. A round can’t measure a child’s progress.</p><p class="source12">'+links+'</p></div>';
- el('foot').before(details)
+// Open play, games with rules and practice ask different things of a grown-up.
+// Each kind has its own painted line, in the colors of the games page.
+const kinds={
+ open:['Open play','The child leads. There is no goal, no score and no right way.',
+  ['Let them choose what to do, and when to stop.','Say what you see. “You put the moon by the tent.”','Leave out praise, lessons and guesses about what it means.','Step in only to keep everyone safe.'],'wander'],
+ round:['Games with rules','Short rounds, on their own, side by side or over video.',
+  ['Point, tap or take turns.','Talk about the plan, not the score.','Stop while it’s still fun.'],'race'],
+ practice:['Practice','Something real, tried first in a story and in small steps.',
+  ['Look at the steps together first.','Take a break or stop at any step.','Go again and change one thing.','Finish with one thing they did.'],'leap']
+};
+const kindOf={'story-stage':'open','pocket-worlds':'open','weather-maker':'open',stillwater:'open','little-rivers':'open','quiet-train':'open',
+ 'copy-cat':'round','stop-and-go':'round','friend-match':'round','three-in-a-row':'round','first-day':'practice','story-trails':'practice','brain-buttons':'practice'};
+const noteTips=n=>'<p><strong>Try</strong> '+n.try+'</p><p><strong>Good to know</strong> '+n.know+'</p><p><strong>To finish</strong> '+n.end+'</p>';
+const kindRules=kind=>'<ul class="kindRules">'+kinds[kind][2].map(t=>'<li>'+t+'</li>').join('')+'</ul>';
+function notesFor(id){
+ const n=adultNotes[id],kind=kindOf[id];
+ const links=(id==='first-day'?[n.ref,'relax']:[n.ref]).map(key=>typeof bundledArt!=='undefined'?noteSources[key][0]:'<a href="'+noteSources[key][1]+'" target="_blank" rel="noopener noreferrer">'+noteSources[key][0]+'</a>').join('<br>');
+ return '<div class="noteBody"><h3>'+n.focus+'</h3><p>'+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+
+  '<div class="noteKind '+kinds[kind][3]+'"><h4>'+games[id][0]+' is '+{open:'open play',round:'a game with rules',practice:'practice'}[kind]+'</h4>'+kindRules(kind)+'</div>'+
+  '<p class="source12">These ideas are for play and conversation. A game can’t measure how a child is doing.<br>'+links+'</p></div>'
 }
 
 ;
@@ -11207,7 +11222,7 @@ function buildSchool(T){
    cyl(arm,jacket?shirt:skin,0,-.156,0,jacket?.073:.057,.107);
    shape(fore,jacket?shirt:skin,[[-.124,.055],[-.102,jacket?.064:.055],[-.022,jacket?.069:.056],[.03,.051],[.059,.01]],10);
    if(jacket||style===3)shape(fore,teacher?cream:style===3?gold:style===1?'#ce443a':'#215563',[[-.136,.059],[-.133,.067],[-.101,.069],[-.097,.063]],10);
-   if(side===1&&teacher||style===1){
+   if(side===1&&teacher||style===1||player&&side<0){
     const palm=group(fore,0,-.129,0);hands[side===1?1:0]=palm;
     ball(palm,skin,0,-.036,0,.059,.064,.037,10);
     for(let k=0;k<4;k++){
@@ -11596,6 +11611,16 @@ function buildSchool(T){
   hand.visible=false;
   function move(grip){
    hand.visible=!!grip;if(!grip)return;
+   if(grip.wave!==undefined){
+    // Our own hand, up in front of us, saying hello. It comes from below the picture, on the right.
+    const {rise,wave}=grip;
+    hand.quaternion.copy(cam.quaternion);
+    fore.rotation.set(-.42,0,.3);wrist.rotation.set(pitch-.12+.1*wave,0,Math.PI);
+    thumb.rotation.set(.1,-.149,-.72);
+    fingers.forEach((f,i)=>f.rotation.set(-pitch-.05-.03*Math.abs(i-1.5),0,.075*(1.5-i)));
+    pinched.set(.2+.052*wave,-.3+.2*rise-.012*Math.abs(wave),-.86);
+    hand.position.copy(cam.localToWorld(pinched));hand.rotateZ(-.08-.3*wave);return
+   }
    const {open,tilt}=grip;
    if(grip.heading!==undefined){
     // On its side, with the keel of the plane between the thumb and the
@@ -11995,7 +12020,8 @@ function buildSchool(T){
  const spoken=new T.Vector3();
  function animate(r,i,t,q){
   const {g,body,head,style,player,legs,arms,elbows}=r;
-  if(!g.visible||(!room.visible&&!player&&r!==teacher))return;
+  const atLunch=q.view==='lunch'&&(r===teacher||r===jay&&q.mate==='jay');
+  if(!g.visible||(!room.visible&&!player&&r!==teacher&&!atLunch))return;
   // Anyone who was out of the picture starts from a settled pose.
   const settled=q.still||r.seen!==tick-1;r.seen=tick;
   if(r===sam){drawMap(t,q,r);return}
@@ -12049,6 +12075,7 @@ function buildSchool(T){
   }
   if(player){
    sway(r,settled);
+   if(q.view==='home'){gx=0;gy=.12;smile=.94;brow=.3}
    r.expression(still?1:step(Math.abs((t+.459)%3.731-.132)/.096),gx,gy,brow,smile,mouth,0);
    return
   }
@@ -12313,7 +12340,7 @@ function buildSchool(T){
    r.hands[1].rotation.set(-.101,.283,-.057)
   }else if(r.hands[1])r.hands[1].rotation.x=0;
   const home=guiding?leadIn(r,q,t,settled,breath,weight):1;
-  if(r===teacher&&q.view==='lunch'){
+  if(atLunch){
    const nearby=q.view!=='lunch'||q.playtime;
    g.rotation.y=pitch-.147;
    const listening=still?.25:step((Math.sin(t*.87+.41)-.186)*1.96);
@@ -12324,6 +12351,7 @@ function buildSchool(T){
    body.position.y=.394+.004*breath;body.rotation.x=.109;body.rotation.z=-.016+.017*weight;
    head.rotation.y=.079*glanceHead-.021-follow*.67;head.rotation.x=-.062+.403*downLook;
    head.rotation.z=.096+.026*breath;
+   if(r===jay){head.rotation.x-=.13;head.rotation.z=-.05+.03*breath}
    for(let j=0;j<2;j++){
     legs[j].position.y=.416;legs[j].rotation.set(-1.247,(j?1:-1)*.136,0);
     r.shins[j].rotation.x=1.29;r.soles[j].rotation.x=-.043;
@@ -12332,7 +12360,7 @@ function buildSchool(T){
    }
    r.hands[1].rotation.set(-.076,.353,-.046);
    gy=.127-.963*downLook;gx=-.074+.142*weight-.422*follow;
-   smile=nearby?.444:.297;brow=.351;
+   smile=r===jay?.86:nearby?.444:.297;brow=.351;if(r===jay)gy+=.24;
    mouth=still||nearby?0:step((elapsed-.214)/.354)*step((2.703-elapsed)/.548)*(.311+.208*Math.sin(12.999*elapsed))
   }
   if(guiding){gx=r.look[0]+(gx-r.look[0])*home;gy=r.look[1]+(gy-r.look[1])*home;smile=.571+(smile-.571)*home;mouth=0}
@@ -12373,6 +12401,16 @@ function buildSchool(T){
    const side=j?1:-1,forward=j?c:-c;
    arms[j].rotation.set(w.arms[j](.05-.52*m*forward,beat,settled),0,side*(.2+.045*m)-.35*body.rotation.z);
    elbows[j].rotation.set(w.elbows[j](-.22-m*(.2+.2*forward),beat,settled),0,0)
+  }
+  r.hands[0].rotation.set(0,-1.154,0);
+  if(q.view==='home'){
+   // One good wave, then another every little while.
+   const dt=q.still?1.2:q.elapsed,again=dt<4?dt:4+(dt-4)%6.4-1.4,up=q.still?1:step((again-.35)/.42)*step((2.75-again)/.6),swing=q.still?.2:Math.sin(t*8.6);
+   arms[0].rotation.z-=1.46*up;arms[0].rotation.x-=.34*up;
+   elbows[0].rotation.z=-up*(1.02+.3*swing);elbows[0].rotation.x*=1-up;
+   r.hands[0].rotation.set(0,-1.154*(1-up)-.1*up,-up*(.22+.16*Math.sin(t*8.6-.4)));
+   head.rotation.y=clamp(Math.atan2(cam.position.x-g.position.x,cam.position.z-g.position.z)-g.rotation.y,-.6,.6);
+   head.rotation.z-=.07*up
   }
   // The bag rides on the back, a little late with every bounce and turn.
   const lag=w.roll(body.rotation.z,beat,settled)-body.rotation.z;
@@ -12548,6 +12586,7 @@ function buildSchool(T){
    }
    anchors['hop'+i]=pad.localToWorld(new T.Vector3(0,.02,0)).toArray()
   });
+  anchors.tin=tin.localToWorld(new T.Vector3(0,.2,0)).toArray();anchors.fruit=fruit.localToWorld(new T.Vector3(0,.09,0)).toArray();
   // Two swaying stems at different depths bring the wind into the shot.
   const stems=[];
   for(let i=0;i<16;i++){
@@ -12635,7 +12674,8 @@ function buildSchool(T){
   game:[0,1.232,-2.006,0,.715,-5.208,59],
   window:[-2.43,1.315,-3.09,-3.84,1.2,-4.44,58],
   table:[-3.344,1.508,-5.646,-3.744,1.125,-7.31,44],
-  end:[-.035,1.448,-2.014,0,1.067,-5.236,60]
+  end:[-.035,1.448,-2.014,0,1.067,-5.236,60],
+  home:[.4,1.3,5.72,.06,1.13,1.9,46]
  };
  const pose={
   hx:-.4,hz:5.14,angle:Math.PI,walk:0,phase:0,door:0,adult:0,first:false,
@@ -12767,12 +12807,16 @@ function buildSchool(T){
   if(privateTalk)teacher.g.position.set(-1.254,0,3.865);
   const guiding=q.escort!=null&&!q.still&&!inYard&&!privateTalk&&!pair;
   if(guiding)hinge.rotation.y=escort(q.escort);
-  teacher.g.visible=inYard?q.view==='lunch'||!!q.company:privateTalk||guiding||q.adult>0||hinge.rotation.y>.02||cam.position.z<-.1;
+  teacher.g.visible=inYard?q.view==='lunch'&&q.mate!=='jay'||!!q.company:privateTalk||guiding||q.adult>0||hinge.rotation.y>.02||cam.position.z<-.1;
   if(inYard){
    if(!lunchSet)lunchSet=buildPicnic();
    teacher.g.position.set(-7.318,0,-3.46);
+   if(q.view==='lunch'&&q.mate==='jay')jay.g.position.set(-7.27,.15,-3.42);
    lunchSet.pose(t,q)
   }
+  // Jay lives in the classroom. For lunch, Jay comes outside.
+  const outside=inYard&&q.view==='lunch'&&q.mate==='jay'?scene:room;
+  if(jay.g.parent!==outside)outside.add(jay.g);
   if(lunchSet)lunchSet.root.visible=inYard;
   journal.visible=!inYard;
   teacher.g.position.toArray(anchors.teacher);anchors.teacher[1]=1.46;
@@ -12795,7 +12839,7 @@ function buildSchool(T){
   // From just inside, the open door still stands beside us.
   hinge.visible=hall.visible||room.visible&&cam.position.z>-1.7;
   toy.visible=toyShade.visible=room.visible&&!q.hideBall;
-  toy.position.set(...q.ball);cradle(q.view==='window'?handHeld:q.grip);
+  toy.position.set(...q.ball);cradle(q.view==='window'?handHeld:q.hello||q.grip);
   toyShade.position.set(q.ball[0],.069,q.ball[2]);toyShade.scale.set(.45+q.ball[1]*.12,.38+q.ball[1]*.09,1);
   cast.forEach((rig,i)=>animate(rig,i,t,q));
   for(const j of joins){
@@ -13215,7 +13259,7 @@ function schoolBus(){
   ['A whole pie','“Six slices getting on. Five getting off.”','<path d="M15 51H122L103 92H35Z" fill="#61bcae"/><path d="M12 53Q65-21 120 48Q138 62 110 68Q92 56 74 67Q56 57 39 67Q28 58 14 67Q6 59 12 53Z" fill="#ffc968"/><path d="M49 26l36 33M76 21L104 52M26 53L56 20M46 59L82 23" stroke="#bd6d3d"/><path d="M50 14l-3-9m19 5-1-7m18 10 4-7" stroke="#6394a0"/>']
  ];
  const start=[0,4,1],X=[66,218,401,583,737];
- let order=start.slice(),ys=[343,220,350,215,327],position=0,moving=false,auto=false,progress=0,dirty=false;
+ let order=start.slice(),ys=[343,220,350,215,327],position=0,moving=false,progress=0,dirty=false;
  let last='',drag=null,ignoreClick=false,passenger=false,road=schoolRoad(X,ys),rolled=0;
  const clamp=schoolClamp;
  const station=(id,i)=>'<svg aria-hidden="true" viewBox="0 0 140 108" fill="none" stroke="#284e53" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">'+stops[id][2]+'</svg><span>'+String(i+1)+'</span>';
@@ -13263,17 +13307,17 @@ function schoolBus(){
  }
  function actions(){
   const node=el('busActions');if(!node)return;
-  const next=position<3?stops[order[position]][0].toLowerCase():'the tunnel';
-  const destination=position===4?'Start at the tunnel':'Drive to '+next;
+  // One way on, and one more thing to try. The pictures on the map can be tapped as well.
+  const next=position<3?stops[order[position]][0].toLowerCase().replace(/^an? /,'the '):'the tunnel';
+  const destination=position===4?'Drive it again':'Drive to '+next;
   const question=!moving&&!passenger&&position>0&&order[position-1]===2&&last===stops[2][1];
-  const moon=passenger&&!moving?b('route12','Wave the moon goodbye','text','waveOff'):'';
+  const moon=passenger&&!moving&&position===4;
   const ticket=question?
    b('route12',schoolStamp('leo')+'<span>'+last+'<strong>See Leo’s answer</strong></span>','ticket12','leo'):
-   '<p class="ticket12">'+(passenger?schoolStamp('moveMoon'):'')+(last||'Tap a picture to swap that stop. Drag it or bend the road below.')+'</p>';
+   '<p class="ticket12">'+(passenger?schoolStamp('moveMoon'):'')+'<span>'+(last||'I tap a picture to change that stop.')+'</span></p>';
   preserve(node,ticket+
-   b('drive12',moving?'Stop the bus':destination,'primary')+
-   '<div class="schoolLinks">'+(position<4?b('all12',auto?'One stop at a time':'Ride all the way','text'):'')+
-   b('sam12','Sam’s pick','text')+b('bend12','Bend the road','text')+b('route12','Back to Sam','text','table')+moon+'</div>')
+   b('drive12','<span>'+(moving?'Stop the bus':destination)+'</span>'+(moving?'':icon('back','arrow')),'primary big next12')+
+   (moon?b('route12','Wave the moon goodbye','soft also12','waveOff'):b('sam12','Sam picks one','soft also12')))
  }
  function change(i,bySam){
   let id=order[i];
@@ -13285,7 +13329,7 @@ function schoolBus(){
   reset();MeadowSound.note('paper');tell(last)
  }
  function reset(){
-  moving=auto=false;progress=position=0;show();actions()
+  moving=false;progress=position=0;show();actions()
  }
  function adjust(i,y,announce){
   ys[i+1]=clamp(Math.round(y),215,400);dirty=true;road=schoolRoad(X,ys);
@@ -13348,26 +13392,19 @@ function schoolBus(){
    position++;progress=0;
    last=position===4?'“End of the line! Unless the tunnel comes out somewhere else.”':stops[order[position-1]][1];
    if(passenger&&order[position-1]===2)last='“There’s my house!” says the moon.';
-   if(!auto||position===4||Play.reduced){moving=auto=false}
+   moving=false;
    MeadowSound.note('fare',position);actions();tell(last)
   }
   show()
  }
  function act(c,v){
   if(c==='stop12')change(+v,false);
-  if(c==='bend12'){
-   const preset=ys[1]===250?[350,226,368]:[250,339,260];
-   preset.forEach((y,i)=>adjust(i,y,false));
-   last='Sam says, “Hold on to your hats.”';reset();MeadowSound.note('paper');tell(last)
-  }
   if(c==='sam12')change(Math.floor(Math.random()*3),true);
-  if(c==='drive12'||c==='all12'){
-   if(c==='drive12'&&moving){moving=auto=false;last='Parked here for a while.';actions();return}
-   if(position===4){last='Back at the tunnel.';reset();return}
-   if(c==='all12')auto=!auto;
-   moving=true;last='Next stop, '+(position<3?stops[order[position]][0].toLowerCase():'the tunnel')+'…';
-   if(Play.reduced&&auto){auto=moving=false;position=4;progress=0;MeadowSound.note('fare',4);last='The bus went to '+order.map(x=>stops[x][0].toLowerCase()).join(', then ')+'.';show();tell(last)}
-   else if(Play.reduced)play(0);
+  if(c==='drive12'){
+   if(moving){moving=false;last='The bus waits here for a while.';actions();return}
+   if(position===4)reset();
+   moving=true;last='Next stop: '+(position<3?stops[order[position]][0].toLowerCase().replace(/^an? /,'the '):'the tunnel')+'.';
+   if(Play.reduced)play(0);
    actions()
   }
  }
@@ -13381,7 +13418,7 @@ function schoolBus(){
   MeadowSound.note('seat',aboard?1:0)
  }
  return {html,controls,bind,act,play,pass,get passenger(){return passenger},get moving(){return moving},hasWork:()=>dirty,
-   rest(){drag=null;ignoreClick=false;moving=auto=false},pause(){drag=null;ignoreClick=false}}
+   rest(){drag=null;ignoreClick=false;moving=false},pause(){drag=null;ignoreClick=false}}
 }
 
 // The cutaway takes place above the same landmarks as the map. The player can
@@ -13548,7 +13585,36 @@ const schoolStamp=(()=>{
  const moon=dot(0,0,12,'#ffdc7c','#754926',1.4)+dot(-4,-1,1.4,pen)+dot(4,-1,1.4,pen)+p('M-3 4Q0 7 3 4','none','#833d2e',1.7);
  const night=rect(4,6,67,45,'#284b75',pen,4,2.4)+group(31,12,.521,bus)+group(54,21,.88,moon)+
   p('M18 12V23M12 18H24','none',white,2.7)+p('M9 48H68','none',white,3.4);
+ // A hand going up, a balloon, two eyes, and the small things there are to find.
+ const palm='#c68458',brown='#7d4527';
+ const hand=p('M-9 21V9Q-17 4-20-3Q-21-8-16-8Q-12-7-9-2V-17Q-9-21-6-21T-3-17V-22Q-3-26 0-26T3-22V-19Q4-23 7-22.500T10-18V-13Q11-17 14-16T16-12V4Q16 13 10 17V21Z',palm,brown,2.4)+
+  p('M-3-17V-7M3-19V-8M10-13V-6','none',brown,2)+rect(-11,19,23,9,'#2e928f',pen,2.500,2.2);
+ const swish=p('M23-20Q30-14 30-5M29-27Q39-18 38-5M-25-16Q-30-11-30-3','none','#d9893a',3.2);
+ const apple=p('M0-8Q-6-14-14-11Q-23-7-21 5Q-19 18-9 21Q-4 22 0 19Q4 22 9 21Q19 18 21 5Q23-7 14-11Q6-14 0-8Z','#e5533a','#8c2f24',2.4)+
+  p('M0-8Q0-16 5-20','none','#7a4a2c',3)+p('M4-15Q12-25 21-19Q15-10 4-15Z','#6cae4f','#3d6b35',2)+p('M-14-3Q-14 5-10 9','none','#ffb59b',3.2);
+ const house=p('M-19-3V20H19V-3','#fff0cf',pen,2.6)+p('M-26 0L0-23L26 0L20 4L0-13L-20 4Z','#dd6a4c','#8c3b2b',2.4)+rect(-6,5,13,15,'#24766b',pen,2,2.2)+dot(3.500,13,1.4,'#f9bd3b')+rect(9,3,7,7,'#acdee4',pen,1,1.8)+rect(-17,3,7,7,'#acdee4',pen,1,1.8);
+ const face=(k=1)=>group(0,0,k,dot(0,0,21,'#ffd97a','#9a6420',2.6)+dot(-8,-5,2.700,pen)+dot(8,-5,2.700,pen)+p('M-10 5Q0 16 10 5','none',pen,3)+oval(-14,3,3.500,2.300,'#f7a06b')+oval(14,3,3.500,2.300,'#f7a06b'));
+ const balloon=p('M0 24Q-5 32 2 38','none','#99654d',2.2)+p('M0-24C-15-24-21-13-20-3C-19 9-9 19 0 21C9 19 19 9 20-3C21-13 15-24 0-24Z','#ff8068','#b2472f',2.4)+p('M-4 20L0 27 4 20Z','#d9583f','#b2472f',1.6)+p('M-12-6Q-12-14-6-17','none','#ffd2bf',3.6);
+ const eyes=[-14,14].map(x=>oval(x,0,12.500,14.500,white,pen,2.8)+dot(x+3,1,6.500,'#24766b')+dot(x+3,1,3.500,pen)+dot(x+1,-2,1.800,white)).join('');
+ const clockFace=dot(0,0,22,white,'#d95c3f',5)+p('M0-12V0L8 5','none',pen,3.2)+dot(0,0,2.400,pen);
+ const board=rect(6,9,64,38,'#24665b','#c98a48',3,4)+group(25,27,.5,dot(0,0,14,'#ffcf5c')+p('M0-23V-19M0 19V23M-23 0H-19M19 0H23M-16-16L-13-13M13 13L16 16M-16 16L-13 13M13-13L16-16','none','#ffcf5c',4))+p('M43 23H60M43 32H56','none',white,3);
+ const rainbow=['#e5613f','#ffbf4a','#58ab74','#5b97c9'].map((c,i)=>p('M'+(9+i*6.200)+' 46A'+(29-i*6.200)+' '+(29-i*6.200)+' 0 0 1 '+(67-i*6.200)+' 46','none',c,6.4)).join('');
+ const boat=p('M10 40H66L58 51H18Z','#2f8b84',pen,2.5)+p('M36 8V36H13Z','#ee6f50',pen,2.4)+p('M41 14L61 36H41Z','#ffc45a',pen,2.4);
+ const leafy=p('M38 38Q20 30 17 9Q33 14 38 38Q38 12 47 3Q53 20 38 38Q46 19 63 15Q59 33 38 38Z','#3f9a63','#24603f',2.3)+p('M22 36H54L49 54H27Z','#d9693f','#8f3f22',2.4);
+ const lunchbox=rect(9,20,58,31,'#35a394',pen,6,2.6)+p('M27 20V13Q27 9 31 9H45Q49 9 49 13V20','none',pen,3)+rect(32,30,12,8,'#ffc45a','#8c5834',2,2)+p('M12 27H64','none','#8fd9c9',3);
+ const mountain=p('M3 50L30 11Q36 5 42 11L73 50Z','#7fa3cf','#46648f',2.4)+p('M24 20L30 11Q36 5 42 11L50 21L43 27L37 20L31 28Z',white,'#46648f',2)+p('M3 51H73','none','#6fae5a',5);
  const cards={
+  'day-hall':group(38,33,1.36,bag),'day-door':group(17,1,1,frame),'day-hello':group(37,30,.98,hand),'day-class':group(27,31,.95,pencil)+group(53,36,.95,ball),'day-lunch':group(38,30,1.08,apple),'day-home':group(38,30,1.06,house),
+  wave:group(36,30,.95,hand)+group(36,30,.92,swish),say:group(38,27,1.75,talk('#fff0b2',true)).replace(p('M-4-6Q-2-12 4-9Q10-5 2-2V-1M2 3V3.3','none',pen,3.25),[-7,1,9].map(x=>dot(x,-3,2.600,pen)).join('')),smile:group(38,29,1.12,face()),
+  mate:group(26,30,.93,jay)+group(59,38,.66,apple),who:group(21,31,.8,portrait('leo'))+group(53,31,.8,portrait('kit')),
+  breathe:group(38,23,.94,balloon),find:group(38,29,1.06,eyes),ground:group(24,31,.84,hand)+'<g transform="translate(52 31) scale(-.84 .84)">'+hand+'</g>',
+  spin:group(-32,-14,1.85,pin.replace('translate(50 26)','translate(38 22)')),shoe:sock,look12:group(17,2,.95,frame)+group(56,37,.62,eyes),
+  Clock:group(38,29,1,clockFace),Board:board,Rainbow:rainbow,Sailboat:boat,Plant:leafy,Lunchbox:lunchbox,Apple:group(38,31,1.05,apple),Mountain:mountain,
+  'feel-ready':group(38,29,1.12,face()),'feel-scared':group(38,29,1.12,dot(0,0,21,'#c9dcef','#46648f',2.6)+dot(-8,-5,3.200,pen)+dot(8,-5,3.200,pen)+p('M-8 10Q-4 5 0 9T8 8','none',pen,3)+p('M-13-13L-5-15M13-13L5-15','none',pen,2.4)),
+  'feel-excited':group(38,29,1.12,dot(0,0,21,'#ffc45a','#9a6420',2.6)+p('M-12-4Q-8-11-4-4M4-4Q8-11 12-4','none',pen,3)+p('M-10 4H10Q7 15 0 15T-10 4Z','#b5402f',pen,2.4)),
+  'feel-alone':group(38,29,1.12,dot(0,0,21,'#d9d3ec','#5b4785',2.6)+dot(-8,-4,2.700,pen)+dot(8,-4,2.700,pen)+p('M-7 11Q0 5 7 11','none',pen,3)),
+  'feel-mixed':feeling(20,'#ffdb82','M-5 5Q0 9 5 5')+feeling(56,'#afdbdd','M-5 7Q0 3 5 7'),
+  'feel-pass':group(38,29,1.12,dot(0,0,21,'#e8ecec','#5d6b78',2.6)+p('M-6-7Q-3-13 3-11Q9-8 3-3Q0-1 0 3','none',pen,3.4)+dot(0,10,2.300,pen)),
   book:night,cover:night,closeBook:group(31,28,1.056,portrait('leo'))+group(30,27,.536,night),
   moveMoon:group(-1,1,1,bus)+group(33,25,.871,moon),
   moonSky:rect(6,6,64,46,'#234a69',pen,10,2.3)+group(47,29,1.55,moon)+p('M19 14V30M12 22H26','none',white,2.7),
@@ -14055,8 +14121,13 @@ function schoolPageObject(view,x,y,open){
 // The offline review document supplies these same images as embedded data.
 function schoolArt(id){
  const path='art/school/'+id+'.webp';
- return typeof bundledArt!=='undefined'?bundledArt[path]:path+'?v=24'
+ return typeof bundledArt!=='undefined'?bundledArt[path]:path+'?v=25'
 }
+// While the room loads: the same picture, the same card and the same words, with nothing to press yet.
+Play.schoolOpening=(opts={})=>'<div class="dayBar"></div><div class="schoolLayout"><div class="schoolView"><img id="schoolWash" alt="" aria-hidden="true" src="'+schoolArt('start')+'">'+
+ '<div id="schoolStage" class="schoolStage"><img id="schoolStill" alt="The school hallway. Room 12 is at the end." src="'+schoolArt('start')+'"></div></div>'+
+ '<div id="schoolStory">'+(opts.start?'<h2>Maple Grove School</h2><p>The door to Room 12 is opening.</p>':'<h2>My first morning</h2><p>Today is my first day at Maple Grove School. My class is Room 12.</p>')+
+ '<div class="opening12" role="status"><i class="next12"></i><i class="also12"></i><i class="foot12"></i><span class="sr">Opening Room 12…</span></div></div></div>';
 modules['first-day']=(opts={})=>{
  let state='start',view='start',world,renderer,frameId,closed=false,clock=0,earlier=0,carry=0,transition=null,drag=null,pan=0,tilt=0;
  let quiet=false,busy=0,arrived=false,feeling='',lastChoice='',path='',power=54,toss=null,watch=false,done=false,practice=0,noticed=[],press=0,lastPhase=-1;
@@ -14065,34 +14136,70 @@ modules['first-day']=(opts={})=>{
  let resetLook=null,seenPan=0,seenTilt=0;
  let pass=null,resting=null,pageTurn=0,spareAt=null,slid=false;
  const rim=[schoolRim(false),schoolRim(true)];
- const atMap=()=>state==='draw'||state==='end'&&['own','share'].includes(path);
+ const atMap=()=>state==='draw'||state==='asked'||state==='shown';
  const clamp=schoolClamp,player=schoolPupil(),kid=player.s,keys=new Set();
  function soundHere(){
   if(Play.sound&&MeadowSound.ambient)MeadowSound.start(outdoors()?'picnic':'school')
  }
+ // The morning, in six pictures. The strip is always there: where I am, what comes next, and a way to go to any part.
+ const day=[['hall','Hallway'],['door','Door'],['hello','Hello'],['class','Class'],['lunch','Lunch'],['home','Home']];
+ const partOf={start:0,tour:0,door:1,lockers:1,welcome:1,arrive:2,greet:2,greeted:2,lunch:4,mate:4,maple:4,picnic:4,end:5};
+ // Everything here is said by the new kid, and it is mostly what is true: who, where and what happens. No one is told what to do.
  const feelings={
-  confident:['Confident','An open spot on the rug','Would this kid say hi, watch one turn or try something else?','Say hi to Jay','hello'],
-  scared:['Scared','Maybe the room feels big.','Ms. June is nearby. This kid could ask her to stay or pick a place to start.','Stand with Ms. June','help'],
-  excited:['Excited','Ready to run over?','The ball might look fun. Or something else in the room might have caught this kid’s eye.','“Can I play too?”','invite'],
-  alone:['Left out','They seem to know each other.','Jay glances over. Does this kid want to ask what happened, or do something else?','“What was so funny?”','joke'],
-  mixed:['A mix','More than one feeling','This kid might be excited and worried, or feel a different mix. What might they do next?','See what Sam is drawing','table'],
-  pass:['Not sure','It can stay a mystery.','Would this kid watch for a while or pick a different place to start?','Watch one turn','watch']
+  ready:['Ready','I feel ready.','I know the way, and I know where my locker is.'],
+  scared:['Scared','I feel a little scared.','The room is new. Lots of kids feel this way on a first day. Ms. June stays close.'],
+  excited:['Excited','I feel excited.','There is so much to see. I can start with one thing.'],
+  alone:['Left out','I feel left out.','It looks like they all know each other. They were new once, too.'],
+  mixed:['A mix','I feel two things.','I can be happy and worried at the same time.'],
+  pass:['Not sure','I don’t know yet.','I don’t need a word for it. I can still start my day.']
  };
- const toolsList=[['breathe','wind','Balloon breath'],['find','eye','Look around'],['ground','hand','Feet or hands'],['ask','heart','Ask for help']];
- const objectClues=[['Clock',.256,.303],['Board',.50,.386],['Basket',.5,.676]];
- const picture=name=>typeof schoolStamp==='function'?schoolStamp(name):'';
- function step(value,text,em=false,iconName=''){
-  const stamp=picture(iconName||value);
-  const cue=stamp||(iconName?icon(iconName):'');
-  return b('route12',cue+'<span>'+text+'</span>'+icon('back','arrow'),'step12'+(em?' chosen12':'')+(stamp?' illustrated12':''),value)
+ // A break happens wherever I am. Afterward I am back at the same spot.
+ const breaks=new Set(['toolkit','practice','look','ground','ask','answer','response']);
+ const softly={toss:['rug','end'],flight:['land','window']};
+ // A look inside before the day starts: the places and the people, one page at a time.
+ const tour=[
+  ['room','This is Room 12.','It’s big and sunny. There’s a round rug in the middle.'],
+  ['teacher','This is Ms. June.','Ms. June is the teacher. When I need something, I can ask her.'],
+  ['jay','This is Jay.','Jay is in my class. Jay waves when someone new comes in.'],
+  ['table','This is Sam’s desk.','Sam likes to draw. There’s room for one more here.'],
+  ['window','This is the window seat.','It’s a quiet spot, with paper and a pencil.'],
+  ['picnic','This is where we eat.','The lunch table is outside, under a big maple tree.']
+ ];
+ let rest=null,how='',helloAt=-9,tourAt=0,toured=false,tried=false,seatmate='';const been=new Set([0]),did=[];
+ // Things that take the place of each other in the pictures at the end of the day.
+ const same=[['alone','june'],['wave','say','smile'],['mate','maple','picnic']];
+ const deeds={alone:['enter','walked in'],june:['together','walked in with Ms. June'],captain:['close','met Captain'],wave:['wave','waved to Jay'],say:['say','said hi to Jay'],smile:['smile','smiled at Jay'],
+  joke:['joke','asked what was funny'],watch:['watch','watched a turn'],threw:['basket','played the ball game'],sam:['table','sat with Sam'],route:['bus','made a bus route'],plane:['fold','flew a paper plane'],drew:['draw','drew a playground'],
+  leo:['leo','read Leo’s book'],kit:['kit','found the wind with Kit'],calm:['tools','took a break'],asked:['ask','asked for help'],mate:['mate','had lunch with Jay'],maple:['maple','had lunch with Ms. June'],picnic:['picnic','had lunch with Captain']};
+ function mark(key){
+  for(const other of same.find(g=>g.includes(key))||[key])if(did.includes(other))did.splice(did.indexOf(other),1);
+  did.push(key)
  }
- const link=(value,text)=>b('route12',text,'text',value);
- const choose=(value,text,cls='')=>b('route12',text,'soft '+cls,value);
- const title=(tag,head,body)=>label(tag)+'<h2>'+head+'</h2>'+(body?'<p>'+body+'</p>':'');
- const options=(...opts)=>'<div class="schoolOptions">'+opts.join('')+'</div>';
- const actBtn=(value,text)=>b('route12',text,'primary',value);
- const tiny=(...opts)=>'<div class="schoolLinks">'+opts.join('')+'</div>';
- const voices=()=>arrived&&!concern()&&['room','feel','response','next','rug','unsure','invite','joke','hello','toss'].includes(state);
+ const hallway=new Set(['start','door','lockers','welcome','home']);
+ const place=()=>outdoors()?'yard':hallway.has(view)?'hall':'room';
+ const withJay=()=>view==='lunch'&&seatmate==='jay'&&!concern()&&!['ask','answer'].includes(state);
+ const puff='<div id="puff12"><svg aria-hidden="true" viewBox="0 0 160 210"><defs><radialGradient id="air12" cx=".31" cy=".21" r=".87"><stop stop-color="#ffceb0"/><stop offset=".45" stop-color="#ff9475"/><stop offset=".83" stop-color="#f17059"/><stop offset="1" stop-color="#d7554f"/></radialGradient></defs><path d="M80 149c-24 24 26 26-7 58" stroke="#99654d" stroke-width="1.6" fill="none"/><path d="M80 141 73 155Q80 158 87 155Z" fill="#c95245"/><path d="M80 148C66 148 17 111 17 67A63 63 0 0 1 143 67C143 111 94 148 80 148" fill="url(#air12)"/><path d="M34 53Q39 29 62 23" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".62"/><circle cx="32" cy="68" r="4" fill="#ffede2"/><path d="m80 55 7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z" fill="#ffefb9"/></svg></div>';
+ const breathLine=(rising=true)=>rising?'The balloon fills up. I can breathe in with it.':'It lets the air out. I can breathe out, too.';
+ // Three things to find in each place: a name, where it is, and where it is in the still picture.
+ const finds={
+  hall:[['Rainbow',[-2.536,1.85,.07],[.097,.37],[.295,.46]],['Sailboat',[1.674,1.85,.18],[.77,.36],[.647,.455]],['Plant',[2.56,.62,.48],[.86,.72],[.71,.64]]],
+  room:[['Clock',[-3.35,2.66,-9.43],[.256,.303]],['Board',[0,1.92,-9.37],[.5,.386]],['Basket',[0,.29,-5.4],[.5,.676]]],
+  yard:[['Lunchbox','tin',[.29,.6]],['Apple','fruit',[.735,.64]],['Mountain',null,[.24,.2]]]
+ };
+ let found=finds.room;
+ const picture=name=>typeof schoolStamp==='function'?schoolStamp(name):'';
+ // One choice: a picture and a few words. Never more than three at a time.
+ const pick=(value,text,stamp=value,cmd='route12')=>b(cmd,picture(stamp)+'<span>'+text+'</span>','step12',value);
+ const title=(head,body='')=>'<h2>'+head+'</h2>'+(body?'<p>'+body+'</p>':'');
+ const options=(...opts)=>'<div class="schoolOptions n'+opts.length+'">'+opts.join('')+'</div>';
+ // The one clear way on.
+ const on=(value,text,cmd='route12')=>b(cmd,'<span>'+text+'</span>'+icon('back','arrow'),'primary big next12',value);
+ const also=(value,text)=>b('route12',text,'soft also12',value);
+ const foot=(...links)=>'<div class="foot12">'+links.join('')+'</div>';
+ const back=(value='next',text='Back to class')=>b('route12',icon('back')+text,'text back12',value);
+ // People in the picture can be tapped, too. The same places are on the card one step further.
+ const nearby=(...v)=>'<div class="near12" aria-hidden="true">'+v.map(x=>b('route12','','',x,'tabindex="-1"')).join('')+'</div>';
+ const voices=()=>arrived&&!concern()&&['arrive','greet','greeted','room','who','rug','invite','joke','toss'].includes(state);
  const flight=schoolFlight(),bus=schoolBus(),paperNames=['Mint','Honey','Coral'];
  let planeColor=0,fold=0,plane=0,locker=0,lockerOpen=false,peer='draw',peerSince=0;
  let wiggleAt=-20,heelsDown=false,peekAt=-20,tilted=false,whirl=false;
@@ -14104,7 +14211,7 @@ modules['first-day']=(opts={})=>{
  let wheel=null,folio=null,seatInBook=0,fromDesk=false;
  const inSky=()=>state==='land'||state==='sent';
  const inNotebook=()=>atMap()||state==='bus'||state==='fold'||inSky();
- const waveStates=new Set(['hello','joke','invite']);
+ const waveStates=new Set(['greet','joke','invite','tour']);
  const seatStates=new Set(['table','listen','borrow','beside','offer']);
  // Captain can be played on his own. No part of the rehearsal is required
  // to reach this table. A single queued hop is enough for two quick turns.
@@ -14156,48 +14263,16 @@ modules['first-day']=(opts={})=>{
   }
   if(Play.reduced||!renderer||hop.time>hop.flight+.298)landHop()
  }
- function invitation(){
-  if(state==='leo'||state==='book')return [
-   'One seat left','“I’ll be the driver. You can move the moon, or we can watch it together.”',
-   'Give the other person the horn. Leave space for a wordless exchange. A partner can invent a different passenger or another end of Sam’s tunnel.',
-   '“Where shall we leave the moon?”'];
-  if(state==='kit')return [
-   'A windy spot','“We could just watch for the breeze.”','Try one height each. No one needs to blow, time a breath or answer a question.',
-   '“Should the pinwheel stay up here or down by the rug?”'];
-  if(state==='maple'||state==='picnic')return [
-   'A place to sit','“You can be in charge of the frog. I’ll watch.”',
-   'Try giving Captain a lift. Let a partner choose the next landing, or simply stay by the lake.',
-   '“Where shall we leave him?”'];
-  if(concern()||state==='preview')return [
-   'An adult takes responsibility','“I’ll play the teacher. You can ask for company, point to a choice or stop the story.”',
-   'Let the teacher stop the rule and check back. The child can take space. If real harm comes up, pause and follow up privately.',
-   '“What would you want the grown-up to do next?”'];
-  if(atMap())return ['Whose picture is it?','“May I put a sticker on your picture?”','Wait for permission. Jay can draw a slide on a copy. The player can keep their own page or try both versions.','“Where would you put the map?”'];
-  if(state==='toss')return ['Trade places on the rug','“You can aim. I’ll throw. Or shall we watch Jay?”','Choose a strength by pointing or use the arrows. Swap roles, try a deliberate miss or step away.','“One more turn, or shall we leave the ball here?”'];
-  if(view==='table')return ['One stop each','“What if the bus could turn up anywhere?”','Sit with Sam in silence, return the pencil taps or trade stops on a new bus route. Sam can decide who draws on the first page.','“Which stop would you visit?”'];
-  if(view==='window'&&(state==='fold'||paperStates.has(state)))return [
-   'Pass a piece of paper','“I’ll fold a corner. Want to choose the next one?”','Offer a flight or leave the plane here. The player decides whether the paper color travels to the pond.','“Where shall we land?”'];
-  if(state==='practice'||state==='look'||state==='ground'||state==='toolkit')return [
-   'Try a moment or skip it','“Want to look around, or shall we leave this one?”','Pass on any uncomfortable prompt. A feeling can stay the same. Less chatter remains a separate choice.','“Where to next?”'];
-  if(arrived)return ['Let the player direct','“Should we watch for a bit, ask someone, or pick something else?”','Follow the character they point to. Leave the laughter open for now, or hear Jay’s story. Ask before trying the separate exclusion scene.','“Which part should we leave here?”'];
- }
  const paperColors=()=>'<div class="paperPalette" role="group" aria-label="Paper color">'+paperNames.map((name,i)=>b('planeColor',Meadow.paper(i)+'<span>'+name+'</span>','',i,'aria-pressed="'+(i===planeColor)+'"')).join('')+'</div>';
- const placeBtn=(v,text,id)=>b('route12',(picture(v==='rug'?'play':v)||icon(id))+'<span>'+text+'</span>','place12',v);
  Play.icons.pencil='<g fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 42l3-12L34 5q2-2 4 0l5 5q2 2 0 4L18 39zM10 30l8 8M28 12l9 9M8 38l2 2M37 41H26"/></g>';
- function points(list){
-  // Screen-space coordinates are for the story still. In live views each
-  // marker follows the matching object in 3D as the player looks around.
-  return list.map(([key,go,name,glyph,x,y,dx=0,dy=0])=>b('route12',icon(glyph),'spot12',go,
-    'aria-label="'+name+'" title="'+name+'" style="left:'+x+'%;top:'+y+'%" data-object="'+key+'" data-dx="'+dx+'" data-dy="'+dy+'"')).join('')
- }
  let markers=[];
  function attachMarks(){
   for(const n of markers){
    const id=n.dataset.object;
-   const position=world.anchors[id]||(id==='door'?[0,1.5,.12]:null);if(!position)continue;
+   const position=world.anchors[id];if(!position)continue;
    const [u,v,z]=world.project(...position);
    const X=u*100+Number(n.dataset.dx),Y=v*100+Number(n.dataset.dy);
-   n.hidden=z>1||z< -1||X<1||X>99||Y<2||Y>98||id==='door'&&state==='start'&&kid.z<1.91;
+   n.hidden=z>1||z< -1||X<1||X>99||Y<2||Y>98;
    if(!n.hidden){
     n.style.left=clamp(X,8,92).toFixed(2)+'%';n.style.top=clamp(Y,13,87).toFixed(2)+'%'
    }
@@ -14206,7 +14281,8 @@ modules['first-day']=(opts={})=>{
  function stillImage(){
   if(state==='book')return 'book'+(folio.s.goal?'-seat':'')+(folio.s.honked?'-horn':'');
   if(state==='kit')return wheel.s.show?'kit-low':'kit';
-  if(state==='picnic'||state==='maple')return view+'-'+perch;
+  if(view==='lunch')return withJay()?'mate-'+perch:concern()?'lunch':'lunch-'+perch;
+  if(view==='picnic')return 'picnic-'+perch;
   if(view==='lockers'&&lockerOpen)return tilted?'locker-tip':'locker-open';
   if(state==='joke')return heelsDown?'jay-heels':'jay-shoe';
   if(state==='window'&&whirl)return 'window-spin';
@@ -14217,16 +14293,15 @@ modules['first-day']=(opts={})=>{
   if(view==='table'&&spareAt!==null&&peer!=='offer')return 'spare-'+(peer==='draw'?'table':peer);
   if(view==='table'&&peer!=='draw')return 'table-'+peer;
   if(concern()&&['room','teacher','jay'].includes(view))return view+'-concern';
-  if(view==='jay'&&!wave)return 'jay-listen';
+  if(view==='jay'&&!wave&&!(state==='greeted'&&how==='wave'))return 'jay-listen';
   return view
  }
  function startHere(){
   quiet=!!opts.quiet;
-  const presets={picnic:['picnic','picnic'],door:['door','door'],lockers:['lockers','lockers'],room:['room','room'],table:['table','table'],window:['window','window'],plane:['fold','window'],bus:['bus','table'],leftOut:['preview','room'],jay:['hello','jay'],toss:['toss','game']};
+  const presets={picnic:['picnic','picnic'],door:['door','door'],lockers:['lockers','lockers'],room:['room','room'],table:['table','table'],window:['window','window'],plane:['fold','window'],bus:['bus','table'],leftOut:['preview','room'],jay:['greet','jay'],toss:['toss','game']};
   const target=presets[opts.start];
   if(!target){panel();return}
-  arrived=!['door','lockers'].includes(opts.start);
-  if(opts.start==='toss')startBall(false);
+  if(opts.start==='toss'){arrived=true;startBall(false)}
   else go(...target)
  }
  function pausePlay(){
@@ -14246,22 +14321,22 @@ modules['first-day']=(opts={})=>{
   }
   if(state==='kit'&&Play.reduced)wheel.aim(Math.round(wheel.s.target),true,false);
   if(state==='book'&&Play.reduced){playBook(0);if(state==='book')busDetails()}
-  if(['window','start','practice','room','next','kit'].includes(state))panel();
+  if(['window','start','practice','room','kit'].includes(state))panel();
   else syncView()
  }
  const destinations={
   start:{door:'walk'},
   door:{door:'enter',lockers:'hide',locker:'hide'},
-  lockers:{locker:'locker',door:'enter',captain:'captain12'},
-  room:{jay:'hello',june:'help',sam:'table',desk:'table',notebook:'table',pencil:'table',
-   window:'window',wheel:'window',paper:'window',mira:'rug',kit:'kit',leo:'leo',ball:'rug',basket:'rug',rug:'rug'},
-  rug:{jay:'watch',mira:'watch',basket:'watch',ball:'watch',rug:'watch',kit:'kit',leo:'leo'},
+  lockers:{locker:'locker',door:'door',captain:'captain12'},
+  arrive:{jay:'greet'},
+  room:{jay:'rug',mira:'rug',ball:'rug',basket:'rug',rug:'rug',sam:'table',desk:'table',notebook:'table',pencil:'table',
+   window:'window',wheel:'window',paper:'window',june:'help',kit:'kit',leo:'leo'},
+  who:{june:'help',kit:'kit',leo:'leo'},
+  rug:{jay:'watch',mira:'watch',basket:'watch',ball:'watch',rug:'watch'},
   kit:{},leo:{leo:'book'},book:{},
-  joke:{jay:'shoe12',basket:'watch',window:'window'},
-  hello:{jay:'watch',basket:'watch',window:'window'},
-  invite:{jay:'watch',basket:'watch',window:'window'},
-  look:{clock:'find0',board:'find1',basket:'find2'},
-  window:{paper:'fold',window:'draw',wheel:'spin12',sam:'table',desk:'table'},
+  joke:{jay:'shoe12',basket:'watch'},
+  invite:{jay:'play',basket:'play'},
+  window:{paper:'fold',window:'draw',wheel:'spin12'},
   paper:{paper:'launch',plane:'launch'},
   table:{sam:'beside',desk:'beside',pencil:'beside',notebook:'beside'},
   beside:{desk:'desk12',pencil:'desk12',notebook:'desk12'},
@@ -14269,7 +14344,7 @@ modules['first-day']=(opts={})=>{
  };
  function routeInPicture(e){
   if(transition||paused||e.target.closest('button'))return;
-  const routes=destinations[state==='next'?'room':state];
+  const routes=destinations[state];
   if(!routes)return;
   const frame=el('schoolStage').getBoundingClientRect();
   const x=(e.clientX-frame.left)/frame.width,y=(e.clientY-frame.top)/frame.height;
@@ -14286,8 +14361,7 @@ modules['first-day']=(opts={})=>{
   if(!key)return;
   // Resolve only a choice actually offered on this page. No invisible
   // shortcut can speak for a player or skip a story boundary.
-  const selector=key.endsWith('12')?'[data-c="'+key+'"]':key.startsWith('find')?
-   '[data-c="find12"][data-v="'+key.slice(-1)+'"]':'[data-c="route12"][data-v="'+key+'"]';
+  const selector=key.endsWith('12')?'[data-c="'+key+'"]':'[data-c="route12"][data-v="'+key+'"]';
   return el('schoolStory').querySelector('button:not(:disabled)'+selector)||el('schoolLayer').querySelector('button:not(:disabled)'+selector)
  }
  let lit=null,hover=0;
@@ -14418,9 +14492,13 @@ modules['first-day']=(opts={})=>{
   plane=1;go('land','window')
  }
 
+ const dayLine=cls=>'<svg class="dayLine'+cls+'" aria-hidden="true" viewBox="0 0 500 28" preserveAspectRatio="none"><path d="M0 14'+day.slice(1).map((_,i)=>'Q'+(100*i+25)+' '+(i%2?-3:-1)+' '+(100*i+50)+' 14T'+(100*i+100)+' 14').join('')+'"/></svg>';
  function render(){
   // Restarting builds a fresh stage. The previous canvas belonged to the disposed game.
-  draw('<div class="schoolLayout"><div class="schoolView" id="schoolView"><img id="schoolWash" alt="" aria-hidden="true" src="'+schoolArt('start')+'">'+
+  draw('<div class="dayBar"><div class="dayStrip" id="dayStrip" role="group" aria-label="My first day. Pick a part.">'+dayLine('')+dayLine(' gone')+
+    day.map(([id,name],i)=>b('part12','<i>'+picture('day-'+id)+'</i><span>'+name+'</span>','dayStop',i)).join('')+'</div>'+
+    b('route12',picture('tools')+'<span><b>Take a </b><u>break</u></span>','breakBtn','tools','id="breakBtn" aria-label="Take a break"')+'</div>'+
+   '<div class="schoolLayout"><div class="schoolView" id="schoolView"><img id="schoolWash" alt="" aria-hidden="true" src="'+schoolArt('start')+'">'+
    '<div id="schoolStage" class="schoolStage" role="group" aria-label="Room 12" aria-describedby="schoolAlt">'+
    '<canvas id="schoolFade" aria-hidden="true" hidden></canvas><div id="schoolSketch" aria-hidden="true">'+icon('house')+'<span></span></div><canvas id="schoolCanvas" aria-hidden="true"></canvas>'+
    '<img id="schoolStill" alt="" src="'+schoolArt('start')+'"><canvas id="schoolFilm" width="660" height="426" aria-hidden="true" hidden></canvas>'+
@@ -14428,13 +14506,12 @@ modules['first-day']=(opts={})=>{
    '<div id="schoolLayer"></div><div id="storyToy" hidden><div id="storyHoop">'+picture('basket')+'</div>'+
    '<div id="schoolArc"><div id="schoolShade"></div><div id="palmFilm" hidden><img alt=""></div>'+
    '<div id="schoolBall"><canvas aria-hidden="true" width="256" height="256"></canvas></div></div></div></div>'+
-   '<div class="sceneBar"><span id="cameraHint"></span>'+b('simple12','Story view','text','','hidden id="simple12"')+b('hush',icon('ear')+'<span>Less chatter</span>','soft','','id="hush" aria-pressed="false"')+'</div>'+
    '<span class="sr" id="schoolAlt"></span></div><div id="schoolStory" tabindex="-1"></div></div>');
   measure();
   watcher=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
   watcher?.observe(el('schoolView'));watcher?.observe(el('schoolStage'));
   const stage=el('schoolStage'),still=el('schoolStill');
-  still.onload=still.onerror=()=>{stage.classList.toggle('noPicture',still.complete&&!still.naturalWidth);if(!renderer&&!closed)refreshHint()};
+  still.onload=still.onerror=()=>stage.classList.toggle('noPicture',still.complete&&!still.naturalWidth);
   if(still.complete)still.onload();
   // A touch click can be retargeted to an entirely new object beneath
   // the finger, for example when the paper becomes a steerable flight.
@@ -14532,6 +14609,7 @@ modules['first-day']=(opts={})=>{
  }
  function start3D(){
   const canvas=el('schoolCanvas'),T=window.Meadow3D;
+  el('schoolStage').classList.remove('stillOnly');
   liveSeen=false;width=height=0;previousShot=liveCamera=resetLook=null;pan=tilt=seenPan=seenTilt=0;canvas.hidden=false;canvas.style.visibility='hidden';canSwitch=false;
   try{
    // Let the browser flag a costly graphics path. No device strings,
@@ -14596,6 +14674,7 @@ modules['first-day']=(opts={})=>{
   release();unfocus();if(hop)landHop();
   liveSeen=false;guide=null;for(const a of el('schoolStill').getAnimations?.()||[])a.cancel();
   el('schoolCanvas').hidden=true;el('schoolStill').hidden=false;
+  el('schoolStage').classList.add('stillOnly');
   // Decode only the current filmstrip on devices without WebGL.
   previousShot=null;canSwitch=canSwitch&&!!window.Meadow3D;
   if(transition)arrive();else panel()
@@ -14627,25 +14706,14 @@ modules['first-day']=(opts={})=>{
    film.hidden=false;transition.drawn=k
   }catch{arrive()}
  }
- function refreshHint(){
-  const hint=inSky()?state==='land'?'Tap the valley to steer the plane':'Stillwater Pond':state==='bus'?'Tap the bus to drive<span class="keys12"> · Move a stop with ↑ ↓</span>':state==='fold'?'Tap the paper or choose a fold':atMap()?(state==='draw'?'Tap or drag to move a sticker':'Your playground'):state==='toss'?'Basket toss':state==='look'?'Look for the circles':state==='practice'||state==='ground'?'Follow your own pace':state==='flight'?'Over Stillwater':renderer?(state==='start'&&!Play.reduced?'Tap the floor<span class="keys12"> or use arrows</span> to walk':'Drag to look around'):'Story view';
-  const pointHint={leo:'Tap Leo’s book',book:renderer&&!Play.reduced?'Slide the star or tap the moon':'Tap the star, moon or driver',kit:renderer&&!Play.reduced?'Drag the pinwheel or tap a spot':'Tap the cap, sock or pinwheel',room:'Tap a person or place',next:'Tap a person or place',rug:'Tap the ball to watch',lockers:lockerOpen?'Tap Captain':'Tap the frog sticker',window:'Tap a pinwheel or the paper',table:'Tap to sit beside Sam',beside:'Tap the wooden desk',offer:'Tap the map to make a route',paper:'Tap the plane to fly',joke:'Tap Jay’s sneaker'};
-  el('cameraHint').innerHTML=outdoors()?(state==='picnic'||state==='maple'?'Tap a spot on the table':'Lunch by the pond'):
-   pointHint[state]&&!transition&&(renderer||el('schoolStill').naturalWidth)?
-    pointHint[state]+(renderer&&['room','next'].includes(state)?'<span class="wide12"> · Drag to look around</span>':''):hint;
- }
  function syncView(){
   stillFrame='';
-  const pics={leo:'Leo holds up a book with a yellow bus and a frog on the cover.',book:folio?.s.goal?'Captain drives a yellow pop-up bus. A smiling moon rides by the window.':'A paper bus beneath the stars. The moon is in the sky. Captain, the frog from the locker, is at the wheel.',kit:wheel?.s.show?'Kit leans over. The pinwheel catches the breeze down by a green sneaker.':'Kit kneels on the rug with a paper pinwheel by a green cap.',witness:'Jay turns to Ms. June. She listens as he tells her what happened.',company:'Jay stays beside you while you speak with Ms. June.',alcove:'Ms. June comes out into the hallway with you and closes the classroom door.',start:'A child with a yellow backpack faces a green door at the end of a school hallway.',door:'You are outside Room 12. Lockers line the hallway.',lockers:'You stand by the blue lockers, to the right of the door.',welcome:'Ms. June, wearing glasses, waves hello by the classroom door.',room:'Jay, Kit and Mira are on the round rug. Leo has a book by the shelves. Sam draws by the window. Ms. June stands nearby.',jay:'Jay wears a coral hoodie and green headphones.',teacher:concern()?'Ms. June listens, one hand out.':'Ms. June waves by the bookshelves.',window:'Sunlight falls across a desk by the playground windows. Pebble, the class tortoise, lives on the ledge.',game:'A basket sits between the children on a round rug.',end:'Your classmates stand together around the rug.'};
-  const description=outdoors()?(view==='lunch'?'Ms. June sits across the picnic table. ':'A wooden picnic table overlooks Stillwater. ')+'Captain is on the '+spots[perch]+'.':atMap()?'':inSky()?'The paper plane is above the Meadow.':state==='bus'?(bus.passenger?'Sam’s bus map. The moon has a round window on the yellow bus.':'A paper bus map. Choose three stops and drive the yellow bus.'):state==='fold'?'A sheet of colored paper with a dotted crease.':lockerOpen&&view==='lockers'?'A green frog in a folded hat sits inside locker 16.':view==='table'?(peer==='offer'?'Sam slides a spare pencil to you.':'Sam wears green glasses and draws a bus tunnel.'):pics[view];
+  const pics={leo:'Leo holds up a book with a yellow bus and a frog on the cover.',book:folio?.s.goal?'Captain drives a yellow pop-up bus. A smiling moon rides by the window.':'A paper bus beneath the stars. The moon is in the sky. Captain, the frog from the locker, is at the wheel.',kit:wheel?.s.show?'Kit leans over. The pinwheel catches the breeze down by a green sneaker.':'Kit kneels on the rug with a paper pinwheel by a green cap.',witness:'Jay turns to Ms. June. She listens as Jay tells her what happened.',company:'Jay stays close while Ms. June listens.',alcove:'Ms. June is out in the hallway. The classroom door is closed.',start:'A kid with a yellow backpack in a school hallway. A green door is at the end.',door:'The green door of Room 12. Lockers line the hallway.',lockers:'The blue lockers, to the right of the door.',welcome:'Ms. June, wearing glasses, waves hello by the classroom door.',room:'Jay, Kit and Mira are on the round rug. Leo has a book by the shelves. Sam draws by the window. Ms. June stands nearby.',jay:'Jay wears a coral hoodie and green headphones.',end:'Jay and Mira sit on the round rug with an orange ball and a basket.',teacher:concern()?'Ms. June listens, one hand out.':'Ms. June waves by the bookshelves.',window:'Sunlight falls across a desk by the playground windows. Pebble, the class tortoise, lives on the ledge.',game:'A basket sits between the children on a round rug.',home:'The kid with the yellow backpack waves by the door of Room 12. Ms. June waves, too.'};
+  const description=outdoors()?(withJay()?'Jay sits across the picnic table. ':view==='lunch'?'Ms. June sits across the picnic table. ':'A wooden picnic table by the pond, with a mountain far away. ')+'Captain is on the '+spots[perch]+'.':atMap()?'':inSky()?'The paper plane is above the Meadow.':state==='bus'?(bus.passenger?'Sam’s bus map. The moon has a round window on the yellow bus.':'A paper bus map with three stops and a yellow bus.'):state==='fold'?'A sheet of colored paper with a dotted crease.':lockerOpen&&view==='lockers'?'A green frog in a folded hat sits inside locker 16.':view==='table'?(peer==='offer'?'Sam slides a spare pencil across the desk.':'Sam wears green glasses and draws a bus tunnel.'):pics[view];
   el('schoolAlt').textContent=description||'';
   el('schoolSketch').lastElementChild.textContent=description||'Maple Grove School';
   const shot=schoolArt(stillImage());
   if(!renderer&&el('schoolStill').getAttribute('src')!==shot)el('schoolStill').src=el('schoolWash').src=shot;
-  refreshHint();
-  el('simple12').hidden=!canSwitch||inNotebook();
-  el('simple12').textContent=renderer?'Story view':'Live 3D';el('simple12').title=renderer?'Use still pictures instead of the moving room':'Use the moving room';
-  el('simple12').disabled=!!transition;
   if(!renderer&&state==='toss'&&watch&&toss&&!Play.reduced&&(!done||throwStrip)){
    if(!throwStrip){
     el('schoolFilm').hidden=true;
@@ -14655,9 +14723,22 @@ modules['first-day']=(opts={})=>{
    throwStrip=null;
    if(!transition)el('schoolFilm').hidden=true
   }
-  el('hush').hidden=outdoors()||inNotebook();
-  el('hush').setAttribute('aria-pressed',String(quiet));el('hush').title='Quiet the classroom hum and reduce background movement. Use the sound button for all sounds.';
   el('schoolStage').classList.toggle('live3d',!!renderer);
+ }
+ function part(){
+  const s=breaks.has(state)&&rest?rest.state:state;
+  return hardStory.has(s)||s==='preview'?-1:partOf[s]??3
+ }
+ function syncDay(){
+  const now=part();
+  el('dayStrip').classList.toggle('away',now<0);
+  if(now>=0)el('dayStrip').style.setProperty('--at',now);
+  all('.dayStop').forEach((n,i)=>{
+   if(i===now)n.setAttribute('aria-current','step');else n.removeAttribute('aria-current');
+   n.classList.toggle('been',been.has(i)&&i!==now);n.classList.toggle('past',i<now);
+   n.setAttribute('aria-label',day[i][1]+(i===now?', now':been.has(i)?', done':''))
+  });
+  el('breakBtn').classList.toggle('away',breaks.has(state)||['tour','end','preview'].includes(state))
  }
  // The card stands on its lower edge, with every choice in place at once.
  // Only its paper moves, up or down to the height of the next words.
@@ -14678,199 +14759,197 @@ modules['first-day']=(opts={})=>{
   const story=el('schoolStory'),layer=el('schoolLayer'),before=story.offsetHeight;let text='',overlay='';
   // What waits at the end of a short walk can be read, and picked, on the way.
   if(transition&&!strolling()){
-   text=title('First day',transition.message,'')+tiny(link('skip','Skip the walk'));
+   text=title(transition.message)+foot(b('route12','Skip the walk','text','skip'));
   }else switch(transition?transition.next:state){
    case 'start':
-    text=title('Maple Grove School','Your first morning','New school. Yellow backpack. Where’s Room 12?')+
-     options(step('walk','Walk to Room 12',true,'flag'))+tiny(link('next','Start inside'),link('preview','Try another story'));
-    overlay=points([['door','walk','Go to Room 12','flag',50,38,0,-1]])+'<span aria-hidden="true" id="walkTarget" hidden></span>';break;
+    text=(toured?title('Now I know what’s inside.','My class is Room 12. I can walk there now.'):title('My first morning','Today is my first day at Maple Grove School. My class is Room 12.'))+
+     on('walk','Walk to Room 12')+also('look12',toured?'Look again':'Look inside first')+foot(waysButton());
+    overlay='<span aria-hidden="true" id="walkTarget" hidden></span>';break;
+   case 'tour':{
+    const [,head,body]=tour[tourAt],last=tourAt===tour.length-1;
+    text=title(head,body)+'<span class="steps" role="img" aria-label="Page '+(tourAt+1)+' of '+tour.length+'">'+tour.map((_,i)=>'<i class="'+(i===tourAt?'on':'')+'"></i>').join('')+'</span>'+
+     on(last?'tourEnd':'tourNext',last?'Start my day':'Next')+foot(back('tourBack','Back'));break}
    case 'door':
-    text=title('At the door','What do you do?','You hear voices through the door. The handle is just in reach.')+
-     options(step('enter','Walk in'),step('hide','Look at the lockers'),step('knock','Knock for the teacher'));
-    break;
+    text=title('This is the door.','I can hear kids inside. Ms. June knows I’m coming.')+
+     options(pick('enter','I walk in'),pick('knock','I knock first'),pick('hide','I stop at my locker'));break;
    case 'lockers':
-    text=title('By the blue lockers',lockerOpen?'Meet Captain':'Locker 16',lockerOpen?'A little green frog in a paper hat. A paper boat is sailing across a picture on the door.':'Ms. June put a frog sticker on your locker. What’s in there?')+
-     options(step('locker',lockerOpen?'Close my locker':'Open my locker',false,lockerOpen?'close':'locker'),step('knock','Ask Ms. June to come with me'),step('enter','Walk in'))+tiny(link('hallEnd','Stay here and make a plan'));
-    if(lockerOpen)text+=tiny(b('captain12','Tip Captain’s hat','text'),link('picnic','Lunch with Captain'));
-    break;
+    text=(lockerOpen?title('This is Captain.','A little green frog in a paper hat lives in my locker.'):title('This is my locker.','It’s number 16. There’s a frog sticker on it.'))+
+     options(lockerOpen?pick('','Tip his hat','close','captain12'):pick('locker','Open it'),pick('door','Go to the door','day-door'));break;
    case 'welcome':
-    text=title('Ms. June','“Hi! I’m glad you’re here.”','“Some kids are playing a game. We can go in together, or I can show you a quiet spot.”')+
-     options(step('together','Walk in with Ms. June'),step('seat','Try the quiet spot'),step('hallEnd','Plan a first step together'));break;
-   case 'room':case 'next':
-    text=(state==='room'?title('Inside Room 12','A laugh by the basket',quiet?'Two kids laugh near the basket. From here, you can’t tell why.':'Someone laughs just as you walk in. From here, you can’t tell why.'):
-      title('Back in Room 12','Where to next?',jokeHeard?'Jay is keeping both shoes on the rug this time.':'There’s a pencil waiting by the window. Ms. June is by the rug.'))+
-     '<div class="where12">'+placeBtn('rug','The game','ball')+placeBtn('table','Sam’s desk','pencil')+placeBtn('window','Window seat','leaf')+placeBtn('help','Ms. June','grown')+'</div>'+
-     '<div class="nearby12" role="group" aria-label="Meet a classmate">'+
-       link('hello',picture('hello')+'Jay')+link('kit',picture('kit')+'Kit')+link('leo',picture('leo')+'Leo')+'</div>'+
-     '<div class="extra12">'+link('feel','Check in')+link('tools','Take a moment')+link('finish','Finish here')+b('route12','Another story<span> · Being left out</span>','text another12','preview')+'</div>';
-    break;
+    text=title('“Hi! I’m so glad you’re here.”','Ms. June comes out to meet me. “We can go in together.”')+
+     options(pick('together','We walk in together'),pick('seat','“Is there a quiet spot?”'));break;
+   case 'arrive':
+    text=title('This is Room 12.','Some kids are playing. Some kids are drawing. Jay looks up.')+
+     on('greet','Say hello')+also('find','Look around first');break;
+   case 'greet':
+    text=title('“Hi! I’m Jay.”','There are lots of ways to say hello.')+
+     options(pick('wave','I wave'),pick('say','I say, “Hi!”'),pick('smile','I smile'));break;
+   case 'greeted':
+    text=({wave:title('Jay waves back.','“You can put your bag next to mine.”'),say:title('“I like your backpack!”','Jay points to the rug. “We’re playing over there.”'),smile:title('Jay smiles, too.','A smile is a way to say hello.')})[how]+
+     on('next','Pick a spot')+also('greet','Say hello another way');break;
+   case 'room':
+    text=(tried?title('What comes next?','I can stay in class a little longer, or go to lunch.'):title('Where do I want to start?','I can try one thing now and another thing later.'))+
+     options(pick('rug','The ball game','play'),pick('table','Sam’s desk'),pick('window','The window seat'))+
+     (tried?on('lunch','Time for lunch'):'')+foot(b('route12',picture('who')+'Who else is here?','text who12','who'))+nearby('help','kit','leo');break;
+   case 'who':
+    text=title('Who else is here?','Leo is reading. Kit found a windy spot. Ms. June is by the shelves.')+
+     options(pick('leo','Leo'),pick('kit','Kit'),pick('help','Ms. June'))+foot(back());break;
+   case 'help':
+    text=title('“I’m right here.”','“I can stay with you, or we can go see what Jay is doing.”')+
+     options(pick('near','“Can you stay with me?”'),pick('greet','We say hi to Jay','wave'),pick('watch','We watch the game'))+foot(back());break;
    case 'rug':
-    text=(jokeHeard?title('On the rug','Shoes out of the way','Jay grins. “I’m aiming at the basket this time.”'):title('On the rug','A game is underway','Jay and Mira are playing by the basket. You haven’t heard the joke.'))+
-     options(step('joke',jokeHeard?'“Tell me about the shoe again.”':'“What was funny?”'),step('watch','Watch a turn'),step('invite','“Can I play too?”'))+
-     tiny(link('kit',picture('kit')+'Kit’s pinwheel'),link('leo',picture('leo')+'Leo’s book'),jokeHeard?'':link('unsure','Leave it a mystery'),link('next','Look around'),link('tools','Take a moment'));break;
+    text=(jokeHeard?title('The ball game','Jay is keeping both shoes on the rug this time.'):title('Jay and Mira are laughing.','I don’t know what was funny yet. I can find out, or I can just watch.'))+
+     options(jokeHeard?'':pick('joke','“What was funny?”'),pick('invite','“Can I play?”'),pick('watch','I watch a turn'))+foot(back());break;
+   case 'joke':
+    text=title('“It was my shoe!”','“The ball landed in my shoe, and my foot was still in it.” So that was the joke.')+
+     options(pick('invite','“Can I play?”'),pick('watch','I watch a turn'),pick('','Look at the shoe','shoe','shoe12'))+foot(back());break;
+   case 'invite':
+    text=title('“Sure! You’re next.”','Mira has the ball. The one with the daisies is Mira.')+
+     on('play','Take my turn')+also('watch','I watch first')+foot(back());break;
    case 'leo':
-    text=(seatInBook?title('Leo','“I saved that seat.”',bus.passenger?'“Did you see Sam’s round window?”':'“Sam’s bus could use a round window.”'):
-     title('Leo','“I made a book for Sam.”','“Sam asked me if the moon gets a window seat on the bus.”'))+
-     options(step('book',seatInBook?'Open it again':'Open The Night Bus'),
-      seatInBook&&!bus.passenger?step('windowSeat','Take the moon to Sam',false,'moveMoon'):
-       fromDesk?step('bus','Back to Sam’s bus'):step('table','Visit Sam’s desk'))+
-     tiny(seatInBook&&!bus.passenger?link(fromDesk?'bus':'table',fromDesk?'Back to my route':'Visit Sam’s desk'):'',
-      link('next','Look around'),link('finish','Finish here'));break;
+    text=(seatInBook?title('“I saved that seat.”',bus.passenger?'“Did you see Sam’s round window?”':'“Sam’s bus could use a round window, too.”'):title('“I made this book for Sam.”','Leo’s book is called The Night Bus.'))+
+     (seatInBook&&!bus.passenger?options(pick('windowSeat','Take the moon to Sam','moveMoon'),pick('book','Open it again')):on('book',seatInBook?'Open it again':'Open the book'))+
+     foot(fromDesk?back('bus','Back to Sam’s bus'):back());break;
    case 'book':
-    text=title('Leo’s pop-up book','The Night Bus','<span id="nightLine">'+moonLine()+'</span>')+
-     options(step('moveMoon','Give the moon a seat'),step('honk','Toot the horn'),step('closeBook','Close the book'))+
-     tiny(link('next','Look around'),link('finish','Finish here'),link('cover','Skip turn'));break;
+    text=title('The Night Bus','<span id="nightLine">'+moonLine()+'</span>')+
+     options(pick('moveMoon','Give the moon a seat'),pick('honk','Toot the horn'))+
+     foot(back('closeBook','Close the book'),b('route12','Skip','text','cover'));break;
    case 'kit':
-    text=title('Kit','“I found a windy spot.”','<span id="windCaption">'+windLine()+'</span>')+
-     options(step('brim','Up by the cap'),step('sock','Down by the sock'),step('window','See the window pinwheels'))+
-     tiny(link('next','Look around'),link('finish','Finish here'));break;
-   case 'unsure':
-    text=title('On the rug','Maybe, maybe not','You can leave the question open. What would you like to do while the game goes on?')+
-     options(step('play','Take a turn'),step('table','See what Sam is drawing'),step('help','Find Ms. June'))+tiny(link('next','Look around'),link('finish','Finish here'));break;
+    text=title('“I found a windy spot.”','<span id="windCaption">'+windLine()+'</span>')+
+     options(pick('brim','Up by the cap'),pick('sock','Down by the sock'))+foot(back());break;
+   // A harder story. A grown-up stops it, and the kid is never the one who has to.
    case 'preview':
-    text=title('Another story','Being left out','In this story, someone says the new student can’t play. You can try out what happens next, or stay with the other story.')+
-     options(step('excluded','Try the story'),step('next','Back to Room 12'))+tiny(link('finish','Finish here'));break;
+    text=title('Being left out','In this story, a kid says I can’t play. Then a grown-up helps. I can stop at any time.')+
+     on('excluded','Start the story')+also('resume','Not today');break;
    case 'excluded':
-    text=title('A different morning','“You can’t play. You’re new.”','Someone calls from the far side of the rug. Jay and Mira look over. That was unfair. You don’t have to sort this out alone.')+
-     options(step('report','Get Ms. June'),step('speak','“That’s not fair.”'),step('buddy','Ask Jay to come with me'))+
-     tiny(link('apart','Step away'),link('next','Leave this story'));break;
+    text=title('“You can’t play. You’re new.”','A kid calls out from the rug. That was unfair. I don’t have to fix it by myself.')+
+     options(pick('report','I get Ms. June'),pick('speak','“That’s not fair.”'),pick('buddy','I ask Jay to come with me'))+foot(back('next','Leave this story'));break;
    case 'speak':
-    text=title('On the rug','“It’s our game.”','The kid still won’t move. Jay looks from you to Ms. June. “I heard it too.”')+
-     options(step('report','Tell Ms. June what happened'),step('buddy','Ask Jay to come with me'),step('apart','Step away'))+tiny(link('excluded','Try another way'),link('next','Leave this story'));break;
+    text=title('“It’s our game.”','The kid won’t move. Jay heard it, too, and looks for Ms. June.')+
+     options(pick('report','I tell Ms. June'),pick('buddy','I ask Jay to come with me'),pick('apart','I step away'))+foot(back('next','Leave this story'));break;
    case 'buddy':
-    text=title('Jay','“I’ll come with you.”','“I can tell Ms. June what I heard if you want. Or I can just stand next to you.”')+
-     options(step('withJay','Let Jay do the talking'),step('report','Talk to Ms. June with Jay'),step('apart','Take some space'))+tiny(link('excluded','Try another way'),link('next','Leave this story'));break;
+    text=title('“I’ll come with you.”','“I heard it. I can tell Ms. June, or I can just stand next to you.”')+
+     options(pick('withJay','Jay tells her'),pick('report','I tell her, and Jay stays'),pick('apart','I step away'))+foot(back('next','Leave this story'));break;
    case 'apart':
-    text=title('A little space','Ms. June comes over.','“I heard what they said. I’ll take care of it. You can take some space. Where would you like me to be?”')+
-     options(step('report','“Stay nearby.”'),step('later','“Can we talk later?”'))+
-     tiny(link('excluded','Try another way'),link('next','Leave this story'));break;
+    text=title('Ms. June comes over.','“I heard what they said. I’ll take care of it. Where would you like me to be?”')+
+     options(pick('report','“Stay close to me.”'),pick('later','“Can we talk at lunch?”'))+foot(back('next','Leave this story'));break;
    case 'report':case 'withJay':
-    text=title(state==='withJay'?'Jay speaks up':view==='company'?'Jay stays beside you':'Ms. June',state==='withJay'?'“I heard what they said.”':'“I’m listening.”','Ms. June says, “That was unfair. Being new doesn’t mean you lose your turn. I’ll stop the game and talk to them. I’ll check back at lunch.”')+
-     options(step('safeEnd','Stay with Ms. June'),step('later','“Let’s talk at lunch.”'),step('moreHelp','“It happened before.”'))+
-     tiny(link('excluded','Try another way'),link('next','Leave this story'));break;
+    text=title('“That was unfair.”',(state==='withJay'?'Jay tells Ms. June. She listens. ':'Ms. June listens. ')+'“Being new doesn’t mean you lose your turn. I’ll go talk to them.”')+
+     options(pick('safeEnd','I stay with Ms. June'),pick('later','“Can we talk at lunch?”'),pick('moreHelp','“It happened before.”'))+foot(back('next','Leave this story'));break;
    case 'moreHelp':
-    text=title('In the quiet hallway','“I’m glad you told me.”','Ms. June closes the door. “I’ll find out what’s been happening. I’ll bring in another grown-up to help. Can we make a plan together?”')+
-     options(step('safeEnd','“Can you stay near the rug?”'),step('later','“Let’s talk at lunch.”'))+
-     tiny(link('excluded','Try another way'),link('next','Leave this story'));break;
+    text=title('“I’m glad you told me.”','Ms. June closes the door. “I’ll find out what’s been happening, and I’ll ask another grown-up to help.”')+
+     options(pick('safeEnd','“Can you stay near the rug?”'),pick('later','“Can we talk at lunch?”'))+foot(back('next','Leave this story'));break;
    case 'later':case 'safeEnd':
-    text=title('Later, at lunch','Ms. June comes back.',state==='later'?'“I spoke to the kids on the rug. You still have a place there if you want it. Would you like some company?”':'“I spoke to the kids. I’ll stay by the rug next time. Want me to sit here with you for a bit?”')+
-     options(step('maple','“Sit with me.”'),step('picnic','“I’d like some space.”'))+
-     '<p class="aside12">If a grown-up doesn’t help, you can tell another trusted adult.</p>'+
-     tiny(link('excluded','Try another way'),link('next','Back to Room 12'),b('home','End game','text'));break;
-   case 'maple':case 'picnic':
+    text=title('Ms. June comes back.',(state==='later'?'“I talked to them. You have a place in the game if you want it.”':'“I talked to them, and I’ll stay by the rug next time.”')+' If a grown-up doesn’t help, I can tell another grown-up I trust.')+
+     options(pick('maple','“Can you sit with me?”'),pick('picnic','I sit on my own'),pick('excluded','Try it another way'))+foot(back('next','Leave this story'));break;
+   case 'lunch':
+    text=title('It’s lunch time.','We eat outside, under the big maple tree. Who do I sit with?')+
+     options(pick('mate','Jay'),pick('maple','Ms. June','help'),pick('picnic','Just Captain','close'));break;
+   case 'mate':case 'maple':case 'picnic':
     overlay=picnicButtons(true);
-    text=title('Under the maple','Captain at lunch',state==='maple'?'Ms. June sits quietly with you. Where should Captain jump? Watch his hat.':'A spot of your own. Choose a place for Captain to jump. Watch his hat.')+
+    text=title({mate:'Jay saved me a seat.',maple:'Ms. June sits with me.',picnic:'I have my own spot.'}[state],'Captain likes to hop. Where should he land?')+
      '<div class="tableSpots12" role="group" aria-label="Pick a landing">'+picnicButtons(false)+'</div>'+
-     tiny(state==='maple'?link('picnic','Some space, please'):link('maple','Invite Ms. June'),link('next','Back to Room 12'),b('home','End game','text'));break;
+     on('home','Time to go home')+foot(back('lunch','Sit somewhere else'));break;
    case 'table':
-    text=title('Sam’s desk','A tunnel to nowhere','A pencil scratches back and forth. Sam has drawn a bus tunnel with just one end.')+
-     options(step('listen','“Where does it go?”'),step('borrow','“Can I draw on your map?”'),step('beside','Sit together without talking'))+
-     tiny(link('next','Look around'),link('finish','Finish here'));break;
+    text=title('Sam is drawing.','It’s a bus tunnel, and it has only one end.')+
+     options(pick('listen','“Where does it go?”'),pick('borrow','“Can I draw, too?”'),pick('beside','I sit down with Sam'))+foot(back());break;
    case 'listen':
-    text=title('Sam','“That’s the good bit.”','“If you don’t draw the other end, your bus can go anywhere. Even to the moon. Want to invent a route?”')+
-     options(step('offer','“Let’s make one.”'),step('beside','“I’ll just watch.”'))+tiny(link('table','Try another way'),link('next','Look around'));break;
+    text=title('“Anywhere! Even the moon.”','“The tunnel doesn’t end, so the bus can come out anywhere.”')+
+     on('offer','“Can we make one?”')+also('beside','I watch for a bit')+foot(back());break;
    case 'borrow':
-    text=title('Sam','“I want to finish this bit myself.”','Sam turns back to the drawing. There’s a spare pencil on the table.')+
-     options(step('offer','“Can we start a new one?”'),step('beside','“Okay. I’ll watch.”'),step('window','Find my own paper'))+
-     tiny(link('table','Try another way'),link('next','Look around'));break;
+    text=title('“I want to finish this part.”','Sam isn’t mad. Sam wants to do this part alone. There’s a spare pencil.')+
+     options(pick('offer','“Can we start a new one?”'),pick('beside','“Okay. I’ll watch.”'))+foot(back());break;
    case 'beside':
     overlay=b('desk12',icon('pencil')+'<i></i><i></i>','tapDesk12','','aria-label="Tap the desk to answer Sam. Two taps, any speed."');
-    text=title('Side by side','Two pencil taps','Sam taps twice. You can tap the desk twice in reply. Any speed is fine. Or just sit here together.')+
-     options(step('offer','Tap twice for me',false,'tap'),step('window','Draw something of my own'))+tiny(b('listen12','Watch again','text'),link('table','Talk to Sam'),link('next','Look around'),link('finish','Finish here'));break;
+    text=title('Tap, tap.','Sam taps the pencil two times. I can tap back, or we can just sit.')+on('offer','Tap, tap')+foot(back());break;
    case 'offer':
-    text=title('Sam','“This bit is for both of us.”','The spare pencil is yours to use. Sam opens a new page. “One stop each? I think we need a whale.”')+
-     options(step('bus','Make the bus route'),step('table','Leave the pencil here',false,'pencilDown'))+tiny(link('next','Look around'));break;
+    text=title('“This page is for both of us.”','Sam opens a new page. “One stop each? I think we need a whale.”')+on('bus','Make the bus route')+foot(back());break;
    case 'bus':
     overlay=bus.html();
-    text=title('Sam’s notebook','The impossible bus','Choose a stop each, or let Sam help.<span class="wide12"> The tunnel comes out anywhere.</span>')+bus.controls();break;
+    text=title('Our bus route')+bus.controls()+foot(back());break;
    case 'fold':
     overlay=schoolPaper(planeColor,fold);
-    text=title('The window seat','Fold a paper plane',['Pick a color. Fold the top corners in to meet.','Bring the two sides together.','Give the plane two wide wings.'][fold])+
-     paperColors()+options(step('crease',['Fold the corners','Fold in half','Make the wings'][fold],true,'hand'))+
-     tiny(link('paper','Skip to the plane'),link('window','Put the paper down'));break;
+    text=title(['Fold a paper plane','Now it folds in half.','Now it gets wings.'][fold],['I pick a color. Then the top corners fold in.','The two sides come together.','They fold down, one on each side.'][fold])+
+     (fold?'':paperColors())+on('crease',['Fold the corners','Fold in half','Make the wings'][fold])+foot(back('window','Back to the window'));break;
    case 'paper':
-    text=title('By the window','Ready to fly?','The window is open. The red kite is already up in the air.')+paperColors()+
-     options(step('launch','Launch!',true,'wind'))+tiny(link('againFold','Fold again'),link('window','Back to the window'));break;
+    text=title('Ready to fly','The window is open. A red kite is up in the sky.')+on('launch','Launch!')+foot(back('window','Back to the window'));break;
    case 'flight':
     if(!renderer&&!Play.reduced)overlay='<div id="paperFlight">'+Meadow.paper(planeColor)+'</div>';
-    text=title('Over the treetops','Off it goes','A gust lifts one wing…')+tiny(link('land','Skip the flight'));break;
+    text=title('Off it goes!','The wind lifts one wing.')+foot(b('route12','Skip the flight','text','land'));break;
    case 'land':
     overlay=flight.html(planeColor,false);
-    text=title('Beyond Room 12','Over the willow','Tap the valley to change the breeze. Should the plane land at Stillwater Pond?')+
-     options(step('send','Send it to the pond'),step('paper','Fly it again'))+
-     '<p class="aside12">Only the paper color travels. Your drawings stay here.</p>'+tiny(b('wind12','Another breeze','text'),link('window','Back to the window'));break;
+    text=title('Over the trees','When I tap the valley, the wind changes.')+on('send','Land at the pond')+also('paper','Fly it again')+foot(back('window','Back to the window'));break;
    case 'sent':
     overlay=flight.html(planeColor,true);
-    text=title('A paper delivery','Right on the dock!','Your '+paperNames[planeColor].toLowerCase()+' plane is waiting at Stillwater Pond. See if Captain can float it.')+
-     options(step('pond','Visit the pond now'),step('next','Stay in Room 12'))+tiny(link('paper','Make another flight'),link('finish','Finish here'));break;
-   case 'feel':
-    text=title('An optional check-in','A feeling for this kid?','Choose one, a mix or leave it open.')+'<div class="emotion12">'+Object.entries(feelings).map(([id,a])=>choose('feel-'+id,a[0])).join('')+'</div>'+tiny(link('tools','Try a tool first'),link('next','Pass'));break;
+    text=title('It landed on the dock!','My '+paperNames[planeColor].toLowerCase()+' plane is waiting at Stillwater Pond.')+
+     on('next','Back to class')+also('paper','Fly it again')+foot(b('route12',picture('pond')+'Go see it at the pond','text who12','pond'));break;
    case 'response':{
-    const [name,head,body,action,key]=feelings[feeling];
-    text=title(name,head,body)+options(step(key,action),step('next','Choose something else'),step('tools','Take a moment'))+tiny(link('feel','Change feeling'),link('finish','Finish here'));break}
+    const [,head,body]=feelings[feeling];
+    text=title(head,body)+on('resume','Keep going')+also('tools','Take a break');break}
    case 'toolkit':
-    text=title('A moment for you','What would you like to try?','Try one, watch or pass. You can change your mind.')+
-     '<div class="toolGrid">'+toolsList.map(([key,symbol,name])=>b('route12',icon(symbol)+name,'toolBtn',key)).join('')+'</div>'+tiny(link('next','Keep going'),link('feel','Check in'));break;
+    text=title('A little break','I can stop for a minute. Everyone will still be here.')+
+     '<div class="toolGrid">'+[pick('breathe','Balloon breath'),pick('find','Look around'),pick('ground','Press my hands'),pick('ask','Ask Ms. June')].join('')+'</div>'+on('resume','I’m ready');break;
    case 'practice':
-    text=title('By the window','A floating balloon','Watch, or try a comfortable breath if you like. Stop whenever you want.')+
-     '<p id="breathCue" class="cue12">'+(Play.reduced?'At your own pace':practice%7<3?'Gently in, if you like':'Let it float out')+'</p>'+options(step('finishTool','I’m done',true))+tiny(link('tools','Switch tools'),link('next','Skip'));
-    overlay='<div class="breath12"><i></i></div><div id="puff12"><svg aria-hidden="true" viewBox="0 0 160 210"><defs><radialGradient id="air12" cx=".31" cy=".21" r=".87"><stop stop-color="#ffceb0"/><stop offset=".45" stop-color="#ff9475"/><stop offset=".83" stop-color="#f17059"/><stop offset="1" stop-color="#d7554f"/></radialGradient></defs><path d="M80 149c-24 24 26 26-7 58" stroke="#99654d" stroke-width="1.6" fill="none"/><path d="M80 141 73 155Q80 158 87 155Z" fill="#c95245"/><path d="M80 148C66 148 17 111 17 67A63 63 0 0 1 143 67C143 111 94 148 80 148" fill="url(#air12)"/><path d="M34 53Q39 29 62 23" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".62"/><circle cx="32" cy="68" r="4" fill="#ffede2"/><path d="m80 55 7 15 16 2-12 12 3 16-14-8-14 8 3-16-12-12 16-2Z" fill="#ffefb9"/></svg></div>';break;
-   case 'look':
-    text=title('Look around · '+noticed.length+' of 3','Find three things','Can you spot these in the room? Tap a circle or choose a name as you find it.')+
-    '<div class="emotion12 findList">'+objectClues.map(([name],i)=>b('find12',(noticed.includes(i)?icon('check'):'')+name,'soft',i,noticed.includes(i)?'disabled':'')).join('')+'</div>'+tiny(link('tools','Switch tools'),link('next','Skip'));
-    overlay=objectClues.map(([name,x,y],i)=>noticed.includes(i)?'':b('find12',String(i+1),'pin12',i,'style="left:'+(x*100)+'%;top:'+(y*100)+'%" aria-label="Find the '+name.toLowerCase()+'"')).join('');break;
+    text=title('Balloon breath','<span id="breathCue" class="cue12">'+(Play.reduced?'I breathe in. I breathe out. I go as slow as I like.':breathLine(practice%7<3))+'</span>')+on('resume','I’m ready')+foot(back('tools','Other ideas'));
+    overlay='<div class="breath12"><i></i></div>'+puff;break;
+   case 'look':{
+    const all3=noticed.length===3;
+    text=title(all3?'I found all three.':'Can I find these?',all3?'Now I know this place a little.':'I look for three things.')+
+     '<div class="schoolOptions n3 findList">'+found.map(([name],i)=>b('find12',picture(name==='Basket'?'basket':name)+'<span>'+name+'</span>','step12'+(noticed.includes(i)?' got12':''),i,noticed.includes(i)?'aria-disabled="true"':'')).join('')+'</div>'+
+     on('resume','I’m ready')+foot(back('tools','Other ideas'));
+    overlay=found.map(([name,,at,far],i)=>{
+     const [x,y]=view==='start'&&far||at,got=noticed.includes(i);
+     return b('find12',got?icon('check'):'','pin12'+(got?' got12':''),i,'style="left:'+x*100+'%;top:'+y*100+'%" aria-label="'+(got?'Found the ':'Find the ')+name.toLowerCase()+'"'+(got?' disabled':''))
+    }).join('');break}
    case 'ground':
-    text=title('Feet or hands',press?'Let go gently':'Find some support',press?'Let your weight rest. What do you notice?':'If you like, gently press your feet into the floor or your hands together. You can imagine it, too.')+
-    options(step(press?'finishTool':'press',press?'Release':'Press gently',true,'hand'))+tiny(link('tools','Switch tools'),link('next','Skip'));
-    overlay='<div class="touch12"><i></i></div><div id="press12" class="'+(press?'pressed':'')+'">'+icon('hand')+'</div>';break;
+    text=[title('Press my hands','I push my hands together, or my feet into the floor.')+on('press','Press'),
+     title('Press…','I push, and I count to three.')+on('press','Let go'),
+     title('Then I let go.','I can feel my hands, and I can feel the floor.')+on('resume','I’m ready')+also('press','Press again')][press]+foot(back('tools','Other ideas'));
+    overlay='<div class="touch12"><i></i></div><div id="press12" class="'+(press===1?'pressed':'')+'">'+picture('ground')+'</div>';break;
    case 'ask':
-    text=title('Ask for help','What could you say?','You can say the words, point or try your own version.')+
-    options(step('near','“Can you stand with me?”'),step('space','“Is there somewhere quieter?”'),step('gesture','Point to a seat'))+tiny(link('tools','Switch tools'));break;
+    text=title('Ms. June is here.','I can say it, or I can point.')+
+     options(pick('near','“Can you stay with me?”'),pick('space','“Is there a quiet spot?”'),pick('gesture','I point to a seat'))+foot(back('tools','Other ideas'));break;
    case 'answer':
-    text=title('Ms. June','“Of course.”',lastChoice==='near'?'“I can stay right here. Let’s look around together.”':lastChoice==='gesture'?'“The seat you pointed to is open. I’ll show you.”':'“There’s a spot by the window. We can sit there together.”')+
-    options(step('finishTool','Take a moment together',true))+tiny(link('tools','Try another tool'));break;
-   case 'after':
-    text=title('Room 12','What next?','You can feel the same, different, or both. No need to decide.')+
-     options(step(view==='window'?'window':'next',view==='window'?'Stay by the window':'Look around the room'),step('feel','An optional check-in'))+
-     tiny(link('tools','Try something else'),link('finish','Finish here'));break;
-   case 'help':
-    text=title('Ms. June','“Would you like company?”','“I can introduce you to Jay, or we can watch the game from over here.”')+
-    options(step('hello','Meet Jay together'),step('watch','Watch together'),step('ask','Ask for something else'))+tiny(link('next','Look around'),link('tools','Take a moment'));break;
-   case 'joke':case 'hello':case 'invite':
-    text=title('Jay',state==='invite'?'“Sure! You’re up next.”':state==='joke'?'“It was my shoe!”':'“Hey, I’m Jay!”',state==='joke'?'“I aimed at the basket and the ball landed in my shoe. My foot was still in it.”':state==='invite'?'“Mira will pass you the ball. Look for the daisies in her hair.”':'“I’m learning to do this one-handed. So far, my best trick is missing.”')+
-     options(step('play','Try a toss'),step('watch','Watch Jay first'),step('window','Sit by the window'))+tiny(link('next','Look around'),link('tools','Take a moment'),state==='joke'?b('shoe12','Wiggle that sneaker','text'):'');break;
+    text=title('“Of course.”',{near:'“I’ll stay right here. We can look around together.”',space:'“There’s a quiet seat by the window. You can go there any time.”',gesture:'“That one? It’s open. You can sit there any time.”'}[lastChoice])+
+     on('resume','I’m ready')+(lastChoice==='near'||place()==='yard'?'':also(place()==='hall'?'seat':'window','Go there now'));break;
    case 'window':
-    text=title('By the window','A spot of your own','There’s a kite above the treehouse. Ms. June left a pencil and some paper here.')+
-     options(step('draw','Draw a playground'),step('fold','Fold a paper plane'),step('table','See what Sam is drawing'))+tiny(b('spin12','Spin the pinwheels','text'),link('next','Look around'),link('tools','Take a moment'),link('finish','Finish here'));break;
+    text=title('The window seat','It’s quiet here. There’s paper and a pencil for me.')+
+     options(pick('fold','Fold a paper plane'),pick('draw','Draw a playground'),pick('','Spin the pinwheels','spin','spin12'))+foot(back());break;
    case 'draw':
     overlay=map.html();
-    text=title('Your playground','Make a map','Add stickers or draw with the crayon. Jay asks, “Can I add a slide?”')+
-     options(step('share','“Yes, add a slide!”'),step('own','“I’d like to finish my own.”'))+tiny(link('window','Back to the window'));break;
+    text=title('My playground','I can add stickers, or draw with the crayon.')+on('asked','I’m done')+foot(back('window','Back to the window'));break;
+   case 'asked':
+    overlay=map.html('own');
+    text=title('“Can I add a slide?”','Jay likes my map. It’s mine, so I get to choose.')+
+     options(pick('share','“Yes, you can!”'),pick('own','“I like it just like this.”'))+foot(back('draw','Keep drawing'));break;
+   case 'shown':
+    overlay=map.html(path);
+    text=(path==='share'?title('Jay adds a slide.','“That blue bit is a puddle. Bring extra socks!”'):title('“Okay! It’s your map.”','Jay finds another piece of paper.'))+
+     on('next','Back to class')+also('draw','Keep drawing');break;
    case 'toss':{
-    let headline=done?(watch?'Jay’s turn is over':toss.landed?'Right in the basket!':'It bounced away!'):watch?'Jay takes a turn':toss?'Off it goes!':held?'A toss from here':'Your turn';
-    const feedback=done?(watch?'Jay looks over. “Want to try, or shall we do something else?”':toss.landed?'Jay grins. “That one went in!”':power<54?'“Want to try a little more push?”':'“Want to try a softer toss?”'):watch?'Jay sends the ball in a high arc. Watch where it lands.':toss?'Watch where it lands.':held?'Tap the ball or basket. Or slide from the ball toward the basket and let go.':'Tap the orange ball on the rug to pick it up. Or watch Jay try first.';
-    text=title('On the rug',headline,feedback);
+    const [head,body]=done?(watch?['Jay’s turn is over.','Jay looks over at me. “Want to try?”']:toss.landed?['It went in the basket.','Jay grins. “That one went in!”']:['It bounced off.',power<54?'“Want to try a stronger one?”':'“Want to try a softer one?”']):
+     watch?['Jay takes a turn.','The ball goes up high. Where will it land?']:toss?['Up it goes!','Where will it land?']:held?['I have the ball.','I pick how strong. Then I throw.']:['It’s my turn.','The ball is on the rug. I can pick it up.'];
+    text=title(head,body);
     if(!watch&&!toss){
      if(!held){
       const [x,y]=schoolCourt(...schoolRest);
       overlay='<div class="pickup12" style="--x:'+x*100+'%;--y:'+y*100+'%">'+
-       b('route12','<span>'+icon('hand')+'</span>','grab12','pickup','aria-label="Pick up the orange ball"')+
+       b('route12','<span>'+picture('ground')+'</span>','grab12','pickup','aria-label="Pick up the orange ball"')+
        '<i aria-hidden="true"></i></div>';
-      text+=options(step('pickup','Pick up the ball'),step('watch','Watch Jay first'),step('next','Step away'))
+      text+=on('pickup','Pick up the ball')
      }else{
       overlay=tossOverlay();
-      text+='<div class="power12"><label for="power12">Softer <span>Stronger</span></label><input id="power12" type="range" min="0" max="100" value="'+power+'" aria-label="Throw strength"></div>'+'<div class="throwOptions12">'+actBtn('throw','Toss the ball')+b('route12',picture('put')+'Put down','light put12','put','aria-label="Put the ball down"')+'</div>'
+      text+='<div class="power12"><label for="power12">Soft <span>Strong</span></label><input id="power12" type="range" min="0" max="100" value="'+power+'" aria-label="Throw strength"></div>'+on('throw','Throw')
      }
     }
-    if(done)text+=options(step('play',watch?'Take my turn':'Try another toss'),step('finish','Finish the story'));
-    else if(toss)text+=link('skipToss','Skip to the landing');
-    text+=tiny(held&&!toss?link('watch','Watch Jay'):'',held||toss?link('next','Step away'):'',!done?link('finish','Finish here'):'');break}
+    if(done)text+=on('play',watch?'Take my turn':'Throw again')+also(watch?'watch':'next',watch?'Watch again':'Back to class');
+    else if(toss)text+=foot(b('route12','Skip to the landing','text','skipToss'));
+    if(!toss||done&&watch)text+=foot(back());break}
    case 'end':{
-    if(atMap())overlay=map.html(path);
-    const summary={table:'Sam has a place to draw and a bus route to imagine. You can come back to this desk.',pause:'You took a look around Room 12. You can decide what comes next another time.',ready:'You found the ball and chose when to stop. You can try a toss another day.',hallEnd:'You and Ms. June agree to meet by the lockers and walk in together when you’re ready.',share:'Jay makes a copy and adds a slide. “That blue bit’s a puddle. Bring extra socks.”',own:'Jay nods. You take your time finishing the map, and Jay finds another pencil.',watch:'You stayed close and watched a turn. Jay saved you a spot if you want it later.',ball:'You took a turn. Jay waves you over to sit down.',window:'You found a place by the window. You can start there again tomorrow.'};
-    text=title('A stopping place','One piece of a first day',summary[path]||'You chose where to start. You can always try a different way next time.')+
-     '<p class="aside12">If this kid came back tomorrow, what would you want them to remember?</p>'+
-     options(step('next','Back to Room 12',!atMap()),atMap()?step('draw','Back to my drawing'):'')+tiny(link('replay','Start again'),b('home','End game','text'));break}
+    const keys=did.filter(k=>k!=='sam'||!did.includes('route')).slice(-6);
+    text=title('That was my first day.','Tomorrow I’ll know the way to Room 12.')+
+     (keys.length?'<ul class="did12" aria-label="What I did today">'+keys.map(k=>'<li>'+picture(deeds[k][0])+'<span>I '+deeds[k][1]+'</span></li>').join('')+'</ul>':'')+
+     on('replay','Play it again')+foot(waysButton());break}
   }
   const fromPicture=layer.contains(document.activeElement);
   preserve(story,text);preserve(layer,overlay);
@@ -14895,8 +14974,8 @@ modules['first-day']=(opts={})=>{
   }
   const walkKeys=state==='start'&&!transition;
   el('schoolStage').tabIndex=walkKeys?0:-1;
-  el('schoolStage').setAttribute('aria-label',walkKeys?'School hallway. Use arrow keys here to walk, or choose a destination.':outdoors()?'The picnic table by the pond':'Room 12');
-  measure();syncView();updateEffects(0);
+  el('schoolStage').setAttribute('aria-label',walkKeys?'School hallway. Use arrow keys here to walk.':outdoors()?'The picnic table by the pond':place()==='hall'||view==='home'?'The school hallway':'Room 12');
+  syncDay();measure();syncView();updateEffects(0);
   if(fromPicture&&document.activeElement===document.body)story.focus({preventScroll:true})
  }
 
@@ -14952,7 +15031,7 @@ modules['first-day']=(opts={})=>{
    if(!previousShot)resting=null;
    viewSince=clock
   }else if(glide)previousShot=liveCamera;
-  const wasOutside=outdoors(),spot=world?.views[will],at=liveCamera;
+  const wasOutside=outdoors(),spot=world?.views[will],at=liveCamera,company=withJay();
   const changed=state!==next,far=!at||!spot||Math.hypot(at[0]-spot[0],at[1]-spot[1],at[2]-spot[2])>.16;
   if(state==='bus'&&changed)bus.rest();
   if(inSky()&&!['land','sent'].includes(next))flight.reset();
@@ -14960,13 +15039,13 @@ modules['first-day']=(opts={})=>{
   if(next==='joke'){wiggleAt=-20;heelsDown=false}
   if(next==='kit'&&state!=='kit')wheel=schoolPinwheel();
   if(next!=='kit')wheel=null;
-  if(next==='leo'){
+  if(next==='leo'&&!breaks.has(state)){
    seatInBook=state==='book'?folio.s.goal:0;
    if(state!=='book')fromDesk=state==='bus'
   }
   if(next==='book'&&state!=='book')folio=schoolFolio(Play.reduced||!renderer,seatInBook);
   if(next!=='book')folio=null;
-  if(shot==='jay')wave=waveStates.has(next)&&!waveStates.has(state);
+  if(shot==='jay')wave=waveStates.has(next)&&(view!=='jay'||!waveStates.has(state));
   if(seatStates.has(next)){
    peerFrom=seatStates.has(state)?peer:'draw';
    if(next==='offer'&&spareAt===null)spareAt=clock-(Play.reduced?2:0);
@@ -14976,25 +15055,27 @@ modules['first-day']=(opts={})=>{
   if(next==='paper'){plane=0;fold=0}
   if(next==='fold'){fold=0;MeadowSound.note('paper')}
   if(next==='flight'){plane=fling=0;MeadowSound.note(renderer&&!Play.reduced?'paper':'wings')}
-  if(changed&&shot===view&&waveStates.has(next))viewSince=clock;
+  if(changed&&shot===view&&(waveStates.has(next)||next==='rug'))viewSince=clock;
+  if(['rug','table','window','leo','kit'].includes(next))tried=true;
   centerView(!transition&&(previousShot||view===shot));
   const walked=!!transition;
   state=next;view=shot;
   // From a page back into the room, between a page and the room, or on to another place.
-  if(paper!==inNotebook()?!walked:!paper&&!previousShot&&(renderer?far&&(was!==will||walked):was!==will&&!walked)){guide=null;melt(paper)}
+  if(paper!==inNotebook()?!walked:!paper&&!previousShot&&(company!==withJay()||(renderer?far&&(was!==will||walked):was!==will&&!walked))){guide=null;melt(paper)}
   transition=null;keys.clear();drag=null;moveGoal=null;
   stillFrame='';
   if(state!=='toss'){toss=null;done=false;watch=false}
   if(view==='door'){kid.z=1.398;kid.x=-.527;kid.angle=Math.PI}
   if(view==='lockers'){kid.z=1.726;kid.x=1.878;kid.angle=Math.PI*.265}
-  kid.walk=kid.vx=kid.vz=0;
-  if(!['door','welcome','lockers','start'].includes(shot))arrived=true;
+  if(view==='home'){kid.z=2.75;kid.x=-.45;kid.angle=.12}
+  kid.walk=kid.vx=kid.vz=0;arrived=!hallway.has(shot);
+  const now=part();if(now>=0&&next!=='tour')been.add(now);
   if(inNotebook())previousShot=null;
   if(outdoors()){
    trees();soundHere()
   }else if(wasOutside){perch=0;soundHere()}
   if(changed){hop=nextPad=null}
-  if(next==='look')noticed=[];
+  if(next==='look'){noticed=[];found=finds[place()]}
   if(next==='practice'){practice=0;lastPhase=-1}
   if(next==='ground')press=0;
   panel();
@@ -15013,6 +15094,7 @@ modules['first-day']=(opts={})=>{
   }
   if(next==='door'&&renderer)duration=.36+Math.hypot(kid.x+.527,kid.z-1.398)/1.78;
   if(next==='lockers'&&renderer)duration=1.72;
+  if(view==='lockers')lockerOpen=tilted=false;
   guide=id==='escort'&&renderer?clock:null;
   transition={next,shot,message,duration,lead,time:0,source:view,reel:id,from:liveCamera};
   centerView(true);keys.clear();drag=null;moveGoal=null;panel()
@@ -15023,12 +15105,12 @@ modules['first-day']=(opts={})=>{
   const tr=transition;if(!tr)return;
   if(reels[tr.reel])reels[tr.reel][2]=null;
   if(tr.time<tr.duration-.01)guide=null;
-  if(tr.next==='enter'){arrived=true;go(tr.shot==='window'?'window':'room',tr.shot)}
+  if(tr.next==='enter')go(tr.shot==='window'?'window':'arrive',tr.shot);
   else go(tr.next,tr.shot);
   if(tr.then)act('route12',tr.then)
  }
  function enter(seat){
-  if(Play.reduced){arrived=true;go(seat?'window':'room',seat?'window':'room');return}
+  if(Play.reduced){go(seat?'window':'arrive',seat?'window':'room');return}
   if(!renderer||view==='welcome'){travel('enter',seat?'window':'room','The door opens…',renderer&&seat?4.7:view==='welcome'?3.36:2.48);return}
   const lead=stepsTo(.2,.46);
   travel('enter',seat?'window':'room','The door opens…',lead+(seat?3:2),lead)
@@ -15113,7 +15195,7 @@ modules['first-day']=(opts={})=>{
   if(!renderer||Play.reduced||transition||resting||!['room','jay','teacher','end'].includes(view)){
    rally=nextCatch=null;return
   }
-  const playing=!quiet&&['room','next','rug'].includes(state);
+  const playing=!quiet&&['arrive','room','who','rug'].includes(state);
   if(!rally){
    if(!playing){nextCatch=null;return}
    if(nextCatch===null)nextCatch=clock+(jokeHeard?1.237:2.237);
@@ -15158,30 +15240,51 @@ modules['first-day']=(opts={})=>{
    rally=nextCatch=null
   }
  }
- function finishTool(){
-
-  go('after',state==='answer'&&(lastChoice==='space'||lastChoice==='gesture')?'window':'room')
+ // Stop for a minute, anywhere. The place is kept, with whatever was open in it.
+ function pauseDay(){
+  if(transition)arrive();
+  if(!breaks.has(state)||!rest)rest={state,view,fold,open:lockerOpen,seat:folio?folio.s.goal:null};
  }
+ function resume(){
+  const r=rest||{state:'room',view:'room'},[to,shot]=softly[r.state]||[r.state,r.view];
+  if(['practice','look','ground'].includes(state))mark('calm');
+  rest=null;if(r.seat!=null)seatInBook=r.seat;
+  go(to,shot);
+  if(to==='fold'&&r.fold){fold=r.fold;panel()}
+  if(to==='lockers'&&r.open){lockerOpen=true;locker=1;panel()}
+ }
+ // Any part of the day, from the strip of pictures.
+ function visitPart(i){
+  if(view==='start'&&i===0&&Math.abs(kid.z-5.14)>.2)melt();
+  transition=null;guide=null;rest=null;el('schoolFilm').hidden=true;
+  if(i===0){Object.assign(kid,{x:-.4,z:5.14,angle:Math.PI,vx:0,vz:0});go('start','start')}
+  else go(...[,['door','door'],['arrive','room'],['room','room'],['lunch','picnic'],['end','home']][i])
+ }
+ // Other ways to play. They wait in the pause menu, not on the page.
+ const ways=()=>[
+  ['How do I feel?','feel12',Object.entries(feelings).map(([id,[name]])=>[id,name,picture('feel-'+id)])],
+  ['How busy is the class?','hush',[['0','Lively',picture('play')],['1','Quiet',picture('window')]],quiet?'1':'0'],
+  ['With a grown-up','story12',[['preview','Being left out',picture('help'),'A harder story, to read together']]]
+ ];
  function act(c,v,target,event){
   if(c==='wind12'&&state==='land')return flight.steer(target?.matches('.skyControl')?event:null);
-  if(state==='bus'&&['stop12','drive12','all12','sam12','bend12'].includes(c))return bus.act(c,v);
+  if(c==='part12')return visitPart(+v);
+  if(c==='feel12'&&feelings[v]){pauseDay();feeling=v;go('response',view==='game'?'end':view);return}
+  if(c==='story12'){pauseDay();go('preview','room');return}
+  if(state==='bus'&&['stop12','drive12','sam12'].includes(c)){if(c==='drive12')mark('route');return bus.act(c,v)}
   if(c==='planeColor'&&['fold','paper'].includes(state)){
    planeColor=+v;MeadowSound.note('paper');panel();tell(paperNames[planeColor]+' paper');return
   }
-  if(c==='hop12'&&(state==='picnic'||state==='maple')&&spots[+v]){jump(+v);return}
+  if(c==='hop12'&&['mate','maple','picnic'].includes(state)&&spots[+v]){jump(+v);return}
   if(c==='map12'&&state==='draw')return map.act(c,v);
   if(c==='simple12'){
-   if(transition)return;
+   if(transition)arrive();
    if(renderer)fallback();
    else{
     // WebGL contexts are tied to the old canvas even after disposal.
     const old=el('schoolCanvas');old.replaceWith(old.cloneNode(false));start3D()
    }
    return
-  }
-  if(state==='beside'&&c==='listen12'){
-   peerSince=clock;peerFrom='tap';pencilBeats=0;
-   tell('Sam taps the pencil twice.');return
   }
   if(state==='beside'&&c==='desk12'){
    MeadowSound.note('pencil',++replyBeats);
@@ -15206,24 +15309,30 @@ modules['first-day']=(opts={})=>{
    syncView();MeadowSound.note('sneaker');
    tell(heelsDown&&(!renderer||Play.reduced)?'Both sneakers on the rug.':'Jay shows the shoe with the yellow lace.');return
   }
-  if(c==='hush'){quiet=!quiet;if(['room','next'].includes(state)&&!transition)panel();else syncView();updateEffects(0);tell(quiet?'Classroom hum off. Less background movement.':'Classroom chatter on when friends are talking.');return}
+  if(c==='hush'){quiet=v==='1';syncView();updateEffects(0);tell(quiet?'The class is quiet.':'The class is lively.');return}
   if(c==='find12'&&state==='look'){
    if(noticed.includes(+v))return;
-   noticed.push(+v);note(noticed.length, .14);
-   if(noticed.length===3)finishTool();else panel();return
+   noticed.push(+v);note(noticed.length,.14);panel();
+   tell(noticed.length===3?'I found all three.':'Found the '+found[+v][0].toLowerCase()+'.');return
   }
   if(c!=='route12')return;
   soundHere();
   if(v==='skip'){arrive();return}
-  if(transition){
+  if(transition&&v!=='tools'){
    if(!strolling())return;
    transition.then=v;
    for(const node of all('#schoolStory [data-c=route12]'))node.setAttribute('aria-pressed',String(node===target));
    return
   }
-  if(v.startsWith('feel-')){feeling=v.slice(5);go('response','room');return}
   switch(v){
-   case 'walk':travel('door','door','Following the arrows…',2.13);break;
+   case 'walk':case 'door':
+    if(v==='door'&&!renderer)go('door','door');
+    else travel('door','door','To Room 12…',2.13);
+    break;
+   case 'look12':tourAt=0;go('tour',tour[0][0]);break;
+   case 'tourNext':if(tourAt<tour.length-1){tourAt++;go('tour',tour[tourAt][0])}break;
+   case 'tourBack':if(tourAt){tourAt--;go('tour',tour[tourAt][0])}else go('start','start');break;
+   case 'tourEnd':toured=true;go('start','start');break;
    case 'locker':
     if(state==='lockers'){
      lockerOpen=!lockerOpen;tilted=false;peekAt=-20;
@@ -15232,34 +15341,49 @@ modules['first-day']=(opts={})=>{
     }break;
    case 'hide':travel('lockers','lockers','By the lockers…',1.44);break;
    case 'knock':knock();break;
-   case 'enter':case 'seat':case 'together':enter(v==='seat');break;
-   case 'tools':lastChoice='';go('toolkit',view==='game'?'room':view);break;
-   case 'feel':go('feel','room');break;
-   case 'breathe':go('practice','window');break;
-   case 'find':go('look','room');break;
-   case 'ground':go('ground','window');break;
-   case 'press':press=1;panel();break;
-   case 'ask':go('ask','teacher');break;
-   case 'near':case 'space':case 'gesture':lastChoice=v;go('answer','teacher');break;
-   case 'finishTool':finishTool();break;
-   case 'next':case 'rug':case 'unsure':case 'preview':case 'excluded':case 'speak':
-    go(v==='next'&&state==='start'?'room':v,'room');break;
-   case 'leo':go('leo','leo');break;
+   case 'enter':case 'seat':case 'together':mark(v==='enter'?'alone':'june');enter(v==='seat');break;
+   case 'greet':go('greet','jay');break;
+   case 'wave':case 'say':case 'smile':
+    if(state!=='greet')break;
+    how=v;mark(v);helloAt=clock;go('greeted','jay');if(v==='wave'){wave=true;viewSince=clock}syncView();break;
+   // A break, wherever I am.
+   case 'tools':pauseDay();go('toolkit',view==='game'?'end':view);break;
+   case 'resume':resume();break;
+   case 'breathe':go('practice',view);break;
+   case 'find':
+    pauseDay();
+    if(place()==='hall')go('look',view==='start'?'start':'door');
+    else go('look',place()==='yard'?view:'room');
+    break;
+   case 'ground':go('ground',view);break;
+   case 'press':press=press===1?2:1;if(press===2)MeadowSound.note('catch',.3);panel();break;
+   case 'ask':go('ask',{hall:'welcome',room:'teacher',yard:'lunch'}[place()]);break;
+   case 'near':case 'space':case 'gesture':
+    if(!rest)rest={state:'room',view:'room'};
+    lastChoice=v;mark('asked');go('answer',view);break;
+   case 'next':case 'preview':case 'excluded':case 'speak':case 'who':rest=null;go(v==='next'?'room':v,'room');break;
+   case 'rug':go('rug','end');break;
+   case 'leo':mark('leo');go('leo','leo');break;
    case 'windowSeat':
-    if(state==='leo'&&seatInBook){bus.pass(true);go('bus','table')}
+    if(state==='leo'&&seatInBook){bus.pass(true);mark('route');go('bus','table')}
     break;
    case 'waveOff':
     if(state==='bus'&&bus.passenger){bus.pass(false);syncView()}
     break;
    case 'book':go('book','book');MeadowSound.note('paper');break;
    case 'honk':case 'moveMoon':case 'cover':case 'closeBook':if(state==='book')bookChoice(v);break;
-   case 'kit':go('kit','kit');break;
+   case 'kit':mark('kit');go('kit','kit');break;
    case 'brim':case 'sock':if(state==='kit')placeWheel(v==='sock'?1:0,true);break;
    case 'withJay':go(v,'witness');break;
    case 'report':go(v,state==='buddy'?'company':'teacher');break;
    case 'moreHelp':go(v,'alcove');break;
-   case 'safeEnd':case 'later':case 'maple':go(v,'lunch');break;
-   case 'picnic':go(v,'picnic');break;
+   case 'safeEnd':case 'later':go(v,'lunch');break;
+   case 'lunch':go('lunch','picnic');break;
+   case 'mate':case 'maple':case 'picnic':{
+    const company=withJay();
+    seatmate=v==='mate'?'jay':'';mark(v);go(v,v==='picnic'?'picnic':'lunch');
+    if(company!==withJay())syncView();break}
+   case 'home':go('end','home');break;
    case 'apart':go(v,'teacher');break;
    case 'buddy':go(v,'jay');break;
    case 'table':case 'listen':case 'borrow':case 'offer':case 'beside':case 'bus':
@@ -15267,8 +15391,9 @@ modules['first-day']=(opts={})=>{
      if(!replyBeats)MeadowSound.note('pencil',1);
      wait(()=>{if(state==='offer')MeadowSound.note('pencil',0)},replyBeats?0:223)
     }else if(v==='offer'||v==='bus')MeadowSound.note('paper');
+    if(['beside','offer','bus'].includes(v))mark('sam');
     go(v,'table');break;
-   case 'fold':case 'againFold':go('fold','window');break;
+   case 'fold':go('fold','window');break;
    case 'crease':
     if(state!=='fold')break;
     MeadowSound.note('paper');
@@ -15276,30 +15401,25 @@ modules['first-day']=(opts={})=>{
     break;
    case 'paper':go('paper','window');break;
    case 'launch':
-    if(state==='paper'){go('flight','window');if(Play.reduced)landPlane()}break;
+    if(state==='paper'){mark('plane');go('flight','window');if(Play.reduced)landPlane()}break;
    case 'land':if(state==='flight')landPlane();break;
    case 'send':if(state==='land'){visit.plane=planeColor;go('sent','window');MeadowSound.note('boat')}break;
    case 'pond':if(state==='sent')leaveFor('stillwater');break;
    case 'skipToss':
     if(toss&&!done){
      while(!toss.done)toss.step();
-     previousShot=pass=throwStrip=null;done=true;settledAt=clock;panel()
+     previousShot=pass=throwStrip=null;done=true;settledAt=clock;mark(watch?'watch':'threw');panel()
     }break;
-   case 'hello':case 'invite':case 'joke':if(v==='joke')jokeHeard=true;go(v,'jay');break;
+   case 'invite':case 'joke':if(v==='joke'){jokeHeard=true;mark('joke')}go(v,'jay');break;
    case 'help':go('help','teacher');break;
-   case 'window':case 'draw':path='window';go(v,'window');break;
+   case 'window':case 'draw':go(v,'window');break;
+   case 'asked':mark('drew');go('asked','window');break;
    case 'play':startBall(false);break;
    case 'watch':startBall(true);break;
-   case 'pickup':case 'put':
-    if(state==='toss'&&!toss){held=v==='pickup';MeadowSound.note(held?'bounce':'catch',.29);panel()}break;
+   case 'pickup':
+    if(state==='toss'&&!toss){held=true;MeadowSound.note('bounce',.29);panel()}break;
    case 'throw':if(held&&!toss){path='ball';pitch=0;toss=schoolToss(power);panel()}break;
-   case 'own':case 'share':case 'hallEnd':path=v;go('end',v==='hallEnd'?'welcome':'window');break;
-   case 'finish':
-    if(view==='window')path='window';
-    else if(view==='table')path='table';
-    else if(state!=='toss')path='pause';
-    else if(toss&&!done)path=watch?'pause':'ball';
-    go('end',['window','table'].includes(view)?view:'end');break;
+   case 'own':case 'share':path=v;go('shown','window');break;
    case 'replay':leaveFor('first-day');break;
   }
  }
@@ -15330,7 +15450,7 @@ modules['first-day']=(opts={})=>{
    el('puff12').style.transform='translateY('+(20-22*size)+'%) scale('+(.57+.43*size)+')';
    const j=Math.floor(practice/7)*2+(f<3?0:1);
    if(!Play.reduced&&lastPhase!==j){
-    lastPhase=j;el('breathCue').textContent=f<3?'Gently in, if you like':'Let it float out';
+    lastPhase=j;el('breathCue').textContent=breathLine(f<3);
    }
   }
   if(state==='beside'&&pencilBeats<2&&clock-peerSince>=(pencilBeats?.444:.216)){
@@ -15486,8 +15606,16 @@ modules['first-day']=(opts={})=>{
    if(!renderer&&watch&&!toss.done&&before<.417&&toss.elapsed>=.417)syncView();
    if(toss.done&&toss.landed)MeadowSound.note('basket');
    else if(impact)MeadowSound.note('bounce',Math.sqrt(Math.min(1,impact/4)));
-   if(toss.done){done=true;settledAt=clock;panel()}
+   if(toss.done){done=true;settledAt=clock;mark(watch?'watch':'threw');panel()}
   }
+ }
+ // My own hand goes up, waves, and comes down again.
+ function waving(){
+  if(state!=='greeted'||how!=='wave')return null;
+  if(Play.reduced)return {rise:1,wave:.3};
+  const t=clock-helloAt,soft=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+  const rise=soft(t/.34)*soft((2.62-t)/.44);
+  return rise>.002?{rise,wave:Math.sin(t*10.2)*soft((t-.18)/.22)*soft((2.35-t)/.3)}:null
  }
  function renderWorld(level){
   if(!renderer||!world){previousShot=null;filmFrame();return}
@@ -15515,10 +15643,11 @@ modules['first-day']=(opts={})=>{
    v[2]+=(z+3.54-f*.452-v[2])*follow
   }
   if(guide!==null&&clock-guide>5.7)guide=null;
-  Object.assign(q,{hx:x,hz:z,angle:kid.angle,walk:kid.walk,phase:kid.phase,view,adult:view==='welcome'?1:0,first:arrived||view==='welcome',door:arrived?1:0,still:Play.reduced,noisy:level,shoe:state==='joke',arrival:state==='room'&&!tr,wave:view==='jay'&&wave,
-   peer,peerFrom,peerElapsed:clock-peerSince,pageTurn,spareSince:spareAt===null?-1:clock-spareAt,perch,hop,playtime:state==='maple'||state==='picnic',locker,folded:paperStates.has(state),plane:state==='flight'&&plane?Math.min(1,plane+late/2.92):plane,fling:state==='flight'?fling+late:null,planeColor,concern:concern(),
+  Object.assign(q,{hx:x,hz:z,angle:kid.angle,walk:kid.walk,phase:kid.phase,view,adult:view==='welcome'||view==='home'?1:0,first:arrived||view==='welcome',door:arrived?1:0,still:Play.reduced,noisy:level,shoe:state==='joke',arrival:state==='rug'&&!jokeHeard&&!tr,mate:withJay()?'jay':'',hello:waving(),wave:view==='jay'&&wave,
+   peer,peerFrom,peerElapsed:clock-peerSince,pageTurn,spareSince:spareAt===null?-1:clock-spareAt,perch,hop,playtime:['mate','maple','picnic'].includes(state)||breaks.has(state),locker,folded:paperStates.has(state),plane:state==='flight'&&plane?Math.min(1,plane+late/2.92):plane,fling:state==='flight'?fling+late:null,planeColor,concern:concern(),
    escort:guide===null?null:(clock-guide)/3.36,enter:null,prep:watch?prep:1,tossing:watch&&toss&&!done?Math.max(0,1-toss.elapsed/.85):0});
   if(tr&&tr.next==='lockers')v=mix(v,views.lockers,ease(k));
+  if(tr&&tr.next==='door'&&view==='lockers')v=mix(v,views.door,ease(k));
   if(tr&&tr.next==='enter'){
    const from=tr.from||views[tr.source],to=views[tr.shot];
    q.first=true;q.adult=q.door=0;
@@ -15550,7 +15679,7 @@ modules['first-day']=(opts={})=>{
    const s=wheel.s;
    q.wind=s.height;q.draft=Play.reduced&&s.show?1:s.draft;q.spin=s.angle
   }
-  q.breeze=wheelAngle;q.quiet=quiet;q.elapsed=Play.reduced?3:elapsed;q.track=toss?clamp(1-toss.p[1]*.83,-.6,1):.2;
+  q.breeze=wheelAngle;q.quiet=quiet;q.elapsed=Play.reduced?view==='home'?1.3:3:elapsed;q.track=toss?clamp(1-toss.p[1]*.83,-.6,1):.2;
   q.tipped=tilted;q.peek=Play.reduced?3:clock-peekAt;
   q.heels=Play.reduced&&heelsDown;q.wiggle=Play.reduced?3:clock-wiggleAt;
   q.afterToss=done?(Play.reduced?1:clock-settledAt):-1;
@@ -15579,12 +15708,11 @@ modules['first-day']=(opts={})=>{
     if(moveGoal){const [x,y]=world.project(moveGoal.x,.04,moveGoal.z);pin.style.left=x*100+'%';pin.style.top=y*100+'%'}
    }
   }
-  if(state==='look'){
-   [[-3.35,2.66,-9.43],[0,1.92,-9.37],[0,.29,-5.4]].forEach((pos,i)=>{
-    const m=el('schoolLayer').querySelector('[data-v="'+i+'"]');if(!m)return;
-    const [x,y]=world.project(...pos);m.style.left=clamp(100*x,7,93)+'%';m.style.top=clamp(100*y,9,91)+'%'
-   })
-  }
+  if(state==='look')found.forEach(([,spot,at],i)=>{
+   const m=el('schoolLayer').querySelector('[data-v="'+i+'"]');if(!m)return;
+   const where=typeof spot==='string'?world.anchors[spot]:spot,[x,y]=where?world.project(...where):at;
+   m.style.left=clamp(100*x,7,93)+'%';m.style.top=clamp(100*y,9,91)+'%'
+  });
   if(surface&&!q.first&&!tr&&clock>.18)world.prepare(renderer);
   paint();
   if(!liveSeen){
@@ -15624,7 +15752,9 @@ modules['first-day']=(opts={})=>{
   picnicArt=null;flight.reset();release()
 
  }
- return {act,key,render,invitation,onResume:resumePlay,onPause:pausePlay,
+ // For grown-ups, in the settings: painted stills in place of the live room.
+ const settings=()=>canSwitch?[['simple12','Still pictures',!renderer,'Calmer, and lighter for an older device']]:[];
+ return {act,key,render,ways,settings,next:()=>transition||paused?null:el('schoolStory')?.querySelector('.next12'),onResume:resumePlay,onPause:pausePlay,
    audio:soundHere,
    hasWork:()=>map.hasWork()||bus.hasWork(),dispose}
 };
@@ -19206,18 +19336,19 @@ const PipStage=(()=>{
  });
  props.mugG=mug('#2f9e96','#0c4d56');props.mugB=mug('#4f9fd0','#1b4b86');
 
- // The café table. It runs off both sides of any screen.
- function table(g,k,half){
-  const w=Math.ceil(half/160)*160,name='table'+w;
-  if(!props[name])props[name]={box:[-w,-6,w,260],paint(g,s){
-   const Y=[0,20,48,86,136,200,280],tones=['#d59a63','#cd8f59','#dba26b','#c88a55','#d79c65','#cf9460'];
-   for(let b=0;b<6;b++){
-    g.fillStyle=tones[b];g.fillRect(-w,Y[b],w*2,Y[b+1]-Y[b]);
+ // The café table. It runs off both sides of any screen, and off the bottom.
+ function table(g,k,half,deep){
+  const w=Math.ceil(half/160)*160,h=max(260,Math.ceil(deep/80)*80),name='table'+w+'_'+h;
+  if(!props[name])props[name]={box:[-w,-6,w,h],paint(g,s){
+   const Y=[0,20,48,86,136,200,280];while(Y[Y.length-1]<h)Y.push(Y[Y.length-1]+Y.length*15);
+   const tones=['#d59a63','#cd8f59','#dba26b','#c88a55','#d79c65','#cf9460'];
+   for(let b=0;b<Y.length-1;b++){
+    g.fillStyle=tones[b%6];g.fillRect(-w,Y[b],w*2,Y[b+1]-Y[b]);
     for(let i=0;i<w/9;i++){const x=hash(i,b+1)*w*2-w,y=mix(Y[b]+2,Y[b+1]-2,hash(i,b+4)),l=60+hash(i,b+7)*190;stroke(g,'M'+x+' '+y+'q'+l*.3+' '+(hash(i,b+9)*4-2)+' '+l+' '+(hash(i,b+11)*3-1.500),.9+hash(i,b+13)*1.7,i%3?'rgba(120,62,34,.17)':'rgba(255,222,170,.26)')}
     if(b>1)for(let i=0;i<2;i++){const x=hash(i,b+21)*w*1.6-w*.8,y=(Y[b]+Y[b+1])/2;g.lineWidth=1.7;for(const r of[1,.68,.36]){g.strokeStyle='rgba(112,56,30,'+(.22+.1*(1-r))+')';g.beginPath();g.ellipse(x,y,19*r,7*r,.05,0,TAU);g.stroke()}}
     haze(g,s,'M'+-w+' '+Y[b]+'H'+w,2.6,'rgba(86,38,22,.62)',2);g.fillStyle='rgba(255,226,176,.42)';g.fillRect(-w,Y[b]+1.6,w*2,1.8)
    }
-   const f=g.createLinearGradient(0,0,0,250);f.addColorStop(0,'rgba(255,214,150,.34)');f.addColorStop(.4,'rgba(255,214,150,0)');f.addColorStop(1,'rgba(98,38,24,.34)');g.fillStyle=f;g.fillRect(-w,0,w*2,260);
+   const f=g.createLinearGradient(0,0,0,250);f.addColorStop(0,'rgba(255,214,150,.34)');f.addColorStop(.4,'rgba(255,214,150,0)');f.addColorStop(1,'rgba(98,38,24,.34)');g.fillStyle=f;g.fillRect(-w,0,w*2,h);
    bloom(g,60,40,300,60,'#ffe6b4',.40);g.fillStyle='#f3c58d';g.fillRect(-w,-3,w*2,5);g.fillStyle='rgba(96,44,26,.4)';g.fillRect(-w,2,w*2,1.6)
   }};
   put(g,name,k)
@@ -19388,7 +19519,7 @@ const PipStage=(()=>{
   // Pip, then the table, then Pip's hands on it
   const a=pip();a.s.only='body';g.setTransform(D,0,0,D,0,0);a.paint(g,S.x,S.y,S.size,{dpr:D,shade:0});
   region(S.x-S.size*.5,S.y-S.size*.86,S.size,S.size*.8);edge(1.8,-1.8,'rgb(255,226,160)',.6);
-  inUnits();g.save();g.translate(290,262);table(g,k,max(W/box.k,900)/2+Math.abs(W/2-box.x-box.w/2)/box.k+60);g.restore();
+  inUnits();g.save();g.translate(290,262);table(g,k,max(W/box.k,900)/2+Math.abs(W/2-box.x-box.w/2)/box.k+60,(H-box.y)/box.k-262);g.restore();
   bloom(g,130,280,120,13,'#6a2a18',.34);
   for(const [x,y,z,n] of mugs){g.save();g.translate(x,y);g.scale(z,z);put(g,n,k*z);
    for(const [i,dx,dy,r] of[[0,-19,-1,9],[1,8,-3,9.600],[2,28,2,7.6]]){const b=still?0:sin(t*1.3+i*2+x)*.8,q=puff(dx,dy+b,r);g.fillStyle='rgba(60,20,10,.4)';g.fill(P(puff(dx,dy+3+b,r)));g.save();g.fillStyle='#fff7ea';g.fill(P(q));g.clip(P(q));g.fillStyle='rgba(214,160,120,.5)';g.fillRect(dx-r,dy+b+r*.2,r*2,r);g.restore()}
@@ -19716,37 +19847,52 @@ const PipScenes=(()=>{
 ;
 /* narrator.js */
 'use strict';
-// Only fixed prompts are voiced. Keep Sola local and let adults opt in to
-// another on-device voice. Missing audio should never trigger a surprise voice.
+// Only fixed words are voiced: Pip's nineteen prompts and the printed parts of
+// each story. Adults can opt in to a voice of their own device instead. A
+// missing recording never turns into a surprise voice.
 const Narrator=(()=>{
- const defaultVoice='pip-sola';
- // Fixed mix levels in the order of the source recordings. Preserve
- // pauses and small changes within a line. No dynamic level tracking.
- const levels=[.60,.69,.58,.68,.63,.72,.54,.62,.56,.59,.72,.53,.66,.58,.60,.45,.54,.48,.68];
- // The folder loads all nineteen *fixed* prompts in a single optional
- // resource. The URL says nothing about the chosen story or sensory step.
- // The standalone already has those MP3 bytes. Neither needs fetch or
- // any network connection when opened from disk.
- let loading=null;
- function bank(ready,fail){
-  if(typeof bundledArt!=='undefined'||window.PipSola?.length===19){ready();return}
-  if(!loading)loading=new Promise((resolve,reject)=>{
+ const defaultVoice='pip';
+ // Every recording is leveled to the same loudness when it is made, so one
+ // quiet mix suits them all.
+ const level=.74;
+ const demo='Demo recordings for grown-ups to review. They get replaced before children play.';
+ // Recordings travel in small optional scripts: one for Pip, and one for each
+ // story. The first tap asks for them, so a visit without a voice never
+ // downloads one. The standalone already has Pip's MP3 bytes. Neither needs
+ // fetch or any network connection when opened from disk.
+ const whole=typeof bundledArt!=='undefined',two=n=>String(n).padStart(2,'0');
+ const pip=i=>({
+  src:'audio/pip-voice.js?v=c4b7e5313f',
+  have:()=>whole||window.PipVoice?.length===19,
+  text:()=>whole?bundledArt['audio/pip-'+two(i)+'.mp3'].split(',')[1]:window.PipVoice[i],
+  spoil(){if(!whole)window.PipVoice=null}
+ });
+ // Only the story on the table stays in memory.
+ const tale=(n,part)=>({
+  src:'audio/story-'+two(n)+'.js?v=c4b7e5313f',
+  have:()=>window.StoryVoice?.story===n,
+  text:()=>window.StoryVoice.parts[part],
+  spoil(){window.StoryVoice=null}
+ });
+ const loading={};
+ function bank(clip,ready,fail){
+  if(clip.have()){ready();return}
+  const src=clip.src;
+  loading[src]??=new Promise((resolve,reject)=>{
    const source=document.createElement('script');
-   const timeout=setTimeout(()=>done(false),7200);
+   const timeout=setTimeout(()=>done(false),11500);
    function done(ok){
     clearTimeout(timeout);source.onload=source.onerror=null;source.remove();
-    loading=null;
-    if(ok&&window.PipSola?.length===19)resolve();else reject()
+    delete loading[src];
+    if(ok&&clip.have())resolve();else reject()
    }
    source.onload=()=>done(true);source.onerror=()=>done(false);
-   source.src='audio/pip-sola.js?v=1';document.head.append(source)
+   source.src=src;document.head.append(source)
   });
-  loading.then(ready,fail).catch(fail)
+  loading[src].then(ready,fail).catch(fail)
  }
- function bytes(i){
-  const base64=typeof bundledArt!=='undefined'?
-   bundledArt['audio/pip-'+String(i).padStart(2,'0')+'.mp3'].split(',')[1]:window.PipSola[i];
-  const text=atob(base64),out=new Uint8Array(text.length);
+ function bytes(clip){
+  const text=atob(clip.text()),out=new Uint8Array(text.length);
   for(let j=0;j<out.length;j++)out[j]=text.charCodeAt(j);
   return out.buffer
  }
@@ -19779,7 +19925,7 @@ const Narrator=(()=>{
   }
   return ranked.sort((a,b)=>a[1]-b[1]).map(pair=>pair[0])
  }
- const canRead=()=>chosen==='pip-sola'||!!chosen&&available().some(v=>id(v)===chosen);
+ const canRead=()=>chosen===defaultVoice||!!chosen&&available().some(v=>id(v)===chosen);
  function message(msg){const node=el('voiceNote');if(node)node.textContent=msg}
  function controls(){
   const test=el('voiceTest'),read=el('ppRead');
@@ -19787,14 +19933,14 @@ const Narrator=(()=>{
   if(read){
    read.hidden=!canRead();
    const playing=player&&!player.sample;
-   read.textContent=playing?'Stop':'Listen';
+   read.textContent=playing?'Stop':'Hear it';
    read.setAttribute('aria-label',playing?'Stop reading':'Listen to this prompt');
   }
  }
  // Use the same graph as the effects, including when the user asks for
  // one prompt with Sound off. Mixing HTML media with that graph could
  // block every input callback on a test device with a stopped clock.
- function recording(member,i,finish,requested){
+ function recording(member,clip,finish,requested){
   member.recording=true;
   if(requested&&Play.waitingForAudio)Play.retryAudio();
   const c=Play.context(),fail=()=>finish(true);
@@ -19815,26 +19961,25 @@ const Narrator=(()=>{
      a.buffer=member.buffer;member.buffer=null;
      a.onended=()=>finish();
      const volume=member.volume=c.createGain();
-     volume.gain.value=levels[i];
+     volume.gain.value=level;
      a.connect(volume);volume.connect(c.destination);
      a.start(at);end=at+a.buffer.duration+.9
     }catch{fail();return}
    }
    member.check=setTimeout(progress,member.source?198:55)
   }
-  member.deadline=setTimeout(fail,7600);
+  member.deadline=setTimeout(fail,11900);
   member.check=setTimeout(progress,55);
   function badClip(){
    // A retry can reload a damaged folder copy. A superseded decode
    // cannot discard a later successful request.
    if(member!==player)return;
-   if(typeof bundledArt==='undefined')window.PipSola=null;
-   fail()
+   clip.spoil();fail()
   }
-  bank(()=>{
+  bank(clip,()=>{
    if(member!==player)return;
    try{
-    c.decodeAudioData(bytes(i),data=>{
+    c.decodeAudioData(bytes(clip),data=>{
      if(member!==player)return;
      clearTimeout(member.deadline);clearTimeout(member.check);
      member.buffer=data;progress()
@@ -19859,20 +20004,22 @@ const Narrator=(()=>{
   else try{engine?.cancel()}catch{}
   old.done?.(false);controls()
  }
- // The optional card reader takes one fixed passage at a time. Always
- // require an explicit local English voice, even if the device default is online.
- function readCard(text,done){
+ // The story reader takes one printed part at a time, by its place in the
+ // story. An adult who picked a voice of this device hears that one here too,
+ // and so does the one-file edition, which leaves the story recordings out.
+ function readCard(text,done,n,part){
   stop();
   if(paused||document.hidden||!text)return done(false);
-  const options=available();
+  const own=chosen&&chosen!==defaultVoice,options=own||whole?available():[];
   const voice=options.find(v=>id(v)===chosen)||options[0];
-  if(!voice)return done(true);
+  if(!voice&&(whole||n==null))return done(true);
   const member=player={done};
   function finish(failed){
    if(player!==member)return;
-   player=null;done(failed)
+   player=null;if(member.recording)detach(member);done(!!failed)
   }
   try{
+   if(!voice){recording(member,tale(n,part),finish,true);return}
    const line=new SpeechSynthesisUtterance(text);
    line.voice=voice;line.lang=voice.lang;line.rate=.94;line.volume=.74;
    line.onend=()=>finish(false);line.onerror=()=>finish(true);
@@ -19897,8 +20044,8 @@ const Narrator=(()=>{
   }
   controls();
   try{
-   if(chosen==='pip-sola'){
-    recording(current,clip,finish,requested||sample)
+   if(chosen===defaultVoice){
+    recording(current,pip(clip),finish,requested||sample)
    }else{
     const v=available().find(v=>id(v)===chosen);
     const line=new SpeechSynthesisUtterance(text);
@@ -19912,14 +20059,13 @@ const Narrator=(()=>{
   controls();
   const select=el('voiceSelect');if(!select)return;
   const options=available().map(v=>new Option(v.name+' · '+v.lang,id(v)));
-  if(defaultVoice)options.unshift(new Option('Sola · Teacher',defaultVoice));
+  options.unshift(new Option('Libby · demo voice',defaultVoice));
   options.push(new Option('No narration',''));
   select.replaceChildren(...options);
   select.value=canRead()?chosen:'';
   el('voiceTest').disabled=!select.value;
-  message(options.length===1?'No compatible voice was found. You can read along.':
-    !select.value?'Read along with the prompts. Music and effects follow Sound.':
-    (auto&&Play.sound?'Pip reads each prompt in Imagine a place and Five senses. Choose Stop at any time.':'Listen plays one prompt. Automatic reading also needs Sound on.'));
+  message(!select.value?'Read along with the prompts. Music and effects follow Sound.':
+    (auto&&Play.sound?'Pip reads each prompt in Imagine a place and Five senses. Choose Stop at any time.':'Hear it plays one prompt. Automatic reading also needs Sound on.')+(select.value===defaultVoice?' '+demo:''));
   select.onchange=()=>{stop();chosen=select.value;update()};
   el('voiceTest').onclick=()=>{
    if(player){stop();return}
@@ -19950,19 +20096,17 @@ modules['brain-buttons']=opts=>{
  ];
  const moves=[['reach','Reach up high!','Lift your hands, then bring them down.'],['sway','Sway side to side','Lean a little each way.'],['jump','Bounce with me!','Try a hop or bounce your shoulders.'],['bend','Reach down low','Bend a little or reach toward your knees.']];
  const tracks=[['Peach pop',112,[0,4,7,9,7,4,2,4,0,4,7,12,9,7,2,0],'triangle'],['Moon groove',92,[12,9,7,4,2,4,0,2,4,7,5,4,0,2,4,7],'sine'],['Sunny skip',122,[7,7,9,12,4,2,4,7,9,4,7,9,14,12,9,7],'triangle']];
- let visitPlace=null,looking=false;
+ // Kept for the visit: Pip's questions or just the picture, whose pace, music or none.
+ let visitPlace=null,looking=false,ownPace=false,quietly=false;
  let beforeDance=null,singleSense=false,noticed=new Set(),resumeVoice=false,stillPainted=false;
  const senseNames=['Touch','Sight','Sound','Smell','Taste'];
  let page=opts.page??-1,step=-1,phase=opts.lead?'lead':'',place=-1,round=0,tune=0,part=0,cue='',caption='',visited=false,frame,prior,elapsed=0,t=0,pose,steam,visible=true,activeGuide=false;
  const btn=(key,text,v='',cls='primary',attr='')=>b(key,text,cls,v,attr);
  // Painted pictures for the five senses, in the same order.
  const senseArt=i=>PipArt.icon(['palm','gaze','hear','daisy','berry'][i]);
- const back=()=>phase==='shape'?btn('bbStop',icon('back')+'Cocoa','','ppBack'):btn('bbBack',icon('back')+'All four','','ppBack');
- const done=()=>btn('bbDone','All done');
- const lookLabel=()=>looking?'Show words':'Just look';
- const lookButton=cls=>btn('bbQuiet',icon('eye')+'<span>'+lookLabel()+'</span>','',cls+' ppJust','aria-controls="ppCue"');
- const skip=()=>btn('bbPass','Skip','','soft');
- const buttons=(list)=>'<div class="ppButtons">'+list.join('')+'</div>';
+// One step back, always in the same corner.
+ const back=()=>btn(page===3&&step>=0?'bbPickSense':page===1&&place>=0?'bbPick':phase&&page!==4?'bbStop':'bbBack',icon('back')+'Back','','ppBack');
+ const buttons=(...list)=>'<div class="ppButtons">'+list.join('')+'</div>';
  const stopVoice=Narrator.stop,setBackdrop=PipScenes.gallery();
  // A toy puppet with two degrees of freedom. A point sets the pose and
  // releases the player's hand. No camera or microphone is involved.
@@ -20016,7 +20160,7 @@ modules['brain-buttons']=opts=>{
    return btn('bbPose',(i===4?icon('star'):'<span style="rotate:'+rot+'deg">'+icon('back')+'</span>')+label,i,'ppPose','aria-pressed="'+(i===hand.turn)+'"')
   };
   return '<div class="ppMirrors">'+directions.map(control).join('')+'</div>'+
-    buttons([btn('bbInvent','Pip’s turn'),btn('bbStop','Back to dance','','soft')])
+    buttons(btn('bbInvent','Pip’s turn','','soft'))
  }
  function point(x,y,turn=-1,announce=false){
   hand.tx=x;hand.ty=y;hand.turn=turn;
@@ -20082,8 +20226,8 @@ modules['brain-buttons']=opts=>{
 
  function speak(requested=false){
   stopVoice();
-  if(activeGuide&&!looking){
-   // Clip order follows review/Pip-Sola.json. Zero is the settings preview.
+  if(activeGuide&&!looking&&!paused){
+   // Clip order follows review/voice/pip.json. Zero is the settings preview.
    const clip=page===1?(step===2?7:place+1):step<0?8:9+step*2+Number(phase==='notice');
    Narrator.speak(cue+' '+caption,false,clip,requested)
   }
@@ -20091,71 +20235,66 @@ modules['brain-buttons']=opts=>{
  function render(){
   stopVoice();let bg='',side='',controls='',cl='',kind='',badge='';activeGuide=false;cue=caption='';
   if(page===-1){
-   bg=PipScenes.meadow();cl='ppHome';cue=visited?'Another button?':'Hi, I’m Pip!';caption=visited?'We can also stop here.':'You can try something or just watch.';
+   bg=PipScenes.meadow();cl='ppHome';cue=visited?'Another button?':'Hi, I’m Pip!';caption=visited?'Or stop here. That’s fine too.':'Try a button, or just watch.';
    controls='<div class="ppFour">'+names.map((s,i)=>btn('activity',PipArt.icon(['mugG','globe','tune','palm'][i])+'<strong>'+s+'</strong>',i,'ppTile tile'+i)).join('')+'</div>';
   }else if(page===4){
-   bg=PipScenes.meadow();cue=['Cocoa break','Back to the meadow','A last little bow','A moment to pause'][previous];caption='Go again, switch or stop here.';controls=buttons([btn('bbAgain','Again'),btn('bbBack','All four','','soft'),btn('home','End here','','soft')])
+   bg=PipScenes.meadow();cl='ppHome';cue=['Cocoa break','Back to the meadow','A last little bow','A moment to pause'][previous];caption='Stay a while, or try another button.';controls=buttons(btn('bbAgain','Again','','soft'),btn('bbBack','Another button','','primary big'))
   }else if(page===0){
    bg=PipScenes.room();cl='ppCocoa';kind='cup';
    if(phase==='breathe'){
     cue='Pip smells the cocoa';caption='Watch, or take a comfortable breath.';
-    controls=buttons([btn('bbStop','Stop','','soft'),btn('bbPace','My pace','','soft'),done()])
+    controls=buttons(btn('bbDone','All done','','soft'))
    }else if(phase==='shape'){
     if(pen==='extra')[cue,caption]=ideas[copy];
     else if(cloud===null){cue='Pip drew '+steamNames[copy].toLowerCase();caption='Tap the blue mug to copy Pip.'}
     else if(paired()&&!added){cue='Two of a kind';caption='Tap Pip’s mug for a little extra.'}
     else{cue=steamNames[cloud]+' in the steam';caption='Tap the green mug. Pip can copy it.'}
-    controls=buttons([btn('bbDone','All done','','soft'),btn('bbEcho',greenLabel(),'','soft ppInk'),btn('bbCloud',blueLabel(),'','soft ppInk')])
+    controls=buttons(btn('bbDone','All done','','soft'))
    }else if(phase==='smell'||phase==='cool'){
     const smell=phase==='smell';
     cue=smell?'Smell the cocoa':'Cool the cocoa';
     caption=smell?'Try a gentle sniff. Keep breathing as you like.':'Try a soft puff, then rest.';
-    controls=buttons([btn('bbPace',smell?'Blow gently':'Smell again'),btn('bbDone','All done','','soft')])
+    controls=buttons(btn('bbPace',smell?'Blow gently':'Smell again','','primary big'),btn('bbDone','All done','','soft'))
    }else{
-    cue='Two mugs of cocoa';caption='Watch Pip breathe or tap a mug to play.';
-    controls=buttons([btn('bbStart','Watch Pip'),btn('bbPace','My pace','','soft'),btn('bbCloud','Steam shapes','','soft')])
+    cue='Two mugs of cocoa';caption='Smell it, then cool it down. Or tap a mug.';
+    controls=buttons(btn(ownPace?'bbPace':'bbStart','Breathe with Pip','','primary big'))
    }
   }else if(page===1){
    bg=place<0?PipScenes.meadow():PipScenes.place(place);cl='ppThink'+(looking?' ppLooking':'');activeGuide=place>=0&&step!==1;
    if(place<0){
-    cue='Where shall we go?';caption='Choose a place. You can make it up.';
-    controls='<div class="ppPlaces">'+placeNames.map((s,i)=>btn('bbPlace','<span>'+PipScenes.place(i,true)+'</span>'+(i===5&&looking?'Wildflowers':s),i,'ppWhere')).join('')+'</div>';
+    cue='Where shall we go?';caption='Pick a place. You can make it up.';
+    controls='<div class="ppPlaces">'+placeNames.map((s,i)=>btn('bbPlace','<span>'+PipScenes.place(i,true)+'</span>'+s,i,'ppWhere')).join('')+'</div>';
    }else{
     cl+=' ppSomewhere ppSpot'+place;
     cue=[places[place],'Make up a story, if you like.','How does it feel to be there?'][step];
-    caption=['Take your time.','You can tell someone or keep it to yourself.','Any feeling is welcome.'][step];
-    controls=buttons([btn('bbPick','Change place','','soft'),
-     step===2?btn('bbDone','All done','','soft'):btn('bbShare',step?'Feelings question':'Imagine more','','soft'),
-     btn('bbPass','Keep private','','soft'),
-     lookButton('soft')]);
+    caption=['Take your time.','Tell someone, or keep it to yourself.','Any feeling is welcome.'][step];
+    controls=buttons(step===2?btn('bbDone','All done','','primary big'):btn('bbShare','Imagine more','','primary big'))
    }
   }else if(page===2){
    bg=PipScenes.dance();cl='ppDance';const live=phase!=='';
    if(phase==='lead'){
-    cl+=' ppMirror';cue='You lead. I’ll follow.';caption='Move your finger across the stage or pick a pose.';
+    cl+=' ppMirror';cue='You lead. I’ll follow.';caption='Slide a finger across the stage, or pick a pose.';
     controls=leadControls()
    }else if(!live){
-    cue='Dance with me!';caption='Move a little, move a lot or just watch. You can sit, too.';
-    controls='<div class="ppTracks">'+tracks.map((track,i)=>btn('bbTrack',icon('music')+track[0],i,'ppTune','aria-pressed="'+(i===tune)+'"')).join('')+'</div>'+buttons([btn('bbDance','Play music & dance'),btn('bbSilent','Dance quietly','','soft'),btn('bbLead','You lead','','soft')]);
+    cue='Dance with me!';caption='Then freeze! You can sit, or just watch.';
+    controls=buttons(btn('bbDance',(quietly?'':icon('music'))+'Dance','','primary big'),btn('bbLead','I lead Pip','','soft'))
    }else{
     const frozen=phase==='freeze';cue=frozen?'Freeze!':moves[round][1];caption=frozen?'Hold your pose or take a rest.':moves[round][2];
     if(frozen)cl+=' ppFreeze';
-    controls=buttons([btn('bbStop','Stop','','soft'),'<span class="ppRounds">'+dots(4,round+1)+'</span>',done()])
+    controls=buttons('<span class="ppRounds">'+dots(4,round+1)+'</span>',btn('bbDone','All done','','soft'))
    }
   }else if(page===3){
    cl='ppSense';bg=PipScenes.meadow();activeGuide=true;
    if(step<0){
     cue='Let’s explore with our senses.';caption='Get comfy. Can you feel the ground under your feet?';
-    side='<div class="ppChoose"><span>Pick one sense</span><div>'+senses.map((s,i)=>btn('bbSingle',senseArt(i)+senseNames[i],i,'ppChoice')).join('')+'</div></div>';
-    controls=buttons([btn('bbSense','Try all five')])
+    controls=buttons(btn('bbSense','Let’s go','','primary big'))
    }
    else{
     let s=senses[step],reflect=phase==='notice';cue=s[reflect?3:1];caption=s[reflect?4:2];
     badge='<span class="ppSenseIcon">'+senseArt(step)+'</span>';
-    const last=step===4||singleSense;
-    controls=buttons([btn('bbSense',reflect?(last?'Finish':'Next sense'):'I’m ready'),singleSense?btn('bbPickSense','Pick another','','soft'):skip(),singleSense?btn('bbPass','Skip','','soft'):'']);
+    controls=buttons(btn('bbSense',reflect||!singleSense&&step===4?'All done':'Next','','primary big'));
     if(!reflect){
-     side='<div class="ppCount"><span>Tap a dot for each find, if you like.</span><div>'+range(5-step).map(i=>btn('bbDot',icon('star'),i,'ppDot','aria-label="Find '+(i+1)+' of '+(5-step)+'" aria-pressed="'+noticed.has(i)+'"')).join('')+'</div></div>'
+     side='<div class="ppCount"><div role="group" aria-label="Tap one for each find, if you like">'+range(5-step).map(i=>btn('bbDot',icon('star'),i,'ppDot','aria-label="Find '+(i+1)+' of '+(5-step)+'" aria-pressed="'+noticed.has(i)+'"')).join('')+'</div></div>'
     }
    }
   }
@@ -20164,7 +20303,7 @@ modules['brain-buttons']=opts=>{
   const imagined=page===1&&place>=0;
   const cafe=kind==='cup'&&steam&&document.querySelector('.ppCocoa .ppTable');
   const picture=imagined&&visitPlace&&document.querySelector('.ppSomewhere .ppMoment');
-  const listen=activeGuide?btn('bbRead','Listen','','ppRead','id="ppRead" aria-label="Listen to this prompt"'+(Narrator.canRead()?'':' hidden')):'';
+  const listen=activeGuide?btn('bbRead','Hear it','','ppRead','id="ppRead" aria-label="Listen to this prompt"'+(Narrator.canRead()?'':' hidden')):'';
   if(cafe?.parentElement||picture?.parentElement){
    const root=(cafe||picture).closest('.ppWorld');
    const bubble=el('ppCue');
@@ -20172,7 +20311,7 @@ modules['brain-buttons']=opts=>{
    bubble.querySelector('h2').textContent=cue;
    bubble.querySelector('p').textContent=caption;
    const from=document.activeElement?.dataset.c;
-   preserve(root.querySelector('.ppDock'),controls);
+   preserve(root.querySelector('.ppDock>div'),controls);
    if(picture){
     root.querySelector('.ppRead')?.remove();
     if(listen)bubble.insertAdjacentHTML('beforebegin',listen);
@@ -20181,7 +20320,7 @@ modules['brain-buttons']=opts=>{
     return
    }
    const backButton=root.querySelector('.ppBack');
-   if(backButton.dataset.c!==(phase==='shape'?'bbStop':'bbBack'))backButton.outerHTML=back();
+   if(backButton.dataset.c!==(phase?'bbStop':'bbBack'))backButton.outerHTML=back();
    cafe.querySelector('.ppBlue').setAttribute('aria-label',cupName(false));
    cafe.querySelector('.ppGreen').setAttribute('aria-label',cupName(true));
    PipArt.ink(root,...cups());
@@ -20189,12 +20328,11 @@ modules['brain-buttons']=opts=>{
    return
   }
   visitPlace?.leave();
-  draw('<section class="ppWorld '+cl+'">'+PipScenes.paper(bg)+(page>=0&&page<4?back():'')+
-   (page===1&&place<0?lookButton('ppOverlook'):listen)+
+  draw('<section class="ppWorld '+cl+'">'+PipScenes.paper(bg)+(page>=0&&page<4?back():'')+listen+
    '<div class="ppMessage" id="ppCue">'+badge+'<div><h2>'+cue+'</h2><p>'+caption+'</p></div></div>'+
    '<div class="ppPlayer">'+(kind==='cup'?coffeeTable():imagined?PipScenes.moment(place):'')+
    (phase==='lead'?btn('bbPoint','<i id="ppFollow" hidden></i>','','ppPuppet','id="ppPuppet" aria-label="Move Pip with arrow keys, or press for a surprise pose"'):'')+
-   '</div><div class="ppDock">'+side+controls+'</div></section>');
+   '</div><div class="ppDock"><div>'+side+controls+'</div>'+(ways()?waysButton():'')+'</div></section>');
   const root=document.querySelector('.ppWorld');
   setBackdrop(root,bg);setBackdrop.hold?.(page===2&&phase==='freeze');
   root.onpointerdown=e=>{if(!paused&&typeof PipStage!=='undefined'&&PipStage.poke(e,setBackdrop.ripple)==='pip')note(Math.floor(Math.random()*5),.12)};
@@ -20285,27 +20423,20 @@ modules['brain-buttons']=opts=>{
   if(c==='bbDone')complete();
   if(c==='bbAgain')go(previous);
   if(c==='bbStop')go(page);
+  if(c==='bbBreath'){ownPace=!!+v;phase='';elapsed=0;prior=null;render()}
   if(c==='bbStart'){phase='breathe';elapsed=0;part=-1;prior=null;render()}
   if(c==='bbPace'){phase=phase==='smell'?'cool':'smell';elapsed=0;prior=null;render()}
   if(c==='bbMagic'&&visitPlace){
    visitPlace.touch(t);paint()
   }
-  if(c==='bbQuiet'&&page===1){
-   looking=!looking;stopVoice();resumeVoice=false;
-   document.querySelector('.ppThink').classList.toggle('ppLooking',looking);
-   target.querySelector('span').textContent=lookLabel();
-   const last=document.querySelector('.ppPlaces [data-v="5"]');
-   if(last)last.lastChild.textContent=looking?'Wildflowers':placeNames[5];
-   tell(looking?'Just the picture.':cue)
-  }
+  if(c==='bbWords'){looking=!!+v;resumeVoice=false;render()}
   if(c==='bbRead'&&activeGuide&&!looking){if(Narrator.playing())stopVoice();else speak(true)}
   if(c==='bbPlace'){place=+v;step=0;render()}
   if(c==='bbPick')go(1);
   if(c==='bbShare'&&page===1&&step<2){step++;render()}
-  if(c==='bbPass'&&page===1){go(-1);tell('Back to the four buttons.')}
-  if(c==='bbTrack'){tune=+v;render();if(Play.sound)note(tune+2)}
-  if(c==='bbDance'||c==='bbSilent'){beforeDance=Play.sound;Play.sound=c==='bbDance';soundButton();groove()}
-  if(c==='bbSingle'){singleSense=true;step=+v;render()}
+  if(c==='bbTrack'||c==='bbHush'){if(c==='bbHush')quietly=!!+v;else tune=+v;if(phase&&phase!=='lead')go(2);else render()}
+  if(c==='bbDance'){beforeDance=Play.sound;Play.sound=!quietly;soundButton();groove()}
+  if(c==='bbSingle'){phase='';noticed.clear();singleSense=true;step=+v;render()}
   if(c==='bbPickSense')go(3);
   if(c==='bbDot'){
    const add=!noticed.has(+v);
@@ -20313,13 +20444,22 @@ modules['brain-buttons']=opts=>{
    target.setAttribute('aria-pressed',String(add));
    tell(noticed.size+' of '+(5-step)+' finds marked.');
   }
-  if(c==='bbSense'||(c==='bbPass'&&page===3)){
-   if(c==='bbSense'&&step>=0&&!phase)phase='notice';
+  // All five go by one at a time. Staying with a single sense leaves room for a second look.
+  if(c==='bbSense'){
+   if(singleSense&&step>=0&&!phase)phase='notice';
    else {phase='';noticed.clear();step=singleSense?5:step+1}
    if(step===5)complete();else render()
   }
  }
- return {render(){render();frame=requestAnimationFrame(loop)},act,key,audio(){beforeDance=null;resumeVoice=Play.sound;speak()},onResume(){if(phase==='lead')spring(0);paint();Narrator.update();if(resumeVoice)speak();resumeVoice=false},onPause(){hand.press=null;resumeVoice=false;stopVoice();prior=null},dispose(){restoreSound();stopVoice();visible=false;cancelAnimationFrame(frame);setBackdrop(null);if(typeof PipStage!=='undefined')PipStage.leave()}}
+ function ways(){
+  if(page===0)return [['Whose breathing?','bbBreath',[[0,'Follow Pip'],[1,'My own pace']],Number(ownPace)],['Play with the steam','bbCloud',[['','Draw shapes']]]];
+  if(page===1)return [['What would help?','bbWords',[[0,'Pip’s ideas'],[1,'Just the picture']],Number(looking)],place<0?null:['Go somewhere else','bbPlace',placeNames.map((n,i)=>[i,n,'<span class="ppWayPlace">'+PipScenes.place(i,true)+'</span>'])]];
+  if(page===2)return [['Which song?','bbTrack',tracks.map((track,i)=>[i,track[0],icon('music')]),tune],['Music','bbHush',[[0,'Loud and fun'],[1,'No music']],Number(quietly)]];
+  if(page===3)return [['Just one sense','bbSingle',senseNames.map((n,i)=>[i,n,senseArt(i)])]];
+  return null
+ }
+ const next=()=>page===-1?'.ppTile':'.ppDock .primary';
+ return {render(){render();frame=requestAnimationFrame(loop)},act,ways,next,key,audio(){beforeDance=null;resumeVoice=Play.sound;speak()},onResume(){if(phase==='lead')spring(0);paint();Narrator.update();if(resumeVoice)speak();resumeVoice=false},onPause(){hand.press=null;resumeVoice=false;stopVoice();prior=null},dispose(){restoreSound();stopVoice();visible=false;cancelAnimationFrame(frame);setBackdrop(null);if(typeof PipStage!=='undefined')PipStage.leave()}}
 };
 
 ;
@@ -20702,7 +20842,7 @@ const SockShow=(()=>{
    case 'move':return sc.who===-1?'Both puppets move.':actor.hidden?who+' peeks over the edge.':who+' moves '+(actor.y>361?'down low.':actor.y<265?'up high.':'across the stage.');
    case 'toy':return 'A '+['ball of wool','soft star','paper boat'][sc.kind]+' for '+names[sc.owner]+'.';
    case 'toss':return names[1-sc.owner]+' tosses the '+objects[sc.kind]+' to '+names[sc.owner]+'.';
-   default:return 'Tap a puppet to talk. Tap a spot to move.'
+   default:return 'Tap a puppet to make it talk. Drag it to move.'
   }
  }
  function book(){
@@ -21023,11 +21163,10 @@ const SockShow=(()=>{
   }
   function rail(i){
    const hidden=scene.actors[i].hidden,n=names[i];
-   const verb=hidden?'Peek':'Hide';
    return '<div class="handWing hand'+i+'" role="group" aria-label="'+n+'">'+
     button('Talk',i,'talk',n,'Make '+n+' chatter','handName')+
-    button('Hide',i,hidden?'peek':'hide',verb,hidden?'Bring back '+n:'Hide '+n)+
-    button('Hat',i,'hat','Hats','Change '+n+'’s hat')+'</div>'
+    button('Hide',i,hidden?'peek':'hide',hidden?'Peek':'Hide',hidden?'Bring back '+n:'Hide '+n)+
+    button('Hat',i,'hat','Hat','Change '+n+'’s hat')+'</div>'
   }
   // Do not replace a button beneath a second hand or a held play
   // control when an earlier release or page change updates the rail.
@@ -21044,7 +21183,6 @@ const SockShow=(()=>{
      const value=btn.getAttribute(key);if(value!=null)target[i].setAttribute(key,value)
     }
    });
-   if(!editing()&&id==='handHeader')node.querySelector('b').textContent=next.content.querySelector('b').textContent;
    node._handHTML=html
   }
   function controls(){
@@ -21057,39 +21195,33 @@ const SockShow=(()=>{
    }
    screen.classList.toggle('isAiming',editing()&&aim&&!vanished(scene));
    el('handGuest').hidden=!editing()||!vanished(scene);
-   el('handHint').textContent=editing()?(vanished(scene)?'Who’s here? Tap Marmalade.':aim?'Tap the left for Toast or the right for Jam.':'Tap a puppet to talk. Tap a spot to move.'):(ended?'The end':display?line(scene):'Toast & Jam');
+   el('handHint').textContent=editing()?(vanished(scene)?'Who’s here? Tap Marmalade.':aim?'Tap a spot. The nearest puppet goes there.':'Tap a puppet to make it talk. Drag it to move.'):(ended?'The end':display?line(scene):'Toast & Jam');
    const n=frames.at;
    if(editing()){
-    const offer=offered(scene),prop=objects[offer];
-    const undo=button('Undo','','undo','','Undo last move','handSmall');
-    const redo=button('Redo','','redo','','Redo move','handSmall');
-    const name=['Wool','Star','Boat'][offer];
-    panel('handHeader',undo+redo+button('Play','','play','Play'+(n?' · '+n:''),n?'Play the last '+n+(n===1?' move':' moves'):'Make a move to play it back','handPrimary'));
+    panel('handHeader',button('Undo','','undo','','Undo last move','handStep')+button('Redo','','redo','','Redo move','handStep')+
+     button('Play','','play','Watch our show',n?'Play the last '+n+(n===1?' move':' moves'):'Make a move to play it back','handPrimary'));
     for(const [cmd,off] of [['Undo',!n],['Redo',n===frames.n],['Play',!n]])el('handHeader').querySelector('[data-c=hand'+cmd+']').disabled=off;
-    panel('handStrip',rail(0)+'<div class="handShared">'+
-     button('Toss','','toss','Toss','Toss the '+objects[scene.kind]+' to '+names[1-scene.owner],'handToss')+
-     button('Toy','',prop,name,'Give '+names[scene.owner]+' '+['the wool','the star','the boat'][offer],'handObject')+
-     button('Aim','','move','Move','Tap your side to move a puppet','handAim')+'</div>'+rail(1));
-    el('handStrip').querySelector('[data-c=handAim]').setAttribute('aria-pressed',String(aim));
+    panel('handStrip',rail(0)+button('Toss','',objects[scene.kind],'Toss','Toss the '+objects[scene.kind]+' to '+names[1-scene.owner],'handToss')+rail(1))
    }else{
-    panel('handHeader','<b>'+(pos?pos+' / '+n:'Opening')+'</b>'+
-     button('Return','','','Keep playing','Return to the puppets','handPrimary'));
-    panel('handStrip','<div class="handViewer">'+button('Step',-1,'prev','','Previous move')+
-     button('Toggle','',playing?'pause':'play',ended?'Play again':playing?'Pause':'Play','','handPrimary')+button('Step',1,'next','','Next move')+'</div>');
-    const picks=el('handStrip').querySelectorAll('[data-c=handStep]');
-    picks[0].disabled=pos===0;picks[1].disabled=pos===n
+    panel('handHeader',button('Step',-1,'prev','','Previous move','handStep')+
+     button('Toggle','',playing?'pause':'play',ended?'Again':playing?'Pause':'Play','','handPrimary')+button('Step',1,'next','','Next move','handStep')+
+     button('Return','','','Keep playing','Return to the puppets','handReturn'));
+    const picks=el('handHeader').querySelectorAll('[data-c=handStep]');
+    picks[0].disabled=pos===0;picks[1].disabled=pos===n;
+    // A picture for every move, so the show can be followed without reading.
+    const beat=sc=>sc.move==='hide'?sc.actors[sc.who].hidden?'hide':'peek':['toss','toy'].includes(sc.move)?objects[sc.kind]:{cat:'star',duet:'talk'}[sc.move]||sc.move;
+    if(el('handBeats').childElementCount!==n)el('handBeats').innerHTML=range(n).map(i=>{const sc=frames.page(i+1);return '<i class="'+(sc.who===1?'jam':sc.who===0?'toast':'')+'">'+ic(beat(sc))+'</i>'}).join('');
+    [...el('handBeats').children].forEach((node,i)=>node.className=node.className.replace(/ ?(on|done)/g,'')+(i+1===pos?' on':i+1<pos?' done':''))
    }
   }
   function render(){
-   draw('<section id="hands" aria-label="Toast and Jam, a puppet show"><header class="handTop">'+
-     b('handBack',ic('book')+'<span>Stories</span>','handBtn handStories','','aria-label="Return to the Story Stage choices" title="Return to the Story Stage choices"')+
-     '<h2>Toast &amp; Jam</h2><div id="handHeader" tabindex="-1"></div></header>'+
+   draw('<section id="hands" aria-label="Toast and Jam, a puppet show"><div class="handFrame">'+
      '<div id="handBoard">'+img('valley/puppet-moon','handCurtains')+
      '<canvas width="1000" height="500" id="handPicture" aria-hidden="true"></canvas>'+
      [0,1].map(i=>b('handActor','','handSide',i,'id="hs'+i+'" aria-describedby="handHow"')).join('')+
      b('handCat','','handGuest','','id="handGuest" hidden aria-label="Help Marmalade try on a prop"')+
-     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div></div>'+
-     '<div id="handStrip" tabindex="-1"></div><p id="handHint"></p>'+
+     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div></div></div><p id="handHint"></p>'+
+     '<div class="handDesk"><div id="handStrip"></div><div id="handBeats" aria-hidden="true"></div><div id="handHeader" tabindex="-1"></div></div>'+waysButton()+
      '<p id="handHow" class="sr">Use the left and right halves separately. Tap a sock to chatter or tap anywhere else to move. The arrow keys move a puppet. Home brings it back. The two sides can be played at the same time.</p></section>');
    screen=el('handBoard');canvas=el('handPicture');
    const ctx=canvas.getContext('2d');
@@ -21144,10 +21276,16 @@ const SockShow=(()=>{
     if(!playing)MeadowSound.stop();
     controls();drawNow();if(playing)startMotion();return
    }
+   // Chosen while the show waits: a toy goes straight into a hand, and no move is spent on it.
+   if(c==='handKind'&&editing()){
+    const now=frames.now,sc={...now,kind:clamp(i,0,2),visible:true,guest:-1,actors:now.actors.map((a,k)=>k===now.owner?{...a,hidden:false}:{...a})};
+    frames.join(sc);scene=sc;for(let k=0;k<2;k++)Object.assign(actors[k],rest(sc.actors[k]));controls();return
+   }
+   if(c==='handAim'&&editing()){aim=!!i;controls();return}
    if(!editing())return;
    if(c==='handPlay'&&frames.at){
     MeadowSound.stop();stop();jump(0,true,true);
-    if(keys)el('handStrip').querySelector('[data-c=handToggle]').focus();return
+    if(keys)el('handHeader').querySelector('[data-c=handToggle]').focus();return
    }
    if(c==='handUndo'||c==='handRedo'){
     MeadowSound.stop();endDrag();resetEffects();
@@ -21156,7 +21294,6 @@ const SockShow=(()=>{
     return
    }
    if(c==='handCat'&&vanished(scene)){perform('cat');return}
-   if(c==='handAim'){aim=!aim;controls();tell(el('handHint').textContent);return}
    if(c==='handTalk')perform('talk',i);
    if(c==='handHat')perform('hat',i);
    if(c==='handHide')perform('hide',i);
@@ -21177,8 +21314,12 @@ const SockShow=(()=>{
     if(n.hidden!==a.hidden||n.x!==a.x||n.y!==a.y)perform('move',i,[pos])
    }
   }
-  return {render,act,key,
-   invitation:()=>['Two voices, or none','“I’ll take Jam. Can you show me what Toast does next?”','Tap either puppet to chatter. A partner can move the other one at the same time or wait. Play repeats up to 24 moves, with no recording of your voices.','“One last toss, or is that the end?”'],
+  return {render,act,key,next:'[data-c=handTalk]',
+   ways:()=>[
+    editing()?['What do they toss?','handKind',[[0,'Wool',ic('wool')],[1,'A star',ic('star')],[2,'A boat',ic('boat')]],scene.visible||scene.kind?scene.kind:'']:null,
+    editing()?['How do they move?','handAim',[[0,'I drag them'],[1,'I tap a spot']],Number(aim)]:null,
+    ['Something else','handBack',[['','Make a story, or watch one']]]
+   ],
    hasWork:()=>frames.n>0,
    confirmReset(){leaveFor('story-stage',{starter:'puppets'})},
    onPause(){stop();endDrag()},
@@ -22443,7 +22584,7 @@ const TrailStage=(()=>{
  // Two people in two different places share the picture across a torn edge.
  const torn=x=>{
   const edge='M'+(x+16)+' -6L'+(x+7)+' 96 '+(x+12)+' 190 '+(x-3)+' 292 '+(x-12)+' 408';
-  return Pt(edge+'H620V-10Z','#2b3a66','opacity=".34"')+L(edge,'#fffaf0',9)+L(edge,'#e8dcc4',1.4)
+  return Pt(edge+'H1100V-10Z','#2b3a66','opacity=".34"')+L(edge,'#fffaf0',9)+L(edge,'#e8dcc4',1.4)
  };
  function markup(sc){
   const stack=sc.items.slice().sort((a,b)=>a.layer-b.layer||a.y-b.y||a.uid-b.uid);
@@ -22474,7 +22615,8 @@ const TrailStage=(()=>{
    const h=64,w=two?98:78,cx=176-w/2,y=9,each=two?41:62;
    s+='<g class="tlPuff">'+cloud(cx,y,w,h,x+27,62)+c.say.map((q,i)=>G(fit(q,each,h-15),'transform="translate('+round(cx+(i-(c.say.length-1)/2)*44)+' '+(y+h/2)+')"')).join('')+'</g>'
   }
-  return '<svg viewBox="0 0 180 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+s+'</svg>'
+  // On a low card the drawing gets smaller. It never loses the top of a head.
+  return '<svg viewBox="0 5 180 90" aria-hidden="true">'+s+'</svg>'
  }
 
  /* ---- the stories ---- */
@@ -22636,7 +22778,6 @@ const TrailStage=(()=>{
  const grand={busback:'tlDrive',busfront:'tlDrive',alley:'tlDrop',lockers:'tlDrop',porch:'tlDrop',swings:'tlDrop'};
  const foley=(name,v=0)=>{if(Play.sound&&typeof MeadowSound!=='undefined')MeadowSound.note(name,v)};
  const spoken=line=>/^“/.test(line||'')?line.replace(/[“”]/g,''):'';
- const wing=x=>x<W/2?-74:W+74;
  // Where a held thing is, in stage units, so it can travel to and from a hand.
  function inHand(p){
   const hand=A.hand(p.o),[scale,x,y]=A.props[p.prop.key],size=A.scale(p.o);
@@ -22644,7 +22785,25 @@ const TrailStage=(()=>{
  }
  function theatre(host,quiet){
   const svg=host.querySelector('svg.tlPlay');
-  let now=null,raf=0,last=0,t=0,queue=[],beat=null,parts=[],acting=null,glances=null,seed=0;
+  let now=null,raf=0,last=0,t=0,queue=[],beat=null,parts=[],acting=null,glances=null,seed=0,side=0;
+  // A low, wide stage shows more of the room on either side. It never cuts off a
+  // head, or the picture bubble above it: that is the part you can read without reading.
+  function frame(){
+   const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
+   const view=Math.max(W,NEED*w/h);side=(view-W)/2;
+   svg.setAttribute('viewBox',side?[round(-side),H-NEED,round(view),NEED].join(' '):'0 0 '+W+' '+H);
+   const box=svg.closest('.tlTheatre');if(!box)return;
+   box.style.setProperty('--k',round(W/view*1e3)/1e3);
+   // Two people close together: their names make room for each other.
+   const names=[...box.querySelectorAll('.tlWho')];
+   for(const n of names)n.style.marginLeft='';
+   if(names.length<2)return;
+   const [a,b]=names.map(n=>[n,n.offsetLeft,n.firstElementChild.offsetWidth]).sort((p,q)=>p[1]-q[1]),over=(a[2]+b[2])/2+5-(b[1]-a[1]);
+   if(over>0){a[0].style.marginLeft=-over/2+'px';b[0].style.marginLeft=over/2+'px'}
+  }
+  const wing=x=>x<W/2?-74-side:W+74+side;
+  if(typeof ResizeObserver==='function')new ResizeObserver(frame).observe(svg);
+  frame();
   const find=id=>svg.querySelector('[data-uid="'+id+'"]');
   function set(sc){svg.innerHTML=markup(sc);now=sc}
   function stop(){cancelAnimationFrame(raf);raf=0;glances?.stop();glances=null;queue=[];beat=null;parts=[];acting=null}
@@ -22739,8 +22898,8 @@ const TrailStage=(()=>{
     if(left<-1.2)n.classList.remove('tlNew');else n.style.setProperty('--at',left.toFixed(2)+'s')
    }
   }
-  return {play,still,stop,settle,get scene(){return now},get busy(){return !!raf},
-   look(x,y){const r=svg.getBoundingClientRect(),k=r.width/W;glances?.look((x-r.left)/k,H-(r.bottom-y)/k)}}
+  return {play,still,stop,settle,frame,get scene(){return now},get busy(){return !!raf},
+   look(x,y){const r=svg.getBoundingClientRect(),k=r.width/(W+2*side);glances?.look((x-r.left)/k-side,H-(r.bottom-y)/k)}}
  }
  // Where a name and a thought can sit, in hundredths of the picture's width.
  function spots(sc,names){
@@ -22749,9 +22908,10 @@ const TrailStage=(()=>{
    return p?{x:round(p.x/W*100),tall:round((H-crown(p))/W*100)}:null
   })
  }
- const print=sc=>'<svg class="tlPrint" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+markup(sc)+'</svg>';
+ // A small picture shows all of it, bubbles too, whatever shape its frame is.
+ const NEED=356,print=sc=>'<svg class="tlPrint" viewBox="0 '+(H-NEED)+' '+W+' '+NEED+'" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+markup(sc)+'</svg>';
  // A face from the same paper, for the line somebody has just said.
- const face=name=>'<svg class="tlFace" viewBox="-26 -107 52 54" aria-hidden="true">'+A.head({...cast[name],pose:'rest',feel:'curious'})+'</svg>';
+ const face=(name,feel='curious')=>'<svg class="tlFace" viewBox="-26 -107 52 54" aria-hidden="true">'+A.head({...cast[name],pose:'rest',feel})+'</svg>';
  return {scene,moment,improvise,card,print,theatre,spots,cue,face}
 })();
 
@@ -22768,15 +22928,31 @@ modules['story-stage']=(config={})=>{
  const colors={skin:A.SKIN,hc:A.HAIRC,cloth:A.CLOTH,eye:['#302032','#4a2817','#785334','#2d735d','#3c70a1','#665099']};
  const outfits={feel:A.FEEL,pose:A.poses,wear:A.WEAR,size:A.SIZE,hair:A.HAIR,glasses:[[true,'With'],[false,'Without']]};
  const extraLooks=[['wear','Outfit'],['cloth','Outfit color'],['skin','Skin'],['hair','Hair'],['hc','Hair color'],['eye','Eyes'],['size','Age'],['glasses','Glasses']];
- const bubbles=['Hello!','Can I join?','Come sit by me.','Maybe later.','Wait for me!','No, thanks.','I need help.','I’m here.','I’m not sure…','Let’s go!','I need space.','I can wait.','Is this yours?','Tell me more.','I’m sorry.','Let’s try again.','Can we stop?','I’d like a turn.','Where are you?','I’m listening.','Oh!','We did it!','I have an idea!','That hurt.','Can I have it?','I changed my mind.','Grrr…','Just watching.','My turn to talk.','Quack.'];
- const pictures=[['heart','Heart'],['question','Question'],['stop','Stop'],['lightbulb','Idea'],['paperboat','Boat'],['book','Book'],['brokenheart','Broken heart'],['ball','Ball'],['sun','Sun'],['stormcloud','Storm'],['letter','Letter'],['sock','Sock puppet']];
+ // Four things to say at a time. A page is either words or pictures.
+ const talk=[
+  ['Hello',['Hello!','Can I join?','Wait for me!','Come sit by me.']],
+  ['Feelings',null,['heart','brokenheart','sun','stormcloud']],
+  ['Let’s play',['Let’s go!','I have an idea!','I’d like a turn.','We did it!']],
+  ['Not now',['No, thanks.','I need space.','Can we stop?','Just watching.']],
+  ['Help',['I need help.','That hurt.','I’m sorry.','Let’s try again.']],
+  ['Ideas',null,['question','lightbulb','stop','letter']],
+  ['Wondering',['Where are you?','Is this yours?','I’m not sure…','Tell me more.']],
+  ['Noises',['Oh!','Grrr…','Quack.','Shh…']],
+  ['Things',null,['paperboat','ball','book','sock']]
+ ];
+ const pictures=Object.fromEntries([['heart','Heart'],['question','Question'],['stop','Stop'],['lightbulb','Idea'],['paperboat','Boat'],['book','Book'],['brokenheart','Broken heart'],['ball','Ball'],['sun','Sun'],['stormcloud','Storm'],['letter','Letter'],['sock','Sock puppet']]);
  const actions=['found a secret.','went exploring.','heard a strange sound.','wanted a friend.','needed some space.','felt left out.','asked for help.','hid for a while.','waited.','came a little closer.','met someone new.','shared an idea.','changed the plan.','said no.','made a wish.','built a home.','helped a friend.','made a mistake.','tried again.','headed home.','started to laugh.','didn’t answer.','wanted to watch.','lost a sock.','took the long way.','sent a letter.','found another door.','turned out the light.'];
  const links=['One day,','Then','Suddenly,','Meanwhile,','But','At last,'];
- const starts=['Something went missing.','A door appeared.','A visitor arrived.','It started to rain.','Everything went quiet.','There was a knock.','Things got mixed up.','Someone noticed.','They made a plan.','They took a break.','They tried another way.','To be continued…','The boat had a passenger.','Nobody knew what to say.','One sock was still missing.','A light came on.'];
+ // The storyteller's lines follow the shape of a story.
+ const tale=['How it starts','Then','They try','The end'];
+ const starts=['Something went missing.','A door appeared.','A visitor arrived.','It started to rain.',
+  'There was a knock.','Everything went quiet.','Things got mixed up.','A light came on.',
+  'Someone noticed.','They made a plan.','They took a break.','They tried another way.',
+  'To be continued…','Nobody knew what to say.','The boat had a passenger.','One sock was still missing.'];
  const flying=new Set('skye bird butterfly rocket sun star balloon plane cloud rainbow moon ghost kite paperplane'.split(' '));
  const nick={mira:'Mira',leo:'Leo',kid1:'Rae',kid2:'Eli',kid3:'Lin',kid4:'Zoe',kid5:'Max',kid6:'Sam',kid7:'Noor',kid8:'Jay',teacher:'Ms. June',marmalade:'Marmalade',fern:'Fern',pip:'Pip',skye:'Skye',captain:'Captain Frog'};
- const sections=[['place','Places','house'],['people','Cast','paw'],['prop','Things','prop'],['sky','Sky','sun'],['short','Words','book']];
- const groups={people:[['people','People'],['familiar','Pals'],['animals','Animals'],['pretend','Magic'],['here','On stage']],prop:[['prop','Props'],['home','Home'],['build','Build'],['go','Travel'],['nature','Nature'],['treasure','Finds']]};
+ const sections=[['people','Who','paw'],['prop','Things','prop'],['place','Where','house'],['speech','Talk','chat']];
+ const groups={people:[['people','People'],['familiar','Pals'],['animals','Animals'],['pretend','Magic'],['here','In the picture']],place:[['place','Places'],['sky','Sky']],prop:[['prop','To hold'],['home','Home'],['build','Build'],['go','Travel'],['nature','Nature'],['treasure','Finds']]};
  const glyphs={
   paw:'<circle cx="24" cy="31" r="10" fill="currentColor"/><circle cx="8" cy="21" r="3.5" fill="currentColor"/><circle cx="40" cy="21" r="3.5" fill="currentColor"/><circle cx="18" cy="12" r="4" fill="currentColor"/><circle cx="30" cy="12" r="4" fill="currentColor"/>',
   house:'<path d="M4 24 24 6 44 24M10 20V41H19V29H29V41H38V20"/>',
@@ -22793,6 +22969,7 @@ modules['story-stage']=(config={})=>{
   undo:'<path d="M18 8 6 20l12 12M7 20h22a12 12 0 0 1 0 24h-9"/>',
   redo:'<path d="m30 8 12 12-12 12m11-12H19a12 12 0 0 0 0 24h9"/>',
   fork:'<path d="M23 43V28L8 13V5m15 23 16-15V5M3 14l5-9 9 5m13 0 9-5 6 9"/>',
+  trash:'<path d="M10 14h28M19 14V8h10v6M14 14l2 27h16l2-27M21 21v13m6-13v13"/>',
   sunturn:'<circle cx="24" cy="24" r="11" fill="#ffcb56"/><path d="M24 2v4m0 36v4M2 24h4m36 0h4M8 8l4 4m24 24 4 4M8 40l4-4m24-24 4-4"/>',
   moon:'<path fill="#fff7d9" d="M26 5a19 19 0 1 0 16 27A18 18 0 0 1 26 5Z"/><path d="M37 5v12M31 11h12"/>',
   path:'<path d="M5 33Q4 5 22 10t-2 19Q2 44 42 31m-4-8 5 8-7 8"/>'
@@ -22800,6 +22977,7 @@ modules['story-stage']=(config={})=>{
  const ico=k=>glyphs[k]?'<svg viewBox="0 0 48 48" class="ic" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6" aria-hidden="true">'+glyphs[k]+'</svg>':icon(k);
  const btn=(c,l,v='',cls='stBtn',extra='')=>b('st'+c,l,cls,v,extra);
  const pickBtn=(c,l,v,active,cls='stBtn',extra='')=>btn(c,l,v,cls,'aria-pressed="'+!!active+'" '+extra);
+ const kinds=[['feel','Face'],['pose','Pose'],['hold','Hold'],['wear','Look'],['move','Move']];
  const page=()=>book[at],actor=()=>page()?.items.find(x=>x.uid===sel);
  const titleOf=key=>nick[key]||A.pieces[key].n;
  // What a puppet here can hold. Story Trails keeps its own small things to itself.
@@ -22815,11 +22993,13 @@ modules['story-stage']=(config={})=>{
  const fresh=(place='treehouse')=>({place,time:'day',weather:'clear',items:[],caption:'',speech:'',speaker:null,symbol:'',found:{}});
  const choices='people';
  const trayFor=sc=>sc?.place==='treehouse'&&sc.items.length?'here':choices;
- let book=[],at=0,seq=0,sel=null,mode='intro',tab=choices,style='',word='',prefix=0,subject='someone',verb=0;
+ let book=[],at=0,seq=0,sel=null,mode='intro',tab=choices,style='',word='',leaf=0,prefix=0,subject='someone',verb=0;
  let undo=[],redo=[],drag=null,drawing=null,playing=false,elapsed=0,raf=0,last=0,show=0,refs=[],example=false;
  const acts=typeof StageActing==='undefined'?null:StageActing;
  let acting=null,shot=acts?.wide,filming=null,company=null;
- let cancelPick=()=>{},stripObserver,wasReduced,promptIndex=0,settled=false,land,speech,other=null,version=0,first=true;
+ // Sun and Moon only take turns when two players ask for it.
+ let pairs=false,touched=false;
+ let cancelPick=()=>{},stripObserver,wasReduced,settled=false,land,speech,other=null,version=0,first=true;
  const boundsCache=new Map(),trayCache=new Map();
  function item(key,x,y,z){
   const p=A.pieces[key];
@@ -22861,17 +23041,14 @@ modules['story-stage']=(config={})=>{
    if(config.starter==='treehouse')return act('stSeed','quiet');
    if(config.starter==='blank')return act('stNew')
   }
-  const scene=starter(3);
-  draw('<section class="stOpening"><div class="stWelcome">'+
-   btn('Seed',PipArt.svg('0 0 800 500',picture(scene),'stArt','xMidYMid slice'),3,'stScene','aria-label="Make a picture story in the treehouse"')+
-   '<div class="stTitle">'+label('The Treehouse')+'<h2>The missing sock</h2><p>Mira has a puppet. Somewhere in here is the other sock.</p>'+
-   btn('Seed','Make a picture story',3,'primary')+
-   '<div class="stOther">'+btn('New','Start empty','','soft')+btn('Example',ico('play')+'Watch a story','','stExample')+'</div>'+
-   '</div></div><div class="stStarters"><h3>More to play</h3><div>'+
-   (typeof SockShow!=='undefined'&&typeof HandTheatre==='function'?btn('Hands','<div class="stShowPreview">'+img('valley/puppet-moon')+'<canvas id="stShowCard" width="360" height="225" aria-hidden="true"></canvas></div><span>Hand puppets</span>','','stSeed stShowCard','aria-label="Play with hand puppets, Toast and Jam"'):'')+
-   ['A rabbit in Room 12','A whale’s treasure','Someone on the moon'].map((t,i)=>btn('Seed',frame(picture(starter(i),false,true))+'<span>'+t+'</span>',i,'stSeed')).join('')+
-   '</div></div></section>')
-  if(typeof SockShow!=='undefined'&&el('stShowCard'))SockShow.card(el('stShowCard'));
+  const scene=starter(3),puppets=typeof SockShow!=='undefined'&&typeof HandTheatre==='function';
+  const door=(c,v,art,title,small,cls='',words='')=>btn(c,'<span class="stView '+cls+'">'+art+'</span><strong>'+title+'</strong><small>'+small+'</small>',v,'stDoor',words);
+  draw('<section class="stOpening"><h2>What shall we play?</h2><div class="stDoors">'+
+   (puppets?door('Hands','',img('valley/puppet-moon')+'<canvas id="stShowCard" width="360" height="225" aria-hidden="true"></canvas>','Puppets','Make them talk'):'')+
+   door('Seed',3,PipArt.svg('0 0 800 500',picture(scene),'stArt','xMidYMid slice'),'Make a story','Start in the treehouse','stScene')+
+   door('Example','',frame(picture(sample()[0],false,true)),'Watch a story','Someone lost a door')+
+   '</div>'+waysButton('More stories')+'</section>');
+  if(el('stShowCard'))SockShow.card(el('stShowCard'));
   const card=document.querySelector('.stScene'),svg=card?.querySelector('svg');
   meet(svg,scene.items);
   if(card&&company)card.onpointermove=e=>{
@@ -23093,7 +23270,7 @@ modules['story-stage']=(config={})=>{
   return {kind,i,at,sel,style,word,tab,drawing,scene:kind==='remove'?null:copy(book[i])}
  }
  function remember(before=snapshot()){
-  undo.push(before);if(undo.length>50)undo.shift();redo=[]
+  undo.push(before);if(undo.length>50)undo.shift();redo=[];touched=true
  }
  function undoOrRedo(forward){
   const src=forward?redo:undo,dst=forward?undo:redo;
@@ -23360,10 +23537,10 @@ modules['story-stage']=(config={})=>{
  }
  function setup(){
   mode='edit';playing=false;cancelAnimationFrame(raf);last=0;refs=[];land=speech=acting=filming=null;
-  draw('<div class="stRoom"><div class="stTop" id="stTop"></div><div class="stBench"><div class="stWork">'+
+  draw('<div class="stRoom"><div class="stWork">'+
    '<div class="stCanvas"><svg id="stCanvas" viewBox="0 0 800 500" role="group" aria-label="Story picture. Choose a piece to edit. Drag or use arrow keys to move it."></svg></div>'+
-   '<div id="stLine"></div><div class="stTimeline"><div id="stStrip" role="group" aria-label="Story turns"></div><div id="stDelete"></div></div></div>'+
-   '<section class="stShelf" aria-label="Picture choices"><div id="stTabs" role="group" aria-label="Story tools"></div><div id="stBar"></div><div id="stSpeaking" hidden></div><div id="stStock"></div></section></div></div>');
+   '<p id="stLine"></p><div class="stDesk"><div id="stStrip" role="group" aria-label="The pictures so far"></div><div id="stTop"></div></div></div>'+
+   '<section class="stShelf" aria-label="Picture choices"><div id="stTabs" role="group" aria-label="Story tools"></div><div id="stBar"></div><div id="stStock"></div></section>'+waysButton()+'</div>');
   const canvas=el('stCanvas'),stock=el('stStock');
   stripObserver?.disconnect();
   if(window.ResizeObserver){stripObserver=new ResizeObserver(centerFilm);stripObserver.observe(el('stStrip'))}
@@ -23528,25 +23705,22 @@ modules['story-stage']=(config={})=>{
   };
   refresh();window.scrollTo(0,0)
  }
- function header(){
-  const sc=page(),t=turn();
-  let prompt=!sc.items.length?(tab==='place'?'Choose a place to begin.':'Tap a character to add them.'):(at?'What happens next?':'Move a puppet or tap to edit.');
-  if(actor())prompt=style?'Choose a change or drag to move.':'Drag to move. Tap to edit.';
-  if(style==='feel')prompt='Choose a face for '+castName(actor())+'.';
-  if(style==='pose')prompt='Try a gesture or take a seat.';
-  if(sc.place==='treehouse'&&!sc.caption&&!style&&!word&&!actor()&&!sc.found.sock&&at===0&&sc.items.length)prompt='Can you spot the other sock?';
-  if(style==='move')prompt=drawing?'Drag or tap out a path.':'Tap an open spot to move.';
-  if(style==='hold')prompt='Pick a prop or pass one on.';
-  if(style==='duet')prompt='What will the puppets do?'
-  if(!style&&!word&&sc.items.some(q=>q.key==='chest'&&!q.open))prompt='What could be in the chest?';
-  if(!style&&!word&&sc.items.some(q=>q.key==='door'&&!q.open))prompt='What’s behind the door?';
-  if(tab==='here'&&!style&&!word)prompt=unseen(sc)?'Something’s peeking out…':sc.place==='treehouse'?'Try a puppet or move a friend.':'Find a piece, even behind another.';
-  if(isVoice()&&sc.items.length)prompt=word==='picture'?'Pick a speaker and a picture.':'Pick a speaker and a line.';
-  if(tab==='place'&&!style&&!word)prompt='Choose a setting for this turn.';
-  if(!sc.items.length&&tab==='home')prompt='Tap a piece to add it.';
-  const stUndo=(c,stack)=>btn(c,ico(c.toLowerCase())+'<span>'+c+'</span>','','stBtn stHistory','aria-label="'+c+'" '+(stack.length?'':'disabled'));
-  preserve(el('stTop'),btn('Swap',sym(t)+'<span>'+team(t)+'<span class="stLong">’s turn</span></span>','','stTurn '+(t?'moon':'sun'),'aria-label="'+team(t)+'’s turn. Switch to '+team(t+1)+'" title="Switch turns"')+'<span class="stNudge">'+prompt+'</span>'+
-   stUndo('Undo',undo)+stUndo('Redo',redo)+btn('Watch',ico('play')+'Play','','stBtn stWatch')+btn('Next',at<book.length-1?'Next page':'Next turn','','primary'));
+function header(){
+  const sc=page(),t=turn(),p=actor(),n=p&&castName(p);
+  let prompt=at?'What happens next?':'Tap a friend, or drag one.';
+  if(sc.place==='treehouse'&&!sc.found.sock&&at===0&&sc.items.length)prompt='Can you spot the other sock?';
+  if(sc.items.some(q=>q.key==='chest'&&!q.open))prompt='What could be in the chest?';
+  if(sc.items.some(q=>q.key==='door'&&!q.open))prompt='What’s behind the door?';
+  if(tab==='place')prompt='Where does it happen?';
+  else if(!sc.items.length)prompt='Who is in this picture?';
+  if(style)prompt={feel:'How does '+n+' feel?',pose:'What is '+n+' doing?',hold:'What is '+n+' holding?',duet:'What will the puppets do?',
+   move:drawing?'Drag or tap out a path.':'Drag it, or tap a new spot.'}[style]||'How does '+n+' look?';
+  if(word)prompt=!sc.items.length?'Choose someone first.':isVoice()?'Who is talking? What do they say?':'What does the storyteller say?';
+  const line=!style&&!isVoice()&&sc.caption;
+  preserve(el('stLine'),line?'<strong>'+line+'</strong>':prompt);
+  const step=(c,text)=>btn(c,ico(c.toLowerCase())+'<span>'+text+'</span>','','soft stHistory','aria-label="'+text+'"');
+  preserve(el('stTop'),(at?btn('Go',icon('back'),at-1,'circle stBefore','aria-label="Picture before"'):'')+(pairs?btn('Swap',sym(t)+'<span>'+team(t)+'</span>','','stTurn '+(t?'moon':'sun'),'aria-label="'+team(t)+'’s turn. Switch to '+team(t+1)+'"'):'')+
+   (undo.length?step('Undo','Undo'):'')+(redo.length?step('Redo','Redo'):'')+btn('Watch',ico('play')+'<span>Play</span>','','soft stWatch')+btn('Next','Next picture','','primary'));
  }
  function film(){
   const bar=el('stStrip');
@@ -23570,19 +23744,7 @@ modules['story-stage']=(config={})=>{
    node.setAttribute('aria-pressed',String(i===at));
    if(i===at)node.setAttribute('aria-label','Edit '+turnLabel(sc,i))
   }
-  const choice=other?btn('Version',ico('fork')+'<b>'+(version?'B':'A')+'</b> → '+(version?'A':'B'),'','stBtn stVersion'+(version?' stB':''),'aria-label="Switch from Story '+(version?'B':'A')+' to Story '+(version?'A':'B')+'"'):'';
-  let hint='Next turn keeps this picture.';
-  if(!page().items.length)hint=tab==='place'?'Choose a place.':'Tap to add a piece.';
-  if(page().place==='treehouse'&&page().items.length){
-   if(page().found.sock&&page().time==='day')hint='Try the hanging lantern.';
-   else if(!page().found.sock&&!actor()&&!page().caption)hint='Try the bookshelf.'
-  }
-  if(tab==='prop'&&!style)hint='Tap to add or hold to drag.';
-  if(isVoice())hint='Pick who’s talking.';
-  if(style==='hold')hint='Try giving a prop away.';
-  if(style==='duet')hint='Try a puppet wave.';
-  if(drawing)hint=Play.reduced?'Follow the dots.':'Play follows your path.';
-  preserve(el('stDelete'),choice+(book.length>1?btn('Drop','Delete turn','','text'):other?'':'<span class="stHelp">'+hint+'</span>'));
+  bar.hidden=book.length<2;
   centerFilm()
  }
  function centerFilm(){
@@ -23590,14 +23752,6 @@ modules['story-stage']=(config={})=>{
   if(mode!=='edit'||!active||!bar.clientWidth)return;
   if(active.offsetLeft<bar.scrollLeft+4||active.offsetLeft+active.offsetWidth>bar.scrollLeft+bar.clientWidth-4)
    bar.scrollLeft=Math.max(0,active.offsetLeft-bar.clientWidth/2+active.offsetWidth/2)
- }
- function drawLine(){
-  const sc=page(),p=actor();
-  const action=drawing?btn('Path','Done','','stDone'):p?btn('Style',thumb(p)+'Edit',p.o?'feel':'move','stEdit','aria-label="Edit '+castName(p)+'"'):'';
-  const caption=sc.caption||'＋ Story line';
-  const talk=pickBtn('Words',ico('chat')+'Talk','speech',word==='speech','stBtn','aria-label="Talk with a speech bubble"');
-  const show=pickBtn('Words',ico('picture'),'picture',word==='picture','stBtn stBubble','aria-label="Talk with a picture" title="Talk with a picture"');
-  preserve(el('stLine'),action+btn('Words',caption,'short','stCaption'+(sc.caption?' filled':''))+'<div class="stTalkButtons">'+talk+show+'</div>')
  }
  function refresh(){
   if(mode!=='edit')return;
@@ -23615,7 +23769,7 @@ modules['story-stage']=(config={})=>{
   }
   if(changed)canvas.innerHTML=picture(page(),true);
   meet(canvas,page().items);
-  header();drawLine();film();shelf()
+  header();film();shelf()
  }
  function measure(svg,key){
   const r=svg?.getBBox?.();
@@ -23639,7 +23793,7 @@ modules['story-stage']=(config={})=>{
  function unseen(sc){return sc.place==='treehouse'&&!sc.found.sock&&count(sc)<24}
  function peek(compact=false){
   if(!trayCache.has('peek'))trayCache.set('peek',frame(A.behindBooks(),'0 0 138 95'));
-  return btn('Find',trayCache.get('peek')+'<span>'+(compact?'Bookcase':'Peek behind the books')+'</span>'+
+  return btn('Find',trayCache.get('peek')+'<span>'+(compact?'Bookcase':'Peek<i> behind the books</i>')+'</span>'+
     (compact?'':icon('back','arrow')),'sock',compact?'stPeek small':'stPeek','aria-label="Look behind the books for the other sock"')
  }
  // Start with this room. The whole cast is still a tap away.
@@ -23647,105 +23801,94 @@ modules['story-stage']=(config={})=>{
   const items=sc.items.map(x=>pickBtn('Select',thumb(x)+'<span>'+tileLabel(castName(x))+'</span>',x.uid,x.uid===sel,'stTile','aria-label="Edit '+describe(x,sc)+' on stage"')).join('');
   const full=count(sc)>=24;
   if(trayFor(sc)!=='here'||full){
-   const hint=full?'Picture full. Remove a piece to add another.':'Choose a piece to edit, even if it’s hidden.';
-   return '<div class="stTip">'+hint+'</div>'+items
+   return (full?'<div class="stTip">This picture is full. Take one away to add another.</div>':'')+items
   }
-  const friends=sc.items.filter(puppet),night=sc.time==='night';
-  const hands=friends.map(x=>btn('Puppet',frame(A.inHand('sock',x.prop.uid),'-16 -39 36 47')+
-    '<span>'+tileLabel(castName(x))+'’s sock</span>',x.uid,'stDoll','aria-label="Play with '+castName(x)+'’s sock puppet"')).join('');
-  const objects=btn('Find',frame(A.pieces.lantern.d(),'-33 -73 66 75')+
-    (night?'Daylight':'Lantern'),'lamp','stActorAction','aria-label="'+(night?'Bring back daylight':'Light the lantern at night')+'"')+
-   (sc.found.paperboat?'':btn('Find',frame(A.pieces.paperboat.d(),'-49 -73 97 79')+'Paper boat','paperboat','stActorAction'));
-  const clue=unseen(sc)?peek():'';
-  if(friends.length<=1)return '<div class="stFirstProps">'+clue+
-   '<div class="stObjectRow">'+hands+objects+'</div></div>'+items;
-  return clue+'<div class="stRowOfSocks">'+hands+'</div>'+items+
-   '<div class="stRoomDetails">'+objects+'</div>'
+  return (unseen(sc)?peek():'')+items
  }
- function shelf(){
+function shelf(){
   const p=actor(),s=page(),bar=el('stBar'),tabs=el('stTabs'),stock=el('stStock');
-  let controls='',grid='',cls='',key='',speakers='';
+  let controls='',grid='',cls='',key='';
   const cat=Object.keys(groups).find(g=>groups[g].some(([id])=>tab===id))||tab;
-  const current=word?'short':style?'edit':cat;
-  const nav=sections.map(([k,text,glyph])=>pickBtn(k==='short'?'Words':'Tab',ico(glyph)+text,k,current===k,'stTool')).join('');
-  const tools=(items,cmd,value)=>items.map(([v,text])=>{
-   const image=cmd==='Style'?v:v==='picture'?'picture':'';
-   return pickBtn(cmd,(image?ico(image):'')+text,v,value===v,image?'stBtn stSubTool':'stBtn')
-  }).join('');
+  const current=word?'speech':style?'edit-'+p?.uid:cat;
+  // A piece in hand replaces the four drawers with its own name.
+  const voices=()=>'<div class="stSpeakers" role="group" aria-label="Who’s talking?">'+s.items.map(x=>pickBtn('Speaker',thumb(x)+'<span>'+castName(x)+'</span>',x.uid,isVoice()&&x.uid===sel,'stWho','aria-label="Let '+castName(x)+' speak"')).join('')+
+   pickBtn('Words',ico('book')+'<span>Storyteller</span>','short',!isVoice(),'stWho stTeller','aria-label="The storyteller"')+'</div>'+btn('Tray','Done','','primary stDone');
+  const nav=word?voices():style&&p?'<strong class="stName">'+thumb(p)+'<span>'+castName(p)+'</span></strong>'+(undo.length?btn('Undo',ico('undo'),'','circle stHeldUndo','aria-label="Undo"'):'')+btn('Remove',ico('trash')+'<span>Take away</span>','','soft stAway')+btn('Tray','Done','','primary stDone'):
+   sections.map(([k,text,glyph])=>pickBtn(k==='speech'?'Words':'Tab',ico(glyph)+text,k,current===k,'stTool')).join('');
+  // One set at a time, with an arrow either side.
+  const stepper=(list,cmd,value)=>{
+   const i=Math.max(0,list.findIndex(([v])=>v===value));
+   const go=d=>{const [v,text]=list[(i+d+list.length)%list.length];return btn(cmd,icon('back',d>0?'arrow':''),v,'circle stGo','aria-label="'+text+'"')};
+   return go(-1)+'<strong>'+list[i][1]+'</strong>'+go(1)
+  };
+  const tools=(items,cmd,value)=>items.map(([v,text])=>pickBtn(cmd,ico(v)+text,v,value===v,'stBtn stSubTool')).join('');
   const info=t=>'<div class="stTip">'+t+'</div>';
-  const select=(k,list,value)=>'<label>'+(k==='Change'?'<span class="sr">Change appearance</span>':k)+'<select data-select="'+k+'">'+list.map(([v,text])=>'<option value="'+v+'" '+(String(v)===String(value)?'selected':'')+'>'+text+'</option>').join('')+'</select></label>';
-  const receiverList=source=>{
+  const select=(k,list,value)=>'<label>'+k+'<select data-select="'+k+'">'+list.map(([v,text])=>'<option value="'+v+'" '+(String(v)===String(value)?'selected':'')+'>'+text+'</option>').join('')+'</select></label>';
+  const receiverList=(source,brief)=>{
    const seat=!!A.seats[source.key],list=s.items.filter(q=>q!==source&&q.o&&!(seat?q.seat:q.prop));
-   return list.length?'<div class="stSpeakers stGive"><strong>'+(seat?'Seat':'Give to')+'</strong>'+list.map(q=>btn('Give',thumb(q)+castName(q),q.uid,'stWho')).join('')+'</div>':''
+   return list.length?'<div class="stSpeakers stGive">'+(brief?icon('back','arrow'):'<strong>'+(seat?'Seat':'Give to')+'</strong>')+list.map(q=>btn('Give',thumb(q)+castName(q),q.uid,'stWho','aria-label="'+(seat?'Seat ':'Give it to ')+castName(q)+'"')).join('')+'</div>':''
   };
   if(word){
-   key='words-'+word;cls='stPhrases';
-   controls=tools([['short','Lines'],['speech','Talk'],['picture','Pictures'],['sentence','Build a line']],'Words',word);
-   const clear=btn('ClearLine','Clear','','text');
-   if(isVoice()){
-    if(s.items.length){
-     speakers='<div class="stSpeakerRow"><div class="stSpeakers" role="group" aria-label="Who’s talking?">'+s.items.map(x=>pickBtn('Speaker',thumb(x)+castName(x),x.uid,x.uid===sel,'stWho','aria-label="Let '+castName(x)+' speak"')).join('')+'</div>';
-     speakers+=(speechText(s)?clear:'')+'</div>';
-     if(word==='picture'){
-      cls='stSymbols';
-      grid+=pictures.map(([id,name])=>pickBtn('Symbol',token(id)+'<span>'+name+'</span>',id,id===s.symbol&&sel===s.speaker,'stTile')).join('')
-     }else grid+=bubbles.map(z=>pickBtn('Say',z,z,z===s.speech&&sel===s.speaker)).join('')
-    }else grid=info('Who’s talking? Choose a character first.')+btn('Tab','Add a character','people','primary')
+   key='words-'+word+leaf;cls='stPhrases stFour';
+   if(word==='sentence'){
+    // A line put together from three parts, for older writers. It lives in More ways to play.
+    cls='stSentence';controls='<strong>Build a line</strong>';
+    const actors=[['someone','someone'],['they','they'],...s.items.map(u=>[u.uid,asSubject(u)])];
+    if(!actors.some(v=>String(v[0])===String(subject)))subject='someone';
+    grid=select('Start',links.map((v,i)=>[i,v]),prefix)+select('Who',actors,subject)+select('Action',actions.map((v,i)=>[i,v]),verb)+btn('Compose','Add to story','','soft')
+   }else if(isVoice()){
+    const [,lines,signs]=talk[leaf];
+    controls=stepper(talk.map(([name],i)=>[i,name]),'Leaf',leaf);
+    if(signs)cls='stFour';
+    grid=signs?signs.map(id=>pickBtn('Symbol',token(id)+'<span>'+pictures[id]+'</span>',id,id===s.symbol&&sel===s.speaker,'stTile')).join(''):
+     lines.map(z=>pickBtn('Say',z,z,z===s.speech&&sel===s.speaker)).join('')
    }else{
-    if(s.caption)grid='<div class="stSpoken"><strong>Story line</strong>'+clear+'</div>';
-    if(word==='short')grid+=starts.map((z,i)=>pickBtn('Quick',z,i,z===s.caption)).join('');
-    else{
-     cls='stSentence';
-     const actors=[['someone','someone'],['they','they'],...s.items.map(u=>[u.uid,asSubject(u)])];
-     if(!actors.some(v=>String(v[0])===String(subject)))subject='someone';
-     grid+=select('Start',links.map((v,i)=>[i,v]),prefix)+select('Who',actors,subject)+select('Action',actions.map((v,i)=>[i,v]),verb)+btn('Compose','Add to story','','primary')
-    }
+    controls=stepper(tale.map((name,i)=>[i,name]),'Leaf',leaf);
+    grid=range(4).map(i=>pickBtn('Quick',starts[leaf*4+i],leaf*4+i,starts[leaf*4+i]===s.caption)).join('')
    }
   }else if(style==='duet'&&puppet(p)){
-   // The matching socks have a small stage of their own. Keep the first
-   // invitation visual, while leaving the full wardrobe one button away.
+   // The matching socks have a small stage of their own.
    const next=partner(p);
    key='duet-'+p.uid;cls='stDuo';
-   controls='<strong class="stPuppeteer">'+thumb(p)+castName(p)+'</strong>'+
-    btn('Style',ico('hold')+'More props','hold','stBtn')+btn('Tray','Done','','stDone');
+   controls=tools(kinds,'Style','hold');
    const wave=frame(A.inHand('sock',p.prop.uid,true),'-17 -39 37 47');
    grid=pickBtn('Sock',wave+'<span>Wave</span>','wave',p.prop.waving,'stTile','aria-label="Wave the sock puppet"')+
     ['heart','question'].map(id=>pickBtn('Sock',token(id)+'<span>'+(id==='heart'?'Heart':'Question')+'</span>',id,sockTalk(s,p)&&s.symbol===id,'stTile')).join('')+
     '<div class="stSpoken">'+(at===book.length-1&&book.length<32?
-     next?btn('Reply',thumb(next)+castName(next)+'’s turn →','','stWho stReply','aria-label="Make the next turn with '+castName(next)+'"'):unseen(s)?peek(true):'':'')+
-    btn('Release','Put down','','text')+'</div>'
+     next?btn('Reply',thumb(next)+castName(next)+' answers','','stWho stReply','aria-label="Make the next turn with '+castName(next)+'"'):unseen(s)?peek(true):'':'')+
+    btn('Release','Put down','','soft')+'</div>'
   }else if(style&&p){
    key=style+'-'+p.uid;
    const look=extraLooks.some(([k])=>style===k),props=!!p.prop;
    const hasBox=!!A.open[p.key];
-   controls=(p.o?tools([['feel','Face'],['pose','Pose'],['hold','Hold'],['wear','Look']],'Style',look?'wear':style):
-    p.mood?pickBtn('Style',ico('feel')+'Face','feel',style==='feel','stBtn stSubTool'):hasBox?btn('Reveal',(p.open?'Close ':'Open ')+p.key,'','stBtn stOpen'):'')+
-    pickBtn('Style',ico('move')+'Move','move',style==='move','stBtn stSubTool')+(!p.o?btn('Tray','Done','','stDone'):'');
+   controls=p.o?tools(kinds,'Style',look?'wear':style):
+    (p.mood?tools([['feel','Face'],['move','Move']],'Style',style):'')+(hasBox?btn('Reveal',(p.open?'Close ':'Open ')+p.key,'','stBtn stOpen'):'');
    if(style==='move'){
-    cls='stPhrases';
+    cls='stMoves';
     if(!p.o&&(A.props[p.key]||A.seats[p.key]))grid+=receiverList(p);
     if(p.open&&p.key==='chest'){
-     grid+='<div class="stSpoken"><strong>Inside the chest</strong>'+(p.inside?btn('Take','Take out','','stBtn'):'')+'</div><div class="stContents">'+
+     grid+='<div class="stSpoken"><strong>Inside the chest</strong>'+(p.inside?btn('Take','Take out','','soft'):'')+'</div><div class="stContents">'+
       A.contents.map(id=>pickBtn('Inside',token(id),id,p.inside===id,'stTile','aria-label="Put '+titleOf(id)+' in the chest"')).join('')+'</div>'
     }
-    if(!drawing)grid+=p.path?(Play.reduced?'':btn('PlayPath',ico('play')+'Try this path','','stBtn stLaunch')):launchButton(p);
-    grid+='<div class="stRoute">'+pickBtn('Path',ico('path')+(drawing?'Finish path':'Draw a path'),'',!!drawing)+
-     (p.path?btn('ClearPath','Clear path','','text'):'')+'</div>'+
-     info(drawing?'Drag your piece or tap spots to draw a path.':p.path?(Play.reduced?'Motion is off. The dots show the path.':'Play follows this path. Drag the piece to move its path, too.'):'Drag or tap an open spot to move.')+
-     [['more','＋ Bigger'],['less','− Smaller'],['flip','Flip'],['copy','Duplicate'],['front','Bring to front'],['back','Send to back'],['left','← Left'],['right','Right →'],['up','↑ Up'],['down','↓ Down']].map(([k,l])=>btn('Adjust',l,k)).join('')
+    if(drawing)grid+=btn('Path','Finish the path','','primary');
+    else{
+     const same=thumb(p);
+     grid+=p.path?(Play.reduced?'':btn('PlayPath',ico('play')+'Try this path','','stBtn stLaunch')):launchButton(p);
+     grid+=[['less','Smaller'],['more','Bigger'],['flip','Flip']].map(([k,l])=>btn('Adjust','<i class="stSame '+k+'">'+same+'</i><span>'+l+'</span>',k,'stTile')).join('')+
+      btn(p.path?'ClearPath':'Path',ico('path')+'<span>'+(p.path?'No path':'Make a path')+'</span>','','stTile')
+    }
    }else if(style==='hold'){
-    if(props)grid='<div class="stSpeakerRow stHeldRow">'+(receiverList(p)||'<strong>'+titleOf(p.prop.key)+'</strong>')+btn('Release','Put down','','text')+'</div>';
-    else grid=info('Pick something for '+castName(p)+' to hold.');
-    if(puppet(p))grid+=btn('Style',ico('chat')+'Sock show','duet','stBtn stLaunch');
-    if(props)grid+=launchButton(p.prop);
+    // What this thing can do comes in one row. The rest of the drawer is things to hold.
+    if(props)grid='<div class="stSpeakerRow stHeldRow">'+(puppet(p)?btn('Style',ico('chat')+'Sock show','duet','stBtn stLaunch'):'')+launchButton(p.prop)+receiverList(p,true)+btn('Release','Put down','','soft')+'</div>';
     grid+=holdable().map(id=>pickBtn('Prop',token(id)+'<span>'+titleOf(id)+'</span>',id,p.prop?.key===id,'stTile','aria-label="Hold '+titleOf(id)+'"')).join('')
    }else if(style==='feel'&&p.mood){
     grid=A.puppetFeel.map(([id,text])=>pickBtn('Paint',frame(A.pieces[p.key].d(id),A.puppetFaces[p.key])+'<span>'+text+'</span>',id,p.mood===id,'stTile')).join('')
    }else if(colors[style]){
     cls='stColors';grid=colors[style].map((color,i)=>pickBtn('Paint','<i style="background:'+color+'"></i>',color,p.o[style]===color,'stChip','aria-label="Shade '+(i+1)+'"')).join('')
    }else{
+    let seats='';
     if(style==='pose'){
-     grid='<div class="stSpoken stSeat">'+(p.seat?'<strong>'+titleOf(p.seat.key)+'</strong>'+btn('Stand','Leave seat','','text'):
+     seats='<div class="stSpoken stSeat">'+(p.seat?'<strong>'+titleOf(p.seat.key)+'</strong>'+btn('Stand','Get up','','soft'):
       '<strong>Sit in</strong>'+Object.entries(A.seats).map(([id,name])=>btn('Seat',name,id)).join(''))+'</div>'
     }
     const options=style==='pose'&&p.seat?outfits.pose.filter(([pose])=>!['walk','rest','tiptoe'].includes(pose)):outfits[style];
@@ -23754,13 +23897,13 @@ modules['story-stage']=(config={})=>{
      if(style==='pose'&&['walk','rest','tiptoe'].includes(v))delete next.seated;
      const seat=next.seated&&p.seat?A.seat(next,p.seat.key):'';
      return pickBtn('Paint',frame(head?A.head(next):seat+A.person(next),head?'-27 -109 54 61':'-51 -118 102 123')+'<span>'+text+'</span>',v,p.o[style]===v,'stTile')
-    }).join('')
+    }).join('')+seats
    }
-   grid='<div class="stSelected">'+(look?select('Change',extraLooks,style):'<strong>'+thumb(p)+castName(p)+'</strong>')+btn('Remove','Remove','','text')+(p.o?btn('Tray','Done','','stDone'):'')+'</div>'+grid
+   if(look)grid='<div class="stLook">'+stepper(extraLooks,'Style',style)+'</div>'+grid
   }else{
    key=tab;
    if(tab==='place'){
-    controls=info('Where does this part happen?');
+    controls=stepper(groups.place,'Tab',tab);
     cls='stPlaces';grid=A.places.map(k=>{
      const id='place-'+k.id;
      if(!trayCache.has(id))trayCache.set(id,frame(k.d('day','clear',true))+'<span>'+k.n+'</span>');
@@ -23768,13 +23911,13 @@ modules['story-stage']=(config={})=>{
     }).join('')
    }else if(tab==='sky'){
     const spot=A.place(s.place),weather=!spot.inside||spot.window;
-    controls=info(spot.fixed?'This place has its own sky.':weather?'Pick a time and weather.':'Choose a time of day.');
-    grid=spot.fixed?btn('Tab','Change place','place','stBtn'):A.TIME.map(([v,l])=>pickBtn('Time',A.skyIcon('time',v)+l,v,s.time===v,'stTile')).join('')+
+    controls=stepper(groups.place,'Tab',tab);
+    grid=spot.fixed?info('This place has its own sky.'):A.TIME.map(([v,l])=>pickBtn('Time',A.skyIcon('time',v)+l,v,s.time===v,'stTile')).join('')+
      (weather?A.WEATHER.map(([v,l])=>pickBtn('Weather',A.skyIcon('w',v)+l,v,s.weather===v,'stTile')).join(''):'')
    }else{
-    controls=tools(groups[cat],'Tab',tab);
+    controls=stepper(groups[cat],'Tab',tab);
     if(tab==='here'){
-     if(!s.items.length)grid=info('Your cast and props will appear here.')+btn('Tab','Add a character','people','primary');
+     if(!s.items.length)grid=btn('Tab','Choose someone','people','primary');
      else{
       if(s.place==='treehouse')cls='stRoomTray';
       grid=playHere(s)
@@ -23784,20 +23927,21 @@ modules['story-stage']=(config={})=>{
       const ids=tab==='prop'?holdable():A.order.filter(id=>!excluded.has(id)&&A.pieces[id].cat===tab);
       trayCache.set(tab,ids.map(paletteItem).join(''))
      }
-     grid=(tab==='prop'?info('Tap a prop. Then choose who holds it.'):'')+trayCache.get(tab)
+     grid=trayCache.get(tab)
     }
    }
   }
   const offset=stock.scrollTop,same=stock.dataset.key===key;
-  if(tabs.dataset.active!==current){preserve(tabs,nav);tabs.dataset.active=current}
-  preserve(bar,controls);
-  const talking=el('stSpeaking');
-  if(talking._content!==speakers){
-   talking.hidden=!speakers;
-   preserve(talking,speakers);talking._content=speakers;
-   const bar=talking.querySelector('.stSpeakers'),active=bar?.querySelector('[aria-pressed=true]');
-   if(active)bar.scrollLeft=Math.max(0,active.offsetLeft+(active.offsetWidth-bar.clientWidth)/2)
+  if(tabs.dataset.active!==current||style||word){
+   const row=tabs.querySelector?.('.stSpeakers'),was=row?.scrollLeft||0;
+   tabs.className=word||nav.includes('stName')?'stHeld':'';preserve(tabs,nav);tabs.dataset.active=current;
+   const now=word?tabs.querySelector?.('.stSpeakers'):null,active=now?.querySelector('[aria-pressed=true]');
+   if(active){
+    now.scrollLeft=was;
+    if(active.offsetLeft<was||active.offsetLeft+active.offsetWidth>was+now.clientWidth)now.scrollLeft=active.offsetLeft+(active.offsetWidth-now.clientWidth)/2
+   }
   }
+  preserve(bar,controls);
   if(!same||stock._grid!==grid){
    stock.className=cls;preserve(stock,grid);fitTiles(stock);stock._grid=grid;
    stock.dataset.key=key;stock.scrollTop=same?offset:0;
@@ -23805,7 +23949,6 @@ modules['story-stage']=(config={})=>{
   stock.onchange=e=>{
    if(!e.target.matches('select'))return;
    const id=e.target.dataset.select,v=e.target.value;
-   if(id==='Change'){style=v;shelf();stock.querySelector('[data-select="Change"]').focus({preventScroll:true})}
    if(id==='Start')prefix=+v;
    if(id==='Who')subject=v;
    if(id==='Action')verb=+v
@@ -23817,7 +23960,7 @@ modules['story-stage']=(config={})=>{
  }
  function ask(reason){
   const [heading,desc,cmd,confirm]={
-   drop:['Delete this turn?','The other pictures will stay in order.','stDelete','Delete turn'],
+   drop:['Take this picture out?','The other pictures stay.','stDelete','Take it out'],
    leave:['Put the story away?','Leaving clears '+(other?'both versions of your story.':'every picture and line in this story.'),'home','Clear and leave'],
    reset:['Start a new story?','This will clear '+(other?'both versions of your story.':'the pictures and lines from this story.'),'stReset','Start fresh']
   }[reason];
@@ -23854,35 +23997,27 @@ modules['story-stage']=(config={})=>{
   if(panel.hidden){panel.textContent='';return}
   const sc=book[show],cast=sc.items.filter(o=>o.o||A.pieces[o.key].live);
   const lead=cast.find(o=>o.uid===sc.speaker)||cast[0],friend=cast.find(o=>o!==lead);
-  const prompts=[
-   ...(example&&mode==='ending'?['What happens when they open the door?']:[]),
-   lead?'What might '+asSubject(lead,sc)+' be thinking?':'What do you notice first?',
-   ...(friend?['What might '+asSubject(friend,sc)+' say?']:[]),
-   ...(show?['What changed since the last picture?']:[]),
-   'Can you show this part without words?',
-   'What else could happen next?'
-  ];
-  preserve(panel,'<p role="status">'+prompts[promptIndex%prompts.length]+'</p>'+btn('Prompt','Another idea','','text')+btn('Discuss','Look back')+
-   (other?btn('Version',ico('fork')+'Watch '+(version?'A':'B')):btn('Fork',ico('fork')+'Try another ending','','stBtn','title="Make a second story from this turn. The first stays here."')))
+  const prompts=[lead?'What might '+asSubject(lead,sc)+' be thinking?':'What do you notice first?',
+   ...(friend?['What might '+asSubject(friend,sc)+' say?']:[]),'What could happen next?'];
+  preserve(panel,'<p role="status">'+(example&&mode==='ending'?'What happens when they open the door?':prompts[show%prompts.length])+'</p>')
  }
  function controls(){
   const finished=mode==='ending';
   invite();
-  const pieces=btn('Prev','‹','','stBtn','aria-label="Previous picture" '+(show<1?'disabled':''))+
-   '<b>'+(other?(version?'B · ':'A · '):'')+(show+1)+' / '+book.length+'</b>'+
-   btn('Forward','›','','stBtn','aria-label="Next picture" '+(show>=book.length-1?'disabled':''));
-  const action=finished?btn('Replay','Watch again','','primary'):btn('Toggle',playing?'Pause & talk':'Play story','','primary');
+  const label=finished?ico('again')+'Watch again':playing?icon('pause')+'Pause':ico('play')+'Play';
   // After the last picture the players stay in character. A pause holds.
   for(const id of ['stMovie','stBack'])el(id)?.classList.toggle('stStill',!playing&&!(finished&&acting));
   const bar=el('stPlayback'),toggle=bar.querySelector('[data-c="stToggle"]');
+  el('stDots').innerHTML=book.length>1?book.map((_,i)=>'<i'+(i===show?' class="on"':'')+'></i>').join(''):'';
   if(!finished&&toggle){
-   bar.querySelector('b').textContent=(other?(version?'B · ':'A · '):'')+(show+1)+' / '+book.length;
    bar.querySelector('[data-c="stPrev"]').disabled=show===0;
    bar.querySelector('[data-c="stForward"]').disabled=show===book.length-1;
-   toggle.textContent=playing?'Pause & talk':'Play story';return
+   if(toggle._word!==label){toggle._word=label;toggle.innerHTML=label}return
   }
   const refocus=finished&&document.activeElement===toggle&&toggle?.matches(':focus-visible');
-  preserve(el('stPlayback'),'<div class="stPages">'+pieces+'</div>'+action+btn('Edit',example?'Use this story':'Edit story')+(example?btn('New','New story','','text'):''))
+  const step=(c,name,off)=>btn(c,icon('back',c==='Forward'?'arrow':''),'','circle','aria-label="'+name+'" '+(off?'disabled':''));
+  preserve(bar,step('Prev','Picture before',show<1)+(finished?btn('Replay',label,'','primary big'):btn('Toggle',label,'','primary big'))+
+   step('Forward','Next picture',show>=book.length-1)+btn('Edit','Change it','','soft'));
   if(refocus)focusAt('[data-c="stReplay"]')
  }
  // A route is sampled by distance, so pausing a finger while drawing
@@ -23964,16 +24099,16 @@ modules['story-stage']=(config={})=>{
   list.exchange(0,false);id=requestAnimationFrame(frame)
  }
  function play(n,auto=true){
-  stripObserver?.disconnect();clearTools();mode='watch';show=n;elapsed=0;playing=auto;last=0;promptIndex=0;settled=false;cancelAnimationFrame(raf);
+  stripObserver?.disconnect();clearTools();mode='watch';show=n;elapsed=0;playing=auto;last=0;settled=false;cancelAnimationFrame(raf);
   const sc=book[show],previous=book[show-1];
   // Leave controls mounted so a button press can span two pictures.
-  if(!el('stMovie'))draw('<section class="stCinema"><div class="stProjector"><div class="stScreen"><svg id="stBack" viewBox="0 0 800 500" aria-hidden="true"></svg><svg id="stMovie" viewBox="0 0 800 500" role="img"></svg></div><div id="stTimer"><i></i></div></div><div class="stConsole"><div class="stSub"></div><div id="stPlayback"></div><div id="stInvite" hidden></div></div></section>');
+  if(!el('stMovie'))draw('<section class="stCinema"><div class="stProjector"><div class="stScreen"><svg id="stBack" viewBox="0 0 800 500" aria-hidden="true"></svg><svg id="stMovie" viewBox="0 0 800 500" role="img"></svg></div><div id="stTimer"><i></i></div></div><div class="stConsole"><div class="stSub"></div><div id="stInvite" hidden></div><div id="stDots" aria-hidden="true"></div><div id="stPlayback"></div>'+waysButton()+'</div></section>');
   company?.stop();company=null;
   const movie=el('stMovie'),back=el('stBack'),speaker=sc.items.find(x=>x.uid===sc.speaker);
   const line=spoken(speaker,sc);
   movie.setAttribute('aria-label','Turn '+(n+1)+' in '+A.place(sc.place).n+'. '+sc.items.map(x=>describe(x,sc)).join('. ')+'. '+line);
   back.innerHTML=scenery(sc);movie.innerHTML=players(sc);
-  document.querySelector('.stSub').innerHTML=sym(sc.team??n)+'<p>'+(sc.caption||line)+'</p>';
+  document.querySelector('.stSub').innerHTML=(pairs?sym(sc.team??n):'')+'<p>'+(sc.caption||line)+'</p>';
   refs=auto&&!Play.reduced?animation(movie,sc,previous):[];
   if(previous&&auto&&!Play.reduced&&(previous.place!==sc.place||previous.time!==sc.time)){
    back.querySelector('.stLand').insertAdjacentHTML('afterend','<g class="stOld">'+bg(previous)+'</g>')
@@ -24037,12 +24172,6 @@ modules['story-stage']=(config={})=>{
   }
   if(playing)raf=requestAnimationFrame(tick)
  }
- function reflect(){
-  modal('<h2>Look back together</h2><p>Which part would you like to see again?</p><div class="stRevisit">'+
-   book.map((p,i)=>btn('Revisit',print(p)+'Turn '+(i+1),i,'stTile','aria-label="See turn '+(i+1)+' in '+A.place(p.place).n+'"')).join('')+'</div>'+b('resume','Done','primary'))
- }
-
-
  function focusAt(...paths){
   for(const path of paths){
    const node=path&&document.querySelector(path);
@@ -24058,19 +24187,19 @@ modules['story-stage']=(config={})=>{
  // replaces its own controls. Pointer input stays where the player put it.
  function act(c,v,target,event){
   if(c==='stHands'){leaveFor('story-stage',{starter:'puppets'});return}
-  const panelKey=!event&&['stDelete','stRevisit'].includes(c)&&document.activeElement?.matches('button:focus-visible');
+  const panelKey=!event&&c==='stDelete'&&document.activeElement?.matches('button:focus-visible');
   if(event?.detail!==0&&!panelKey)return action(c,v);
-  const fromLine=!!target?.closest('#stLine,#stTabs');
-  const who=actor()?.uid;
+  const fromLine=!!target?.closest('#stTabs');
+  const who=actor()?.uid,arrow=target?.matches?.('.stGo')?(target.previousElementSibling?'last':'first'):'';
   action(c,v);
   if(paused||mode==='closed'||mode==='intro')return;
   const tool='#stBar [aria-pressed="true"]',tile='#stStock button:not(:disabled)';
   const piece=id=>id?'#stCanvas [data-piece="'+id+'"]':'#stCanvas [data-piece]';
   const page='#stStrip [aria-pressed="true"]',toggle='#stPlayback [data-c="stToggle"]';
+  if(arrow)return focusAt('#stBar .stGo:'+arrow+'-child',tile);
   if(c==='stSeed'||c==='stNew')return focusAt(piece(),tile);
-  if(c==='stWatch'||c==='stReplay'||c==='stRevisit'||c==='stExample')return focusAt(toggle);
+  if(c==='stWatch'||c==='stReplay'||c==='stExample')return focusAt(toggle);
   if(c==='stEdit'||c==='stFork')return focusAt(page,piece(),tile);
-  if(c==='stVersion')return focusAt('.stVersion',toggle);
   if(c==='stFind'&&v==='lamp')return focusAt('[data-c="stFind"][data-v="lamp"]',tile);
   if(c==='stReply'||c==='stPuppet'||(c==='stFind'&&style==='duet')||(c==='stStyle'&&style==='duet'))return focusAt(tile);
   if(c==='stAdd'||c==='stTray'||c==='stTake')return focusAt(piece(sel||who),tile);
@@ -24086,29 +24215,27 @@ modules['story-stage']=(config={})=>{
  function action(c,v){
   if(!c.startsWith('st')||drag||mode==='closed')return;
   stopPreview();cancelPick();
-  if(c==='stDelete'||c==='stReset'||c==='stRevisit')closePanel();
+  if(c==='stDelete'||c==='stReset')closePanel();
   const p=actor(),s=page();
   switch(c.slice(2)){
    case 'Reset':openGame('story-stage');return;
    case 'Seed':case 'New':case 'Example':
-    example=c==='stExample';book=example?sample():[c==='stSeed'?starter(v==='quiet'?3:+v):fresh()];
+    example=c==='stExample';touched=false;book=example?sample():[c==='stSeed'?starter(v==='quiet'?3:+v):fresh()];
     if(v==='quiet')book[0].caption='';
     at=version=prefix=verb=0;undo=[];redo=[];other=null;subject='someone';clearTools();
     tab=c==='stNew'?'place':trayFor(page());
     if(example)play(0);else setup();return;
    case 'Watch':case 'Replay':play(0);return;
-   case 'Revisit':play(+v,false);return;
    case 'Toggle':
     if(!playing&&!elapsed&&!refs.length){play(show);return}
     playing=!playing;last=0;cancelAnimationFrame(raf);controls();
     if(playing)tick(0);else if(typeof MeadowSound!=='undefined')MeadowSound.stop();
     return;
-   case 'Prompt':promptIndex++;invite();return;
    case 'Prev':case 'Forward':play(clamp(show+(c==='stPrev'?-1:1),0,book.length-1),false);return;
    case 'Edit':at=show;prefix=at?1:0;example=false;tab=trayFor(page());setup();return;
-   case 'Discuss':reflect();return;
+   case 'Pairs':pairs=!!+v;if(mode==='edit')break;return;
    case 'Fork':fork();return;
-   case 'Version':changeVersion();return;
+   case 'Version':if(v===''||+v!==version)changeVersion();return;
    case 'Go':turnTo(+v);return;
    case 'Swap':remember();s.team=1-turn();tell(team(s.team)+'’s turn.');break;
    case 'Reply':case 'Next':{
@@ -24205,17 +24332,33 @@ modules['story-stage']=(config={})=>{
     if(s.speaker===sel){s.speech=s.symbol='';s.speaker=null;delete s.mouth}
     clearTools();break;
    case 'Words':
+    if(v==='none'){remember();s.caption='';clearTools();break}
     if(p)subject=p.uid;
-    if((v==='speech'||v==='picture')&&!p)sel=s.speaker??s.items[0]?.uid??null;
-    word=v;style='';drawing=null;break;
+    // With nobody in the picture yet, the storyteller can still begin.
+    if((v==='speech'||v==='picture')&&!s.items.length)v='short';
+    if((v==='speech'||v==='picture')&&!p)sel=s.speaker??s.items[0].uid;
+    word=v;style='';drawing=null;
+    if(v==='short')leaf=s.caption&&starts.includes(s.caption)?Math.floor(starts.indexOf(s.caption)/4):Math.min(at,1);
+    else if(v!=='sentence'){
+     const said=talk.findIndex(([,lines,signs])=>s.symbol?signs?.includes(s.symbol):lines?.includes(s.speech));
+     leaf=said>=0?said:v==='picture'?1:0;word=talk[leaf][2]?'picture':'speech'
+    }
+    break;
+   case 'Leaf':
+    leaf=+v;if(isVoice())word=talk[leaf][2]?'picture':'speech';
+    tell(isVoice()?talk[leaf][0]:tale[leaf]);break;
    case 'Speaker':
     if(speechText(s)&&s.speaker!==+v){remember();s.speaker=+v;delete s.mouth}
-    sel=+v;break;
-   case 'Say':case 'Symbol':
+    sel=+v;
+    if(!isVoice())return action('stWords','speech');
+    break;
+   case 'Say':case 'Symbol':{
     if(!p)return;
-    remember();s.speaker=sel;delete s.mouth;s.speech=c==='stSay'?v:'';s.symbol=c==='stSymbol'?v:'';
-    tell(spoken(p,s));break;
-   case 'Quick':remember();s.caption=starts[+v];tell(s.caption);break;
+    // The same line again takes it back.
+    const off=s.speaker===sel&&(c==='stSay'?s.speech:s.symbol)===v;
+    remember();delete s.mouth;s.speaker=off?null:sel;s.speech=c==='stSay'&&!off?v:'';s.symbol=c==='stSymbol'&&!off?v:'';
+    tell(off?'Taken away.':spoken(p,s));break}
+   case 'Quick':remember();s.caption=s.caption===starts[+v]?'':starts[+v];tell(s.caption||'Taken away.');break;
    case 'Compose':{
     remember();const who=s.items.find(q=>q.uid===+subject);
     s.caption=links[prefix]+' '+(who?asSubject(who):subject)+' '+actions[verb];tell(s.caption);break}
@@ -24243,15 +24386,33 @@ modules['story-stage']=(config={})=>{
   if(!dir&&!isVoice())focusAt('#stBar [aria-pressed="true"]');
   else el('stCanvas').querySelector('[data-piece="'+sel+'"]')?.focus({preventScroll:true})
  }
- return {render:sheet,act,key,hasWork:()=>book.length>0,
-  confirmLeave(){book.length?ask('leave'):openGame()},
-  confirmReset(){book.length?ask('reset'):openGame('story-stage')},
+// The other pictures to begin from, and whatever is only wanted now and then.
+ function ways(){
+  const sc=page(),p=actor();
+  const endings=other?['Which ending?','stVersion',[[0,'The first one'],[1,'The other one']],version]:null;
+  if(mode==='intro')return [
+   ['Pictures to start from','stSeed',['A rabbit in Room 12','A whale’s treasure','Someone on the moon'].map((t,i)=>[i,t,frame(picture(starter(i),false,true))])],
+   ['Or make it all yourself','stNew',[['','An empty stage']]]
+  ];
+  if(mode!=='edit')return [endings||['The ending','stFork',[['','Try another ending']]]];
+  return [
+   p?[castName(p),'stAdjust',[['copy','Make another'],['front','In front'],['back','Behind']]]:null,
+   ['Who is making it?','stPairs',[[0,'All together'],[1,'Sun and Moon take turns']],Number(pairs)],
+   endings,
+   ['A story line','stWords',[['sentence','Build one'],...(sc?.caption?[['none','Take it away']]:[])]],
+   book.length>1?['This picture','stDrop',[['','Take it out']]]:null
+  ]
+ }
+ const next=()=>mode==='intro'?'.stDoor':mode==='edit'?page().items.length?'[data-c=stNext]':'.stTile':'#stPlayback .primary';
+ return {render:sheet,act,key,ways,next,hasWork:()=>touched,
+  confirmLeave(){touched?ask('leave'):openGame()},
+  confirmReset(){touched?ask('reset'):openGame('story-stage')},
   onPause(){wasReduced=Play.reduced;last=0;cancelAnimationFrame(raf);stopPreview();cancelPick();cancelDrag()},
   onResume(){if(playing||mode==='ending'&&acting){last=0;cancelAnimationFrame(raf);tick(0)}else if(mode==='edit'&&style==='move'&&wasReduced!==Play.reduced){header();film();shelf()}},
   dispose(){
    mode='closed';stripObserver?.disconnect();stopPreview();cancelPick();cancelPick=()=>{};cancelAnimationFrame(raf);playing=false;refs=[];land=speech=drag=other=acting=filming=null;
    company?.stop();company=null;
-   undo=[];redo=[];book=[];prints=new WeakMap();boundsCache.clear();trayCache.clear()
+   undo=[];redo=[];book=[];touched=false;prints=new WeakMap();boundsCache.clear();trayCache.clear()
   }
  }
 };
@@ -24421,10 +24582,10 @@ modules.stillwater=(opts={})=>{
  const palette=[['#d9f5e1','#6cc2aa','#367e78'],['#ffed98','#efab36','#c26327'],['#ffdfc1','#fb8a6d','#c74639']];
  const colors=['Mint','Honey','Coral'];
  const gamesAtPond=[
-  ['droplet','Ripples','Tap the water. Or hold a finger there and wait.'],
-  ['stone','Skip a stone','Tap a far spot to skip a stone across the pond.'],
-  ['leaf','Float a leaf','Tap to float a leaf. Make a path for the fish.'],
-  ['boat','Paper boat','Tap a spot to steer. Take the frog for a ride.']
+  ['droplet','Ripples','Tap the water. Three taps, and see who comes.'],
+  ['stone','Stones','Tap far away to skip a stone.'],
+  ['leaf','Leaves','Tap to set a leaf on the water.'],
+  ['boat','Boat','Tap where the boat should go.']
  ];
  Play.icons.stone='<g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><path d="M5 31q8-31 18 0 7-21 13-5" stroke-dasharray="4 6"/><ellipse cx="37" cy="29" rx="8" ry="4" transform="rotate(-21 37 29)"/><path d="M5 38h8m6 0h7m6 0h12"/></g>';
  Play.icons.koi='<path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 12q9 4 11 10c9-12 21-9 29 2-8 12-20 14-29 2q-2 6-11 10 5-12 0-24ZM33 22h.2M30 15q-6-8-12-6l2 8m9 12-4 4"/>';
@@ -24506,7 +24667,7 @@ modules.stillwater=(opts={})=>{
  }
  function fit(){
   if(!alive||width===1)return;
-  const bar=el('pondTime').parentElement;
+  const bar=el('pondTime');
   toolsRight=(bar.offsetLeft+bar.offsetWidth+4)/width;
   toolsFloor=(bar.offsetTop+bar.offsetHeight+4)/height;
   alignBoat();leaves.forEach(floatLeaf);
@@ -24518,14 +24679,14 @@ modules.stillwater=(opts={})=>{
  const move=()=>!Play.reduced&&!quiet;
  // Nobody swims over while the pond is still, so nobody is asked to wait for them.
  const tip=()=>mode===0&&!move()?'Tap the water. Try a few spots.':gamesAtPond[mode][2];
+ // Somewhere a fish might like to go next.
  const pickPos=()=>[.23+Math.random()*.5,.28+Math.random()*.39];
  const emit=tag=>MeadowSound.note(tag);
  const text=(s,offer='')=>{
   el('pondSay').textContent=s;
   if(reader){
-   dot.offer=offer;
-   const next=el('pondTry'),label=offer==='lift'?'Give a lift':offer==='hop'?'Next page':'Try it';
-   if(next&&next.textContent!==label)next.textContent=label
+   dot.offer=offer;const next=el('pondTry');
+   if(next){next.hidden=!offer;next.textContent=offer==='lift'?'Give a lift':'Next page'}
   }
   tell(s)
  };
@@ -24537,11 +24698,11 @@ modules.stillwater=(opts={})=>{
    b('pondTouch','','waterAction','','id="pondPool" aria-describedby="pondKeys" aria-label="Make a ripple on the pond"')+
    b('pondFrog','','captain','','id="captain" aria-label="Invite the frog to hop" title="Captain, the little frog"')+
    (reader?b('pondReader','','readerLeaf','','id="readerLeaf" aria-label="Give Dot a lift"'):'')+
-   '<span id="pondKeys" class="sr">Arrow keys move a little ring. Enter or Space uses the selected toy there. Or use Try it for a new spot.</span>'+
-   '<div class="pondTop">'+b('pondTime','','surfaceTool','','id="pondTime"')+b('pondHold','','surfaceTool','','id="pondHold"')+'</div>'+
+   '<span id="pondKeys" class="sr">Arrow keys move a little ring. Enter or Space uses the selected toy there.</span>'+
+   b('pondTime','','surfaceTool','','id="pondTime"')+
    '</div>'+
    '<div class="pondDeck"><div id="delivery"></div><div class="pondTools" role="group" aria-label="Pond toys" id="pondTools">'+tools()+'</div>'+
-   '<div class="pondWords"><div id="pondMore"></div><div class="pondHint"><span id="pondSay">'+tip()+'</span>'+b('pondTry','Try it','soft','','id="pondTry"')+'</div></div></div></section>');
+   '<div class="pondWords"><div id="pondMore"></div><div class="pondHint"><span id="pondSay">'+tip()+'</span>'+(reader?b('pondTry','','primary','','id="pondTry" hidden'):'')+'</div></div></div></section>');
   canvas=el('waterLife');pool=el('pondPool');g=canvas.getContext('2d');
   if(!g){draw('<div class="pondRest">'+img('valley/stillwater','','Stillwater Pond')+'<h2>By the water</h2>'+hint('This screen can show the pond as a still picture.')+row(b('open','Visit Pip','primary','brain-buttons'),b('home','Back','soft'))+'</div>');return}
   alive=true;
@@ -24599,9 +24760,7 @@ modules.stillwater=(opts={})=>{
  }
  function update(){
   if(!alive)return;
-  const pref=(id,i,text)=>{const n=el(id);n.innerHTML=icon(i)+'<span>'+text+'</span>';n.setAttribute('aria-label',text)};
-  pref('pondTime',dusk?'sun':'moon',dusk?'Daylight':'Dusk');pref('pondHold',quiet?'play':'pause',quiet?'Let it move':'Still water');
-  el('pondHold').hidden=Play.reduced;
+  const hour=el('pondTime');hour.innerHTML=icon(dusk?'sun':'moon');hour.setAttribute('aria-label',dusk?'Daylight':'Dusk');hour.title=dusk?'Daylight':'Dusk';
   el('poolFrame').classList.toggle('nightWater',dusk);
   const water=el('poolFrame').querySelector('.waterColor'),src=asset('art/valley/'+(dusk?'bluewater':'stillwater')+'.webp');
   if(water.getAttribute('src')!==src)water.src=src;
@@ -24610,8 +24769,8 @@ modules.stillwater=(opts={})=>{
   const aboard=boat.active&&frog.aboard;
   const pickSail=colors.map((color,i)=>b('pondColor','<i style="background:'+palette[i][1]+'"></i><span class="sr">'+color+' paper</span>','sailColor',i,'aria-pressed="'+(boat.sail===i)+'"')).join('');
   const followBtn=leaves.length?b('leafFollow','','soft followPath','','id="pondFollow"'):'';
-  const controls=mode===3?'<div class="pondExtras boatExtras"><div role="group" class="sailColors" aria-label="Paper color">'+pickSail+'</div>'+b('pondFrog',aboard?'Hop off':'Invite the frog','soft')+followBtn+b('pondDock','Put away','text')+'</div>':
-   mode===2&&leaves.length?'<div class="pondExtras leafExtras">'+followBtn+b('leafLast','Lift last','soft')+b('leafClear','Lift all','text')+'</div>':'';
+  const controls=mode===3?'<div class="pondExtras boatExtras"><div role="group" class="sailColors" aria-label="Paper color">'+pickSail+'</div>'+followBtn+'</div>':
+   mode===2&&leaves.length?'<div class="pondExtras leafExtras">'+followBtn+b('leafClear','Pick up leaves','soft')+'</div>':'';
   preserve(el('pondMore'),controls);markFollow();
   let found='';
   if(visit.plane!=null)found=b('launchGift',Meadow.paper(visit.plane)+'<span>From Room 12<br><strong>Fold into a boat</strong></span>','pondGift','plane');
@@ -24680,9 +24839,8 @@ modules.stillwater=(opts={})=>{
   }else text('A bookmark. Just in case.','lift');
   emit('wings');update()
  }
- function callFrog(docking=false){
-  if(frog.leap&&move()&&!docking)return;
-  // If the boat is put away midair, push off from the current pose.
+ function callFrog(){
+  if(frog.leap&&move())return;
   frog.heel=capFrame().heel;
   frog.takeoff=Math.asin(unit(frog.pose));
   frog.oldHat=frog.hat;
@@ -24694,7 +24852,7 @@ modules.stillwater=(opts={})=>{
   ring(frog.x,frog.y,35,2);
   if(!move()){frog.x=x;frog.y=y}
   emit('frog');
-  if(dot.riding&&!docking){
+  if(dot.riding){
    dot.page=(dot.page+1)%reader.pages.length;dot.turn=t;
    text(reader.pages[dot.page],'hop');emit('pageTurn')
   }else text(frog.aboard?'Captain is aboard. Where to?':['Captain left the hat on the dock.','A paper hat. Just right.','A lily pad makes a fine sun hat.','A crown? Captain has plans.'][frog.hat]);
@@ -24859,13 +25017,14 @@ modules.stillwater=(opts={})=>{
  }
  function act(c,v,target,e){
   if(!alive)return;
-  const refocus=document.activeElement===target&&(['pondDock','launchGift','pondPutAway','leafClear'].includes(c)||c==='leafLast'&&leaves.length===1);
+  const refocus=document.activeElement===target&&['launchGift','pondPutAway','leafClear'].includes(c);
   switch(c){
    case 'pondMode':choose(+v);return;
    case 'pondTime':dusk=!dusk;water?.want(Number(dusk));if(!move())night=Number(dusk);update();audio();emit(dusk?'dusk':'sun');text(dusk?'The first stars are out.':'Sun on the water.');break;
    case 'pondHold':
-    visit.pondStill=quiet=!quiet;update();quiet?freezePond():run();
-    text(trip?(quiet?'One leaf at a time. Choose Next leaf.':'Following the leaves again.'):quiet?'The pond is still. You can keep playing.':'The current is moving again.');break;
+    if(+v===Number(!!quiet))return;
+    visit.pondStill=quiet=!!+v;update();quiet?freezePond():run();
+    text(trip?(quiet?'One leaf at a time. Tap Next leaf.':'Following the leaves again.'):quiet?'The pond is still. You can keep playing.':'The water is moving again.');break;
    case 'pondFrog':callFrog();break;
    case 'pondReader':if(reader)changeSeat();break;
    case 'pondTouch':{
@@ -24875,19 +25034,11 @@ modules.stillwater=(opts={})=>{
     manual=!e.detail;touch(x,y);return
    }
    case 'pondTry':
-    if(dot.offer==='lift')changeSeat();
-    else if(dot.offer==='hop')callFrog();
-    else{touch(...pickPos());return}
+    if(dot.offer==='lift')changeSeat();else if(dot.offer==='hop')callFrog();
     break;
    case 'pondColor':boat.sail=+v;emit('paper');update();text(colors[boat.sail]+' paper.');break;
    case 'leafFollow':follow();break;
-   case 'leafLast':
-    stopTrip();leaves.pop();update();text(leaves.length?'The last leaf lifts off.':'Open water.');break;
    case 'leafClear':stopTrip();leaves=[];update();text('Open water.');break;
-   case 'pondDock':
-    boat.active=false;
-    if(frog.aboard)callFrog(true);
-    choose(0);break;
    case 'launchGift':
     boat.sail=visit[v]??1;visit[v]=null;choose(3);emit('paper');text(v==='plane'?'The same paper, now a boat. Tap the water to steer.':'Your boat made it! Tap to steer.');break;
    case 'pondPutAway':if(visit.plane!=null)visit.plane=null;else visit.boat=null;update();text('The paper is tucked away.');break;
@@ -25486,11 +25637,9 @@ modules.stillwater=(opts={})=>{
  function audio(){MeadowSound.start(dusk?'pond-dusk':'pond')}
  function resume(){if(!alive)return;update();if(!move())freezePond();run();audio()}
  return {render,act,key,audio,onPause:freezePond,onResume:resume,
-  invitation(){
-   if(reader)return ['One more page','“I can be the frog. Who’s going to turn the pages?”',
-    'Tap Dot on her leaf and take turns making Captain hop. Leave the last line open for a different ending. Tap the flag to call Dot back.',
-    '“Should we leave the book on the leaf or take it for a ride?”']
-  },dispose(){
+  next:()=>dot.offer?'#pondTry':'#captain',
+  ways:()=>Play.reduced?[]:[['The water','pondHold',[[0,'Moving'],[1,'Still']],Number(!!quiet)]],
+  dispose(){
   alive=false;going=false;ro?.disconnect();io?.disconnect();window.removeEventListener('resize',resize);cancelAnimationFrame(frame);water?.dispose();water=null;canvas.width=canvas.height=1;MeadowSound.stop();
  }}
 };
@@ -26415,58 +26564,38 @@ const RiverWorld=(()=>{
 /* rivers.js */
 'use strict';
 // Turn the meadow until the water runs from the pond to the garden, then send
-// a boat after it. Any piece can also hold a bell for the boat to ring. All
-// four rivers stay as they are for this one visit. Nothing is written down.
+// a boat after it. Tapping a piece turns it, and that is the whole game. Bells and
+// changed pieces are other ways to play. All four rivers stay as they are for this
+// one visit. Nothing is written down.
 modules['little-rivers']=(opts={})=>{
  const R=RiverCourse,A=RiverArt;
  const noteNames=['Low D','F sharp','A','B','High D','No bell'];
  const papers=['Mint','Honey','Coral'];
  const actions=['Turn','Swap','Bells'];
- const copy=m=>({...m,cuts:m.cuts.slice(),bells:m.bells.slice()});
- let tray=opts.tray??0,mode=opts.bells?2:0,tone=0,color=1,captain=false,sent=null;
- let help=null,phase='ready',course=null,message='',m,disposed=false,choosing=false,marked=-1,backward=false,turn=-1;
+ let tray=opts.tray??0,mode=opts.bells?2:0,tone=0,color=1,captain=false,touched=false;
+ let help=null,phase='ready',course=null,message='',m,disposed=false,marked=-1,backward=false,turn=-1;
  let frame=0,previous=0,time=0,lastNote=-1,progress=-.2,quietSail=false,moored=0;
- let blockFocus=0,pitchFocus=0;
- // The tool tray opens when asked for, and once by itself when the first river
- // is finished. If nobody uses it then, it folds away as the boat leaves.
- let tools=!!opts.bells,byItself=false,met=false,tuck=false,waved=false,borrowed=false;
- let stage=null,shelf=null,world=null,plain=false,slow=0;
- const boxes=R.routes.map((_,id)=>({m:R.create(id),undo:[],redo:[]}));
+ let blockFocus=0,pitchFocus=0,waved=false,borrowed=false;
+ let stage=null,world=null,plain=false,slow=0;
+ const boards=R.routes.map((_,id)=>R.create(id)),cards=[];
  const instrument=k=>A.svg('-26 -26 52 52',k===5?'<path d="M-14-14L14 14M14-14L-14 14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>':A.bell(k),'rvChime');
  const tileName=k=>'Row '+(Math.floor(k/m.w)+1)+', column '+(k%m.w+1);
  const clamp=(v,a,z)=>Math.max(a,Math.min(z,v)),part=s=>stage.querySelector(s);
- const tall=()=>matchMedia('(max-aspect-ratio:1/1)').matches;
- function remember(){
-  const box=boxes[tray];
-  box.undo.push(copy(m));if(box.undo.length>48)box.undo.shift();
-  box.redo=[]
- }
- function back(undo){
-  const box=boxes[tray],from=undo?box.undo:box.redo,to=undo?box.redo:box.undo;
-  if(!from.length)return;
-  const cuts=m.cuts;
-  to.push(m);box.m=m=from.pop();
-  if(m.cuts.some((cut,k)=>cut!==cuts[k]))reset();
-  else message=undo?'Last bell change undone.':'Bell change restored.'
- }
  function choose(n){
-  tray=n;choosing=false;m=boxes[tray].m;
-  reset();mode=opts.bells&&n===opts.tray?2:0;
-  if(!boxes[n].undo.length&&!n&&!mode)help=R.suggestion(m);
-  blockFocus=help?.k??m.start;pitchFocus=tone;
-  message=mode===2?'Pick a bell, then tap a piece to put it there.':help?'Tap the ringed piece. Lead the water to the mill.':line()
+  tray=n;m=boards[n];reset();mode=0;borrowed=false;
+  if(!touched&&!n)help=R.suggestion(m);
+  blockFocus=help?.k??m.start;pitchFocus=tone;message=line()
  }
  function reset(){
   cancelAnimationFrame(frame);previous=frame=time=0;
-  progress=-.2;phase='ready';quietSail=false;lastNote=-1;marked=-1;help=null;backward=false;turn=-1;tuck=false;
+  progress=-.2;phase='ready';quietSail=false;lastNote=-1;marked=-1;help=null;backward=false;turn=-1;
   course=R.trace(m);message=line()
  }
  function line(){
-  if(course.finish)return 'The water reaches the wheel. Ready to sail?';
-  if(!course.parts.length)return 'Find a way in by the red flag on the left.';
   if(mode===2)return 'Pick a bell. Then tap where it goes.';
-  if(mode===1)return 'Swap a bend for a straight, or a straight for a bend.';
-  return 'Carry the water from the flag to the wheel.'
+  if(course.finish)return 'The water reached the wheel. Let’s sail!';
+  if(mode===1)return 'Tap a piece to change its shape.';
+  return 'Tap the pieces. Bring the water to the wheel.'
  }
  function status(){
   return course.finish?'The current reaches the mill.':
@@ -26475,17 +26604,18 @@ modules['little-rivers']=(opts={})=>{
  }
  // ---- What stays on the page. The picture and its pieces are made once and
  // then only corrected, so a quick second tap always finds its piece.
- const optsBtn=(c,face,cl,k,on,title)=>b(c,face,cl,k,'aria-pressed="'+on+'" aria-label="'+title+'"');
  function set(n,name,v){if(v===null||v===false){if(n.hasAttribute(name))n.removeAttribute(name)}else if(n.getAttribute(name)!==String(v))n.setAttribute(name,v)}
  const say=(n,s)=>{if(n.textContent!==s)n.textContent=s};
  const arrow=d=>'<path d="'+d+'" fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>';
+ const button=(c,extra='')=>b(c,'<span class="rvGo"></span><span class="rvWord"></span>','soft','',extra);
  function build(){
   stage=document.createElement('section');stage.className='riverGame';
-  stage.innerHTML='<div class="rvBench"><div class="rvField"><div class="rvModel"><svg class="rvDocks rvLand" aria-hidden="true"></svg>'+
+  stage.innerHTML='<div class="rvField"><div class="rvModel"><svg class="rvDocks rvLand" aria-hidden="true"></svg>'+
    '<div class="rvBlocks" role="group"></div><svg class="rvDocks rvBoat" aria-hidden="true"><g id="rvShip"><rect x="-40" y="-40" width="80" height="60" fill="none"/><g id="rvTail"></g><g id="rvHull"></g></g></svg></div>'+
-   '<span class="sr" id="rvInstructions">Use arrow keys to move and Enter to choose. Press B to switch between the bells and the river.</span></div>'+
-   '<h2 class="rvSign">'+b('rvTrays','<span class="rvName"></span>'+icon('rvMore'))+'</h2><div class="rvUndo">'+b('rvBack',icon('rvUndo'),'','','aria-label="Undo"')+b('rvRedo',icon('rvRedo'),'','','aria-label="Redo"')+'</div>'+
-   '<div class="rvDesk"><div id="rvLine"></div><div class="rvActions">'+b('rvSail','<span class="rvGo"></span><span class="rvWord"></span>','primary')+b('rvStep','','soft')+b('rvHint','','soft')+b('rvMode','<span class="rvGo"></span><span class="rvWord"></span>','soft rvKit')+'</div></div></div>';
+   '<span class="sr" id="rvInstructions">Use arrow keys to move and Enter to choose.</span></div>'+
+   '<h2 class="rvSign"></h2><p id="rvLine"></p>'+
+   '<div class="rvTray" role="group" aria-label="Pick a note" hidden>'+noteNames.map((n,i)=>b('rvPitch',instrument(i),'rvPitch',i,'aria-label="'+n+'" title="'+n+'"')).join('')+b('rvMode',icon('check')+'<span>Done</span>','primary',0)+'</div>'+
+   '<div class="rvActions">'+button('rvNext')+button('rvSail')+button('rvStep')+button('rvHint')+'</div>'+waysButton();
   stage.addEventListener('focusin',event=>focusStop(event.target));
   const field=part('.rvField');
   field.addEventListener('pointerover',e=>{const t=e.target.closest('.rvTile');world?.hot(t&&e.pointerType==='mouse'?+t.dataset.v:-1)});
@@ -26495,18 +26625,12 @@ modules['little-rivers']=(opts={})=>{
     ready(){clearTimeout(slow);plain=false;stage.classList.add('live');patch()},
     lost(){if(disposed)return;plain=true;stage.classList.remove('live');patch()}});
    // The drawn pieces step in if the painted ones are slow to arrive.
-   slow=setTimeout(()=>{if(!world.live&&!disposed){plain=true;patch()}},900)
-  }else plain=true;
-  shelf=document.createElement('section');shelf.className='rvTray';shelf.setAttribute('aria-label','Tools');
-  shelf.innerHTML='<div class="rvModeTray" role="group" aria-label="What happens on a tap">'+actions.map((action,i)=>optsBtn('rvMode',icon(['rvTurn','rvSwitch','music'][i])+'<span>'+action+'</span>','rvMode',i,false,action)).join('')+'</div>'+
-   '<div class="rvBoats" role="group" aria-label="Pick paper">'+papers.map((n,i)=>optsBtn('rvPaper',A.svg('-54 -43 108 70',A.boat(i)),'rvPaper',i,false,n+' paper')).join('')+'</div>'+
-   optsBtn('rvCaptain',A.svg('-55 -59 110 82',A.boat(1,true))+'<span></span>','rvCaptain','',false,'Captain rides along')+
-   '<div class="rvKeys" role="group" aria-label="Pick a note">'+noteNames.map((n,i)=>b('rvPitch',instrument(i),'rvPitch',i,'aria-label="'+n+'" aria-describedby="rvInstructions" title="'+n+'"')).join('')+'</div><div class="rvShare"></div>';
-  if(typeof RiverWorld!=='undefined')RiverWorld.bits().then(()=>{
-   if(disposed)return;
-   const put=(q,name)=>{const n=shelf.querySelector(q),old=n?.querySelector('svg');if(!old)return;const c=RiverWorld.stamp(name,3);c.className='rvStamp';old.replaceWith(c)};
-   papers.forEach((_,i)=>put('.rvPaper[data-v="'+i+'"]','boat'+i));put('.rvCaptain','boatcap1');for(let i=0;i<5;i++)put('.rvPitch[data-v="'+i+'"]','bell'+i)
-  },()=>{})
+   slow=setTimeout(()=>{if(!world.live&&!disposed){plain=true;patch()}},900);
+   RiverWorld.bits().then(()=>{
+    if(disposed)return;
+    for(let i=0;i<5;i++){const c=RiverWorld.stamp('bell'+i,3);c.className='rvStamp';part('.rvPitch[data-v="'+i+'"] svg')?.replaceWith(c)}
+   },()=>{})
+  }else plain=true
  }
  // The picture says where its board is; the buttons go exactly there.
  let view=null,laid='';
@@ -26531,65 +26655,43 @@ modules['little-rivers']=(opts={})=>{
    if((n.dataset.face||'')!==face){n.dataset.face=face;n.querySelector('.rvBlock')?.remove();if(plain)n.insertAdjacentHTML('afterbegin',A.tile(t,k,p,bell,mode===2))}
   })
  }
+ // One button leads at any moment: sail when the water has arrived, then on to the next river.
+ function face(n,on,ic,word,lead=false){
+  const had=document.activeElement===n;n.hidden=!on;n.className=lead?'primary big':'soft';
+  const g=n.querySelector('.rvGo');if(g.dataset.ic!==ic){g.dataset.ic=ic;g.innerHTML=ic==='on'?icon('back','arrow'):icon(ic)}say(n.querySelector('.rvWord'),word);
+  return had&&!on
+ }
  function patch(){
-  if(!stage||choosing||disposed)return;
-  const travel=phase==='sailing',walking=phase==='stepping',box=boxes[tray],reverse=phase==='arrived'&&!backward,song=Play.reduced&&mode===2;
+  if(!stage||disposed)return;
+  const travel=phase==='sailing',walking=phase==='stepping',there=phase==='arrived',reverse=there&&!backward,song=Play.reduced&&mode===2;
   stage.classList.toggle('sailing',travel);stage.classList.toggle('plain',plain);part('.rvField').classList.toggle('flows',!!course.finish);
-  say(part('.rvName'),m.name);set(part('.rvSign button'),'aria-label',m.name+'. Choose another river');
-  tiles();
-  const land=part('.rvLand'),bare=plain&&!world?.flat,face=bare?tray+'|'+!!course.finish:'';if((land.dataset.face||'')!==face){land.dataset.face=face;land.innerHTML=bare?A.banks(m,course.finish):''}
+  say(part('.rvSign'),m.name);tiles();
+  const land=part('.rvLand'),bare=plain&&!world?.flat,ground=bare?tray+'|'+!!course.finish:'';if((land.dataset.face||'')!==ground){land.dataset.face=ground;land.innerHTML=bare?A.banks(m,course.finish):''}
   const craft=plain?color+'|'+captain:'';const hull=el('rvHull');if((hull.dataset.face||'')!==craft){hull.dataset.face=craft;hull.innerHTML=plain?A.boat(color,captain):''}
-  for(const [c,on] of [['rvBack',box.undo.length],['rvRedo',box.redo.length]]){const n=part('[data-c='+c+']'),had=document.activeElement===n;n.hidden=!on;if(had&&!on)(part('[data-c='+(c==='rvBack'?'rvRedo':'rvBack')+']:not([hidden])')||el('rv'+blockFocus)).focus({preventScroll:true})}
   say(part('#rvLine'),message);
-  const [go,step,hintB,kit]=part('.rvActions').children;
-  face1(go,travel?'flag':'play',travel?(quietSail?'Skip tune':'Skip trip'):
-   song?(walking?'Play on':reverse?'Play back':'Play tune'):
-   walking?(Play.reduced?'To end':'Go on'):reverse?(Play.reduced?'To flag':'Sail back'):
-   phase==='arrived'||phase==='rest'?'Again':Play.reduced?'To end':'Sail');
-  go.classList.toggle('ready',!!course.finish&&phase==='ready');
-  const stepLabel=walking?'Next':phase==='arrived'&&!backward?'Step back':'Step';say(step,stepLabel);set(step,'aria-label',stepLabel+' one piece');step.disabled=travel;
-  say(hintB,help?'Hide hint':'Hint');hintB.disabled=!!course.finish;
-  const open=tools&&!tuck,wasOpen=shelf.isConnected;
-  kit.dataset.c=open?'rvTools':'rvMode';kit.dataset.v=open?'':mode;face1(kit,open?'rvShut':['rvTurn','rvSwitch','music'][mode],open?'Close':'Tools');
-  set(kit,'aria-pressed',open?null:'true');set(kit,'aria-label',open?'Close the tools':'Tools. '+actions[mode]+' is picked');set(kit,'aria-expanded',open);
-  shelfFace();
-  if(open&&!wasOpen){stage.querySelector('.rvTray.leaving')?.remove();part('.rvBench').append(shelf)}
-  else if(!open&&wasOpen){
-   const held=shelf.contains(document.activeElement);
-   if(!Play.reduced){const ghost=shelf.cloneNode(true);ghost.classList.add('leaving');ghost.inert=true;ghost.setAttribute('aria-hidden','true');ghost.querySelectorAll('[data-c]').forEach(n=>{n.removeAttribute('data-c');n.tabIndex=-1});
-    const from=shelf.querySelectorAll('canvas');ghost.querySelectorAll('canvas').forEach((c,i)=>c.getContext('2d').drawImage(from[i],0,0));shelf.replaceWith(ghost);setTimeout(()=>ghost.remove(),340)}
-   else shelf.remove();
-   if(held)kit.focus({preventScroll:true})
-  }
+  const [next,go,step,hintB]=part('.rvActions').children,ready=!!course.finish&&!there;
+  const lost=[face(next,there&&course.finish,'on','Next river',true),
+   face(go,true,travel?'flag':reverse?'back':'play',travel?'Skip':song?(walking?'Play on':reverse?'Play back':'Play tune'):walking?'Go on':reverse?'Sail back':there||phase==='rest'?'Sail again':'Sail',ready&&!travel),
+   face(step,Play.reduced&&!travel,'on','Step'),
+   face(hintB,!course.finish&&!travel,'star',help?'Hide hint':'Hint')].some(Boolean);
+  go.classList.toggle('ready',ready&&phase==='ready');
+  if(lost)(there?next:go).focus({preventScroll:true});
+  const shelf=part('.rvTray'),open=!!mode;
+  shelf.querySelectorAll('.rvPitch').forEach((n,i)=>{n.hidden=mode!==2;set(n,'aria-pressed',tone===i);set(n,'tabindex',pitchFocus===i?0:-1)});
+  set(shelf,'aria-label',mode===2?'Pick a note':'Changing pieces');
+  if(shelf.hidden===open){shelf.hidden=!open;stage.classList.toggle('bench',open);world?.size()}
   position();
-  world?.show({id:tray,m,path:course,color,captain,way:backTurn?-1:1,marked,mode,back:backward,d:quietSail?moored:progress,sail:travel&&!quietSail,arrived:phase==='arrived'&&!backward})
+  world?.show({id:tray,m,path:course,color,captain,way:1,marked,mode,back:backward,d:quietSail?moored:progress,sail:travel&&!quietSail,arrived:there&&!backward})
  }
- let backTurn=false;
- function face1(n,ic,word){const g=n.querySelector('.rvGo');if(g.dataset.ic!==ic){g.dataset.ic=ic;g.innerHTML=icon(ic)}say(n.querySelector('.rvWord'),word)}
- function shelfFace(){
-  shelf.classList.toggle('bells',mode===2);
-  shelf.querySelectorAll('.rvMode').forEach((n,i)=>set(n,'aria-pressed',i===mode));
-  shelf.querySelectorAll('.rvPaper').forEach((n,i)=>set(n,'aria-pressed',i===color));
-  const cap=shelf.querySelector('.rvCaptain');set(cap,'aria-pressed',captain);say(cap.querySelector('span'),captain?'Hop off':'Invite Captain');
-  shelf.querySelector('.rvKeys').hidden=mode!==2;
-  shelf.querySelectorAll('.rvPitch').forEach((n,i)=>{set(n,'aria-pressed',tone===i);set(n,'tabindex',pitchFocus===i?0:-1)});
-  const share=shelf.querySelector('.rvShare'),state=String(sent===color)+(sent===color?color:'');
-  if(share.dataset.face!==state){share.dataset.face=state;const word=sent===color?'Visit Stillwater Pond':'Take this color to the pond';
-   share.innerHTML=(sent===color?b('rvVisit',icon('boat')+'<span>'+word+'</span>','soft','','aria-label="'+word+'"'):b('rvSend',icon('boat')+'<span>'+word+'</span>','soft','','aria-label="'+word+'"'))+
-    '<small>'+(sent===color?'A '+papers[color].toLowerCase()+' boat is on the dock.':'Only the paper color travels.')+'</small>'}
- }
- function arrangement(){
-  const cards=R.routes.map(([n,w,h],i)=>optsBtn('rvPick','<span class="rvCard"></span><span>'+n+'</span>','rvPick',i,tray===i,n+' · '+w+' by '+h)).join('');
-  return '<section class="rvChoices"><h2>Choose a river</h2>'+hint('Your other rivers stay just as you left them.')+
-   '<div class="rvBooks">'+cards+'</div>'+row(b('rvTrays','Back to '+m.name,'soft'))+'</section>'
- }
- function cards(){
-  document.querySelectorAll('.rvCard').forEach((n,i)=>{
-   const y=boxes[i].m,t=R.trace(y),w=n.clientWidth,h=n.clientHeight,c=world?.picture?.({id:i,m:y,path:t,color,captain,mode:0},w,h);
-   if(c){n.append(c);return}
-   const path=new Map(t.parts.map(p=>[p.k,p]));
-   n.innerHTML='<span class="rvSwatch" style="--n:'+y.w+'">'+y.cuts.map((v,k)=>A.tile(v,k,path.get(k),y.bells[k])).join('')+'</span>'
-  })
+ // A little picture of each river as it is now, for the page of other ways to play.
+ function card(i){
+  const y=boards[i],key=[y.cuts,y.bells,color,captain,world?.live].join('|');
+  if(cards[i]?.key!==key){
+   const t=R.trace(y),shot=world?.picture?.({id:i,m:y,path:t,color,captain,mode:0},240,150),path=new Map(t.parts.map(p=>[p.k,p]));let art='';
+   if(shot)try{art='<img class="rvCard" alt="" src="'+shot.toDataURL('image/webp',.86)+'">'}catch(e){}
+   cards[i]={key,art:art||'<span class="rvSwatch" style="--n:'+y.w+'">'+y.cuts.map((v,k)=>A.tile(v,k,path.get(k),y.bells[k])).join('')+'</span>'}
+  }
+  return cards[i].art
  }
  function position(){
   const body=el('rvShip');if(!body)return;
@@ -26606,7 +26708,6 @@ modules['little-rivers']=(opts={})=>{
  }
  function render(){
   if(disposed)return;
-  if(choosing){draw(arrangement());cards();return}
   if(!stage)build();
   if(!stage.isConnected){draw('<i id="rvHere"></i>');el('rvHere').replaceWith(stage);world?.size()}
   patch()
@@ -26637,11 +26738,11 @@ modules['little-rivers']=(opts={})=>{
   const notes=course.parts.filter(p=>m.bells[p.k]!==-1).length;
   // Someone has been waiting by the garden for a lift.
   const hops=course.finish&&!backward&&!captain&&!waved;if(hops)captain=waved=true;
-  message=course.finish?(backward?(captain?'A perfect trip for a frog who likes to look behind.':'Back by the flag. Try a different tune?'):hops?'Captain was waiting for a ride. In he hops!':captain?'Captain wants another go. Backwards, if possible.':!notes?'A quiet trip. Shall we give the river a tune?':
-   'The wheel is turning. Try the tune backwards?'):
-   (!course.parts.length?'The way in is on the left, by the red flag.':'A little pool. Try turning a piece or ringing a bell here.');
+  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
+   (!course.parts.length?'The way in is on the left, by the red flag.':'A little pool. Turn the next piece.');
   render();
-  if(course.finish&&!backward){world?.arrive();if(tuck)wait(()=>{if(!disposed&&tuck&&phase!=='sailing'){tuck=false;patch()}},3400)}
+  // The boat goes on down the stream. It will be waiting at Stillwater Pond.
+  if(course.finish&&!backward){world?.arrive();visit.boat=color}
   if(course.finish&&!skip)MeadowSound.note('wood');
   if(hops)wait(()=>{if(!disposed&&!paused)MeadowSound.note('frog')},420);
   tell((backward?'Back at the flag. ':course.finish?'At the mill. ':status()+' ')+message)
@@ -26699,9 +26800,6 @@ modules['little-rivers']=(opts={})=>{
   // sequence on its own clock. The hull stays at the departure point.
   quietSail=Play.reduced&&mode===2;moored=progress;
   marked=-1;phase='sailing';
-  if(byItself){tools=byItself=false}
-  // On a tall picture the open tray lies over the garden. It makes way for the show.
-  if(mode!==2&&tools&&tall())tuck=true;
   if(Play.reduced&&!quietSail)return finish(true);
   message=backward?'From the mill to the flag…':'Following the water…';render();
   if(!quietSail)MeadowSound.note('water');
@@ -26714,7 +26812,7 @@ modules['little-rivers']=(opts={})=>{
    help=R.suggestion(m);
    if(!help){message=line();return}
    lend();
-   message=(help.swap?'Swap':'Turn')+' the ringed piece. '+tileName(help.k)+'.'
+   message=(help.swap?'Change':'Turn')+' the piece with the ring.'
   }
  }
  // A hint may pick up the other tool for one move. It is put back afterwards.
@@ -26722,23 +26820,15 @@ modules['little-rivers']=(opts={})=>{
  function act(c,v,target,event){
   if(disposed)return;
   if(c==='rvSail')return sail();
-  if(c==='rvStep'){tuck=false;return step()}
+  if(c==='rvStep')return step();
   let k=+v,flag='',activeTone=-1,jump=null;const ran=course.parts.length;
-  tuck=tuck&&phase==='sailing';backTurn=false;
-  if(c==='rvTrays'){if(phase==='sailing')reset();choosing=!choosing;help=null;jump=choosing?'[data-c=rvPick][aria-pressed=true]':'[data-c=rvTrays]'}
-  else if(c==='rvPick'){choose(k);jump='[data-c=rvSail]'}
-  else if(c==='rvTools'){tools=byItself=false}
-  else if(c==='rvPaper'){byItself=false;color=k;MeadowSound.note('paper');message=papers[k]+' paper.'}
-  else if(c==='rvCaptain'){byItself=false;waved=true;captain=!captain;MeadowSound.note('frog');message=captain?'Captain brought a paper hat.':'Captain is back on the bank.'}
-  else if(c==='rvMode'){
-   if(target?.classList?.contains('rvKit')){tools=true;byItself=false}
-   else{
-    byItself=borrowed=false;tools=true;mode=k;help=null;pitchFocus=tone;
-    message=mode===1?'Change a bend into a straight piece, or the other way around.':mode===2?
-     (event?.detail===0?'Arrows move. B switches between the bells and the river.':Play.reduced?'Pick a bell, then a piece. Step plays one piece at a time.':'Pick a bell. Tap pieces to make a tune for the boat.'):line()
-   }
+  if(c==='rvPick'||c==='rvNext'){
+   k=c==='rvNext'?(tray+1)%boards.length:k;if(!boards[k])return;
+   choose(k);if(event?.detail===0)jump='#rv'+blockFocus
   }
-  else if(c==='rvPitch'){pitchFocus=tone=k;message=tone===5?'Tap a piece to take its bell off.':'Where shall this note go?';if(k<5)MeadowSound.note('chime',k)}
+  else if(c==='rvPaper'){color=k;MeadowSound.note('paper');message=papers[k]+' paper.'}
+  else if(c==='rvMode'){borrowed=false;mode=k;resetTrip();help=null;pitchFocus=tone;message=line();if(event?.detail===0)jump='#rv'+blockFocus}
+  else if(c==='rvPitch'){pitchFocus=tone=k;message=tone===5?'Tap a piece to take its bell off.':'Where shall this bell go?';if(k<5)MeadowSound.note('chime',k)}
   else if(c==='rvTile'){
    blockFocus=k;
    const suggest=help;
@@ -26746,28 +26836,22 @@ modules['little-rivers']=(opts={})=>{
     render();if(tone<5)strike(k);
     return
    }
-   remember();let before=m.cuts[k];
+   touched=true;const before=m.cuts[k];
    if(mode===0)m.cuts[k]=R.rotate(before);
    else if(mode===1)m.cuts[k]=R.swap(before);
    else{m.bells[k]=tone===5?-1:tone;activeTone=m.bells[k]}
-   if(mode===2)message=tone===5?'Bell lifted.':'The boat can play this bell as it passes.';
+   if(mode===2)message=tone===5?'Bell lifted.':'The boat will ring it on the way.';
    else{
     reset();flag=mode===0?'turn':'swap';
     if(suggest&&!course.finish){
      help=R.suggestion(m);
-     if(help){lend();message=(help.swap?'Swap':'Turn')+' the ringed piece. '+tileName(help.k)+'.'}
+     if(help){lend();message=(help.swap?'Change':'Turn')+' the piece with the ring.'}
     }
-    if(!help&&borrowed){mode=0;borrowed=false}
-    if(course.finish&&!met){met=true;if(!tools)tools=byItself=true}
+    if(!help&&borrowed){mode=0;borrowed=false;message=line()}
    }
    if(activeTone<0){MeadowSound.note(course.finish&&mode!==2?'boat':'wood',k);if(!course.finish&&course.parts.length>ran)wait(()=>{if(!disposed&&!paused)MeadowSound.note('water')},230)}
   }
-  else if(c==='rvBack'||c==='rvRedo'){backTurn=c==='rvBack';back(backTurn)}
   else if(c==='rvHint'){resetTrip();nudge();if(help&&event?.detail===0)jump='#rv'+help.k}
-  else if(c==='rvSend'){
-   byItself=false;sent=visit.boat=color;MeadowSound.note('paper');message='The '+papers[color].toLowerCase()+' boat is waiting for you at Stillwater.';jump='[data-c=rvVisit]'
-  }
-  else if(c==='rvVisit'){leaveFor('stillwater');return}
   else return;
   render();
   if(flag&&plain&&!Play.reduced){const n=el('rv'+k);n.classList.remove('rvturn','rvswap');void n.offsetWidth;n.classList.add('rv'+flag)}
@@ -26780,18 +26864,9 @@ modules['little-rivers']=(opts={})=>{
   const n=help;reset();help=n
  }
  function key(e){
-  if(choosing||!e.target?.matches('[data-c=rvTile],[data-c=rvPitch]'))return;
+  if(!e.target?.matches('[data-c=rvTile],[data-c=rvPitch]'))return;
   const pitch=e.target.dataset.c==='rvPitch',k=+e.target.dataset.v;
   const bell=i=>stage.querySelector('[data-c=rvPitch][data-v="'+i+'"]');
-  if(e.key==='b'||e.key==='B'){
-   e.preventDefault();
-   if(pitch)el('rv'+blockFocus)?.focus();
-   else{
-    if(mode!==2||!tools)act('rvMode','2',null,e);
-    bell(tone)?.focus()
-   }
-   return
-  }
   const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft','Home','End'].indexOf(e.key);
   if(d===-1)return;
   e.preventDefault();
@@ -26809,16 +26884,18 @@ modules['little-rivers']=(opts={})=>{
   if(phase==='sailing'&&!frame){
    if(Play.reduced&&!quietSail)finish(true);
    else frame=requestAnimationFrame(tick)
-  }else if(!choosing)render()
+  }else render()
  }
  Play.icons.rvTurn=arrow('M9 13q18-17 30 3a17 17 0 1 1-30 16M9 4v11h12');
  Play.icons.rvSwitch=arrow('M6 16h34l-7-8m9 24H8l7 8');
- Play.icons.rvUndo=arrow('M17 9L7 19l10 10M8 19h19a11 11 0 0 1 0 22h-7');
- Play.icons.rvRedo=arrow('M31 9l10 10-10 10M40 19H21a11 11 0 0 0 0 22h7');
- Play.icons.rvShut=arrow('M13 13l22 22M35 13L13 35');
- Play.icons.rvMore=arrow('M13 19l11 11 11-11');
- choose(tray);if(opts.bells){help=null;mode=2;message='Pick a bell, then tap a piece to put it there.'}
- return {render,act,key,onPause,onResume,hasWork(){return boxes.some(x=>x.undo.length>0||x.redo.length>0)},dispose(){onPause();disposed=true;clearTimeout(slow);world?.dispose();world=stage=shelf=null;boxes.length=0;m=null;course=null}}
+ choose(tray);if(opts.bells){help=null;mode=2;message=line()}
+ return {render,act,key,onPause,onResume,hasWork:()=>touched,
+  ways:()=>[
+   ['Which river?','rvPick',R.routes.map(([n],i)=>[i,n,card(i)]),tray],
+   ['What does a tap do?','rvMode',[[0,'Turn a piece',icon('rvTurn')],[1,'Change its shape',icon('rvSwitch')],[2,'Add a bell',instrument(1)]],mode],
+   ['Which boat?','rvPaper',papers.map((n,i)=>[i,n,A.svg('-54 -43 108 70',A.boat(i))]),color]
+  ],
+  dispose(){onPause();disposed=true;clearTimeout(slow);world?.dispose();world=stage=null;boards.length=cards.length=0;m=null;course=null}}
 };
 
 ;
@@ -27558,9 +27635,7 @@ const Covers=(()=>{
    // A phone saving its battery says no. The still picture stays.
    film.play().catch(()=>{if(now===entry){put(entry);shown.add(tile)}})
   }
-  // The tab bar floats over the bottom of a phone, so a cover under it is not in view yet.
-  const inView=tile=>{const r=tile.querySelector('.cover').getBoundingClientRect(),bar=document.querySelector('.mapTabs')?.getBoundingClientRect();
-   return r.width>0&&r.top>=-6&&r.bottom<=(bar&&bar.top>innerHeight/2?bar.top:innerHeight)+6};
+  const inView=tile=>{const r=tile.querySelector('.cover').getBoundingClientRect();return r.width>0&&r.top>=-6&&r.bottom<=innerHeight+6};
   function turn(){
    if(gone)return;
    // The page has moved on, or the dialog has closed.
@@ -27619,12 +27694,19 @@ const Meadow=(()=>{
   water:['stillwater','brain-buttons'],
   shed:['pocket-worlds','little-rivers']
  };
- const groups=[
-  ['All',Object.keys(games)],
-  ['Make',['story-stage','weather-maker','pocket-worlds','little-rivers','copy-cat']],
-  ['Explore',['first-day','story-trails','stillwater','brain-buttons','quiet-train']],
-  ['Play a round',choices.fair]
+ // Thirteen games are a lot to look at. They sit in four kinds, three or four at a time.
+ // Each kind has one of the four painted lines from the Wavelength brand.
+ const kindred=[
+  ['wander','Pretend','crown',['story-stage','pocket-worlds','weather-maker']],
+  ['hum','Slow down','ripple',['stillwater','little-rivers','quiet-train']],
+  ['race','Play a game','dice',['copy-cat','stop-and-go','friend-match','three-in-a-row']],
+  ['leap','Practice','pack',['first-day','story-trails','brain-buttons']]
  ];
+ // Somewhere to go next. Every place is always open. The gold sign is only an idea,
+ // and it moves along once this visit has been there.
+ const ideas=[['water','The pond is a nice place to start.'],['oak','There’s a puppet show in the treehouse.'],['hill','Make it rain at the Weather Station.'],
+  ['fair','I can hear music at the fairground.'],['train','The train has a seat by the window.'],['shed','The workshop is full of stickers.'],
+  ['pines','There are stories at the campsite.'],['school','You can try a first day at school.']];
  // Dr. Z needs her own drawing. Without it she is not on the list.
  const drZ=typeof Friends!=='undefined'&&!!Friends.html('DrZ');
  const neighbors=[
@@ -27654,75 +27736,34 @@ const Meadow=(()=>{
   droplet:'<path d="M24 5q16 19 16 25a16 14 0 1 1-32 0Q8 24 24 5Z"/><path d="M15 30a9 8 0 0 0 6 7"/>',
   boat:'<path d="m4 29 7 11h26l7-11H4zm20-24v20H10zM28 11l10 14H28z"/>',
   starry:'<path d="m22 5 4 12 13 5-13 4-4 13-5-13-12-4 12-4zM39 6v8M35 10h8M38 32v8M34 36h8"/>',
+  again:'<path d="M39 25a15.500 15.500 0 1 1-5-12M35 4v10H25"/>',
+  ways:'<circle cx="13" cy="14" r="8"/><rect x="28" y="6.500" width="15" height="15" rx="3"/><path d="m24 28 10 16H14z"/>',
+  down:'<path stroke-width="5" d="m13 19 11 11 11-11"/>',
+  crown:'<path d="M9 37h30l3-21-10 8-8-14-8 14-10-8zM11 43h26"/>',
+  ripple:'<path d="M5 15q5-6 9.500 0t9.500 0 9.500 0 9.500 0M5 26q5-6 9.500 0t9.500 0 9.500 0 9.500 0M5 37q5-6 9.500 0t9.500 0 9.500 0 9.500 0"/>',
+  pack:'<path d="M17 13v-3a7 7 0 0 1 14 0v3M10 24a11 11 0 0 1 11-11h6a11 11 0 0 1 11 11v14a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4ZM16 42V32h16v10M20 22h8"/>',
   blossom:range(5).map(i=>'<ellipse cx="24" cy="13" rx="6.4" ry="8.4" transform="rotate('+i*72+' 24 24)"/>').join('')+'<circle cx="24" cy="24" r="3.6" fill="currentColor"/>',
   icepop:'<path d="M13 28V17a11 11 0 0 1 22 0v11q0 5-5 5H18q-5 0-5-5ZM24 33v10M20 16v10M28 16v10"/>'
  };
  for(const [k,shape] of Object.entries(lines))Play.icons[k]='<g fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round" stroke-linecap="round">'+shape+'</g>';
- const badge='<svg class="meadowBadge" viewBox="0 0 68 62" aria-hidden="true"><path d="M33 56Q26 37 37 19M32 46Q20 33 9 33M32 53Q41 38 57 35" fill="none" stroke="#266556" stroke-width="3" stroke-linecap="round"/><path d="M30 46Q6 50 5 30Q26 26 30 46" fill="#4b9880"/><path d="M34 53Q35 30 61 32Q56 54 34 53" fill="#206b61"/><g transform="translate(37 20) rotate(12)">'+range(7).map(i=>'<ellipse cy="-11" rx="5.6" ry="9.5" transform="rotate('+i*360/7+')" fill="'+(i%2?'#f8b844':'#f6a533')+'"/>').join('')+'<circle r="7.3" fill="#8f492c"/><circle r="4.4" fill="#ce7334"/></g><path d="M11 33l16 11m28-8L38 50" stroke="#f5e58d" stroke-width="1.4" opacity=".6"/></svg>';
- function masthead(view){
-  return '<div class="wordmark">'+badge+'<div><h1>The Meadow</h1><span>Wavelength Psychology</span></div></div>'+
-   '<nav class="mapTabs" aria-label="Find an activity">'+[['map','Map','map'],['library','Games','library']].map(([k,n,i])=>b('viewHome',icon(i)+n,'',k,'aria-pressed="'+(view===k)+'"')).join('')+'</nav>';
+ // One button swaps between the two views, and it always says where it goes.
+ function masthead(view,sound){
+  const [to,name,ic]=view==='map'?['library','All games','library']:['map','Map','map'];
+  return '<div class="wordmark">'+img('brand/mark')+'<h1>The Meadow</h1></div><div class="tools">'+b('viewHome',icon(ic)+'<span>'+name+'</span>','light swap',to)+sound+'</div>';
  }
  // A picture from the game itself. On the shelf it can wake up and move.
  function cover(id,picture=img){return '<span class="cover filmed '+id+'" aria-hidden="true">'+picture('film/'+id,'fullArt')+'</span>'}
  function engineArt(picture=img){return '<span class="railMachine" aria-hidden="true">'+picture('valley/swallow')+'<i></i><i></i><i></i></span>'}
- const ticketClock=`<svg class="stationFace" viewBox="0 0 214 112" fill="none">
-  <g stroke="#e5b574" fill="#153545" stroke-width="2.8">
-   <path d="M17 86Q107 40 197 86M25 88Q107 50 189 88M2 107h210M2 98h210" stroke-width="1.5"/>
-   <path d="M26 110V67q36-17 81-14 35-2 81 14v44Z" fill="#194758"/>
-   <path d="M8 82 27 52h160l19 30Z" fill="#256565"/>
-   <path d="M13 77h187"/>
-  </g>
-  <g stroke="#23505a" stroke-width="1.8">
-   ${Array.from({length:23},(_,i)=>'<path d="M'+(32+6.8*i)+' 55l'+(1.4*(i-11))+' 19"/>').join('')}
-  </g>
-  <path stroke="#ffcd78" stroke-width="9" stroke-dasharray="3.5 3" d="M22 87h169"/>
-  <g fill="#fdc373">
-   <path d="M33 111V96h16v15m5 0V96h16v15m75 0V96h16v15m5 0V96h15v15"/>
-   <path d="M107 21Q76 5 70 5L87 9Q89 16 97 17Q86 19 84 15Q99 28 113 21Q121 17 118 16L131 13Q127 7 120 11Q124 3 133 3Q115 3 110 13L102 9L95 9Q102 14 107 21Z"/>
-  </g>
-  <g transform="translate(107 58)">
-   <circle r="41" fill="#bf753c" stroke="#562f27" stroke-width="2.5"/>
-   <circle r="38" fill="#ffcb70"/><circle r="33.5" fill="#fff9dd" stroke="#824934" stroke-width="2"/>
-   <g stroke="#1b404b" stroke-width="2.65">
-    ${Array.from({length:12},(_,i)=>'<path d="M0-30v'+(i%3===0?'6':'3')+'" transform="rotate('+i*30+')"/>').join('')}
-   </g>
-   <path d="M0 0L14 8" stroke="#19394a" stroke-width="4.8" stroke-linecap="round"/>
-   <path class="minuteHand" d="M0 0V-19" stroke="#19394a" stroke-width="4.8" stroke-linecap="round"/>
-   <circle r="3.4" fill="#c5382f"/>
-  </g>
-  <g fill="#f7c263" stroke="#f7c263" stroke-width="1.8">
-   <path d="M20 23h12m-6-6v12m153-8h15m-7.5-7v14M146 33h10m-5-5v10"/>
-   <circle cx="53" cy="30" r="1.8"/><circle cx="154" cy="9" r="1.1"/><circle cx="205" cy="43" r="1.7"/>
-  </g>
- </svg>`;
- const ticketDie=`<svg class="luckyDie" viewBox="0 0 214 112">
-  <ellipse cx="104" cy="94" rx="48" ry="7.5" fill="#a95b3245"/>
-  <g transform="rotate(-13 103 57)" stroke="#734520" stroke-linejoin="round">
-   <rect x="70" y="28" width="71" height="70" rx="14" fill="#db8846" stroke-width="3"/>
-   <rect x="70" y="20" width="71" height="70" rx="14" fill="#fff8dd" stroke-width="3"/>
-   ${[[89,38],[122,38],[89,71],[122,71],[105.5,54.5]].map(([x,y])=>'<circle fill="#194a40" stroke="none" cx="'+x+'" cy="'+y+'" r="6"/>').join('')}
-  </g>
-  <g fill="#ad542a"><path d="M28 53q9 0 11-12 2 12 10 12-8 1-10 12-2-11-11-12M149 24q9-2 11-13 1 9 9 11-9 2-11 12-1-9-9-10Z"/></g>
-  <g stroke="#754427" fill="#fde5a8" stroke-width="2.3" stroke-linecap="round">
-   <path d="m43 25 11 8m7-15 3 6m-25 48 9-3m119-8 13-3m-13 15 14 4m-8 10-11-5"/>
-  </g>
- </svg>`;
 
  function library(){
   // Assign artwork after parsing the small markup. A single-file copy
   // embeds portraits as long data URLs. Cards can share several of them.
   const picture=(name,cls='')=>typeof Friends!=='undefined'&&Friends.html(name,cls)||'<img draggable="false" alt="" class="'+cls+'" data-path="art/'+name+'.webp">';
-  const large=visit.largeShelf,items=groups[large?filter:0][1];
-  const title=large?'<div class="shelfHead"><h2>Games</h2>'+group('filter',groups.map(t=>t[0]),filter,'Browse by play style')+
-   b('surprise',icon('dice')+'Pick for me','light')+'</div>':'<h2 class="sr">Games</h2>';
-  const nameplate=(name,desc)=>'<span class="tileLabel"><strong>'+name+'</strong>'+(large?icon('back','arrow'):'')+'<small>'+desc+'</small></span>';
-  const tickets=large?'':b('clockTicket','<span aria-hidden="true" class="cover ticketNight">'+ticketClock+'</span>'+
-    nameplate('Under the clock','Noor waited. So did Lin.'),'tile nightStub')+
-   b('surprise','<span aria-hidden="true" class="cover ticketGold">'+ticketDie+'</span>'+
-    nameplate('Pick for me','Let the die choose a game.'),'tile goldStub');
-  const cards=items.map(id=>b('open',cover(id,picture)+nameplate(...games[id]),'tile',id)).join('');
-  draw(title+'<div class="gameShelf'+(large?'':' ticketBook')+'">'+cards+tickets+'</div>');
+  const [line,,,items]=kindred[visit.kind];
+  draw('<h2 class="shelfTitle">What do you feel like doing?</h2>'+
+   '<div class="kinds" role="group" aria-label="Kinds of games">'+kindred.map(([k,name,ic],i)=>b('kind','<span class="bead">'+icon(ic)+'</span><strong>'+name+'</strong>','kind '+k,i,'aria-pressed="'+(i===visit.kind)+'"')).join('')+'</div>'+
+   '<div class="gameShelf '+line+' n'+items.length+'">'+items.map(id=>b('open',cover(id,picture)+'<span class="tileLabel"><strong>'+games[id][0]+'</strong><small>'+games[id][1]+'</small></span>','tile',id)).join('')+'</div>'+
+   '<div class="garden" aria-hidden="true"></div>');
   for(const image of el('app').querySelectorAll('.gameShelf img[data-path]'))image.src=asset(image.dataset.path);
   if(typeof Covers!=='undefined')Covers.wake(document.querySelector('.gameShelf'),visit.mapStill)
  }
@@ -27739,23 +27780,27 @@ const Meadow=(()=>{
   if(mountain()){const {frame:[W,H],pins}=Mountain.sites[form],[x,y,w,h]=pins[id];return [x/W*100,y/H*100,w/W*100,h/H*100]}
   return form==='square'?squarePins[id]:places.find(p=>p[0]===id)[form==='wide'?4:5]
  };
- // What a turn of the year is called, its picture, what someone says about it, and its sound.
- const turns={spring:['Spring','blossom','The trees are pink again.','plant'],summer:['Summer','icepop','Long days now. The lake is warm.','sun'],
-  autumn:['Fall','leaf','The hills turned orange overnight.','leaf'],winter:['Winter','snow','Snow on everything. Even the bus.','dusk']};
+ // What a season is called, what someone says about it, and its sound.
+ const turns={spring:['Spring','The trees are pink again.','plant'],summer:['Summer','Long days now. The lake is warm.','sun'],
+  autumn:['Fall','The hills turned orange overnight.','leaf'],winter:['Winter','Snow on everything. Even the bus.','dusk']};
  const doorway=(id,form)=>{const [x,y,,h]=spot(id,form);return [x/100,(y-h*(id==='water'?.62:.45))/100]};
  const homeOf=game=>Object.keys(choices).find(k=>choices[k].includes(game))||places.find(p=>p[3]===game)?.[0];
  // Lamps stay lit where this visit has been. The list lives in the tab and goes with it.
- function remember(game){const id=homeOf(game);if(id&&!visit.seen.includes(id))visit.seen.push(id)}
+ function remember(game){
+  const id=homeOf(game),kind=kindred.findIndex(k=>k[3].includes(game));
+  if(id&&!visit.seen.includes(id))visit.seen.push(id);
+  if(kind>=0)visit.kind=kind
+ }
  // The place we have just been, for the camera's step back. It belongs to this visit and a fresh start forgets it.
  let cameFrom='',sameVisit=null;
  const close=()=>b('resume','×','close','','aria-label="Close and return to the map"');
- function door(id,fromFriend=false){
+ function door(id){
   const [, ,title,gameID,,,art,quote]=places.find(p=>p[0]===id);
   originButton='.landmark[data-v="'+id+'"]';cameFrom=id;sameVisit=visit;
-  if(!choices[id]){openGame(gameID,id==='pines'&&(visit.dusk||fromFriend)?{shelf:1}:{});return}
+  if(!choices[id]){openGame(gameID);return}
   const list=choices[id];
   const line=id==='water'&&visit.plane!=null?'“Your plane made it all the way from Room 12!”':id==='water'&&visit.boat!=null?'“Your boat is here. Shall we launch it?”':quote;
-  modal(close()+'<div class="placeTitle">'+img(art)+'<div>'+label('The Meadow')+'<h2>'+title+'</h2></div></div><p class="placeLine">'+line+'</p><div class="placeChoices">'+list.map(k=>b('placeGame',cover(k)+'<span><strong>'+games[k][0]+'</strong><small>'+games[k][1]+'</small></span>'+icon('back','arrow'),'placeChoice',k)).join('')+'</div>'+b('resume','Back to the map','text'),'byTheGate');
+  modal(close()+'<div class="placeTitle">'+img(art)+'<div><h2>'+title+'</h2><p>'+line+'</p></div></div><div class="placeChoices n'+list.length+'">'+list.map(k=>b('placeGame',cover(k)+'<strong>'+games[k][0]+'</strong>','placeChoice',k)).join('')+'</div>','byTheGate');
   if(typeof Covers!=='undefined')Covers.wake(el('panel').querySelector('.placeChoices'),visit.mapStill)
  }
  function friendLine(i){
@@ -27768,7 +27813,7 @@ const Meadow=(()=>{
   const [art,name,,where,link]=neighbors[i],line=friendLine(i);
   const toy=typeof MeadowField==='undefined'?'':name==='Marmalade'?'kite':name==='Fern'?'leaf':'';
   const play=toy==='kite'?visit.kiteFree?'Fly the kite':'Free the kite':'Float a leaf';
-  modal(close()+'<div class="meet'+(art==='DrZ'?' withZiggy':'')+'">'+img(art,'','')+label('Around the Meadow')+'<h2>'+name+'</h2><p>“'+line+'”</p>'+
+  modal(close()+'<div class="meet'+(art==='DrZ'?' withZiggy':'')+'">'+img(art,'','')+'<h2>'+name+'</h2><p>“'+line+'”</p>'+
    row(b('placeNext',icon('back'),'circle',(i+neighbors.length-1)%neighbors.length,'aria-label="Previous friend"'),
     art==='DrZ'?b('ziggy',link,'primary'):b('placeGame',toy?play:link,'primary',toy||where),b('placeNext',icon('back','arrow'),'circle',(i+1)%neighbors.length,'aria-label="Next friend"'))+
     (toy?b('placeGame',link,'text friendVisit',where):'')+'</div>','meetDialog')
@@ -27924,41 +27969,54 @@ const Meadow=(()=>{
    return b('goPlace',(id==='train'?engineArt():'')+'<span class="pin"><span>'+sticker+'</span></span>','landmark place-'+id,id,
      'aria-label="'+full+' · '+where+'" title="'+where+'" style="'+coords(p,'')+';'+coords(q,'p')+';'+coords(squarePins[id],'s')+'"')
   };
-  // On a phone the line floats over the painting for a moment.
+  // One line at a time, from Dr. Z. On a phone it floats over the grass for a moment.
   let hintTimer=0;
-  function showHint(ms=4200){
-   const hint=el('valleyHint');if(!hint)return;
-   clearTimeout(hintTimer);hint.classList.remove('spent');
-   hintTimer=setTimeout(()=>hint.classList.add('spent'),ms)
+  const bubble=()=>land.closest('.valley').querySelector('.guide');
+  function showHint(ms=5200){
+   const guide=bubble();if(!guide)return;
+   clearTimeout(hintTimer);guide.classList.remove('spent');
+   hintTimer=setTimeout(()=>guide.classList.add('spent'),ms)
   }
   function hintLine(line){
    const hint=el('valleyHint');if(hint)hint.textContent=line;tell(line);showHint()
   }
-  function changeTime(){
-   visit.dusk=!visit.dusk;
+  // Paper that flew ahead from another game comes first. Then the next place this visit has not seen.
+  const gift=()=>visit.plane!=null?'Your paper plane is waiting at the pond.':visit.boat!=null?'Your paper boat is waiting at the pond.':'';
+  const idea=()=>gift()&&!onDock?['water',gift()]:ideas.find(([id])=>!visit.seen.includes(id));
+  // The very first words only say hello. The gold sign and a quiet moment do the suggesting.
+  function invite(hello){
+   const [id,line]=idea()||['','You’ve been everywhere! Pick a favorite.'];
+   land.querySelectorAll('.landmark').forEach(n=>n.classList.toggle('idea',n.dataset.v===id));
+   el('valleyHint').textContent=hello&&!visit.seen.length&&!gift()?'Hi! Go anywhere you like.':line
+  }
+  function next(){if(leaving||skyOpen)return null;invite();showHint(7000);return land.querySelector('.landmark.idea .pin')}
+  // The sky picker. Seasons and the time of day live in one place, and it stays open while the valley changes.
+  let skyOpen=false;
+  function openSky(open,back=false){
+   if(skyOpen===open)return;
+   skyOpen=open;const key=el('skyKey');if(!key)return;
+   key.setAttribute('aria-expanded',String(open));el('skyMenu').hidden=!open;
+   if(!open&&back)key.focus({preventScroll:true})
+  }
+  const outside=e=>{if(skyOpen&&!e.target.closest?.('.skyPick'))openSky(false)};
+  function setTime(dusk){
+   if(visit.dusk===dusk)return;
+   visit.dusk=dusk;
    focusArt();paintControls();audio();scene?.dusk(visit.dusk);stroll();
-   const message=visit.dusk?'The lanterns are on. Look for fireflies.':'The sun is up. The swallows are back.';
-   hintLine(message);MeadowSound.note(visit.dusk?'dusk':'sun');paint()
+   hintLine(visit.dusk?'The lanterns are on. Look for fireflies.':'The sun is up. The swallows are back.');MeadowSound.note(visit.dusk?'dusk':'sun');paint()
   }
   // The year turns from the top of the mountain down.
-  function changeSeason(){
-   const all=Mountain.seasons,s=Mountain.sites[shape()];
-   visit.season=all[(all.indexOf(visit.season)+1)%all.length];
-   scene?.season?.(visit.season,[(s.mount[0]+s.mount[2]*.505)/s.frame[0],s.mount[1]/s.frame[1]]);
-   focusArt();paintControls();hintLine(turns[visit.season][2]);MeadowSound.note(turns[visit.season][3])
+  function setSeason(name){
+   if(!turns[name]||visit.season===name)return;
+   const s=Mountain.sites[shape()];visit.season=name;
+   scene?.season?.(name,[(s.mount[0]+s.mount[2]*.505)/s.frame[0],s.mount[1]/s.frame[1]]);
+   focusArt();paintControls();hintLine(turns[name][1]);MeadowSound.note(turns[name][2])
   }
-  // Two maps of the same places. Whatever this visit has done stays done.
-  function otherMap(){
-   if(leaving||land.classList.contains('turning'))return;
-   const turn=()=>{
-    if(!active)return;
-    const back=visit.paperMap||visit.painted;visit.paperMap=false;visit.painted=!back;
-    requested='';scatter=[];arrange();focusArt();breathe();paintControls();paint();
-    hintLine(visit.painted?'The painted map. Everyone found their way over.':'The valley under the mountain. Try the seasons.')
-   };
-   MeadowSound.note('open');
-   if(still||Play.reduced){turn();return}
-   land.classList.add('turning');wait(turn,230);wait(()=>land.classList.remove('turning'),480)
+  // Settings can swap the drawing of the valley. Whatever this visit has done stays done.
+  let drawnAs=visit.painted;
+  function sameValley(){
+   still=visit.mapStill;hide=visit.hideSigns;
+   if(drawnAs!==visit.painted){drawnAs=visit.painted;requested='';scatter=[]}
   }
   // When the lanterns come on, Dr. Z walks over to the campfire.
   function stroll(){
@@ -27973,21 +28031,12 @@ const Meadow=(()=>{
    land.classList.toggle('hideSigns',hide);
    land.classList.toggle('heldStill',still||Play.reduced);scene?.still(still);
    if(still||Play.reduced)land.querySelectorAll('.oldLight').forEach(n=>n.remove());
-   const labelBtn=(id,text,ic,pressed)=>{
-    const node=el(id);node.innerHTML=icon(ic)+'<span>'+text+'</span>';node.setAttribute('aria-label',text);
-    if(pressed!==undefined)node.setAttribute('aria-pressed',String(pressed))
-   };
-   labelBtn('daytime',visit.dusk?'Daylight':'Dusk',visit.dusk?'sun':'moon');
-   labelBtn('mapNames','Place names','signs',!hide);
-   labelBtn('stillMap',still?'Play motion':'Pause motion',still?'play':'pause');
-   el('stillMap').hidden=Play.reduced;
-   const peak=mountain(),known=typeof Mountain!=='undefined',next=known&&Mountain.seasons[(Mountain.seasons.indexOf(visit.season)+1)%4];
-   el('yearTurn').hidden=!peak;el('otherMap').hidden=!known;
-   if(known){
-    labelBtn('yearTurn',turns[next][0],turns[next][1]);el('yearTurn').setAttribute('aria-label','Change to '+turns[next][0].toLowerCase());
-    const other=peak?'Painted map':'Mountain map',node=el('otherMap');
-    if(node.dataset.to!==other){node.dataset.to=other;node.innerHTML=img(peak?'valley/stamp':'mountain/stamp','stamp')+'<span>'+other+'</span>';node.setAttribute('aria-label',other)}
-   }
+   const key=el('skyKey');if(!key)return;
+   const peak=mountain(),name=turns[visit.season][0],hour=visit.dusk?'Dusk':'Day';
+   key.innerHTML='<i class="skyNow '+(peak?visit.season:'')+(visit.dusk?' dusk':'')+'"></i><span>'+(peak?name+' '+hour.toLowerCase():hour)+'</span>'+icon('down');
+   key.setAttribute('aria-label','Season and time of day. Now '+(peak?name+', ':'')+hour.toLowerCase());
+   const menu=el('skyMenu');menu.classList.toggle('dusk',visit.dusk);menu.classList.toggle('hoursOnly',!peak);
+   for(const n of menu.querySelectorAll('button'))n.setAttribute('aria-pressed',String(n.dataset.c==='season'?n.dataset.v===visit.season:(n.dataset.v==='dusk')===visit.dusk))
   }
   function render(){
    draw('<div class="valley"><div class="vista"><section class="atlas" aria-label="Map of The Meadow"><img id="valleyImage" class="valleyImage" draggable="false" fetchpriority="high" alt="">'+
@@ -28001,12 +28050,15 @@ const Meadow=(()=>{
     b('cat',img('Marmalade-Hello'),'wanderer pondCat','','aria-label="Visit Marmalade" title="Marmalade"')+
     (drZ?b('drz',img('DrZ'),'wanderer drZ','','aria-label="Say hello to Dr. Z and Ziggy" title="Dr. Z and Ziggy"'):'')+
     (visit.plane!=null||visit.boat!=null?b('goPlace',paper(visit.plane??visit.boat,visit.plane!=null),'visitorPaper','water','aria-label="Find your paper at Stillwater Pond"'):'')+
-    '</div></section></div><div class="band"><div class="weatherTime">'+b('lightHour','','mapTool','','id="daytime"')+b('turnSeason','','mapTool','','id="yearTurn"')+b('stillMap','','mapTool quietMap','','id="stillMap"')+'</div>'+
-    '<p id="valleyHint">'+(visit.plane!=null?'Your paper plane is waiting at Stillwater Pond.':visit.boat!=null?'A paper boat is waiting at Stillwater Pond.':'Choose a place or tap the grass to grow a flower.')+'</p>'+
-    '<div class="fieldGuide">'+b('otherMap','','mapTool','','id="otherMap"')+b('mapNames','','mapTool','','id="mapNames"')+b('meet',img('Skye-Hello')+'<span>Meet the friends</span>','mapTool','','aria-label="Meet the friends"')+'</div></div></div>');
+    '</div></section>'+
+    '<div class="skyPick">'+b('skyMenu','','skyKey','','id="skyKey" aria-expanded="false" aria-controls="skyMenu"')+
+     '<div id="skyMenu" role="group" aria-label="Season and time of day" hidden><div class="skySeasons">'+
+      Object.entries(turns).map(([k,[name]])=>b('season','<i class="skyNow '+k+'"></i><span>'+name+'</span>','',k)).join('')+'</div><div class="skyHours">'+
+      b('hour',icon('sun')+'<span>Day</span>','','day')+b('hour',icon('moon')+'<span>Dusk</span>','','dusk')+'</div></div></div></div>'+
+    '<div class="guide"><span class="hostFace" aria-hidden="true">'+img(drZ?'DrZ':'Pip-Hello')+'</span><p id="valleyHint"></p></div></div><div class="garden" aria-hidden="true"></div>');
    land=document.querySelector('.atlas');ink=el('valleyInk');g=ink.getContext('2d');
    if(field)kite=field.flying(land,land.querySelector('.kitePilot'),hintLine,paint);
-   active=true;paintControls();resize();showHint(6500);
+   active=true;paintControls();resize();invite(true);showHint(7000);document.addEventListener('pointerdown',outside,true);document.addEventListener('focusin',outside);
    if(window.ResizeObserver){ro=new ResizeObserver(resize);ro.observe(land)}
    window.addEventListener('resize',windowResize);
    if(kite)window.addEventListener('blur',kite.cancel);
@@ -28103,7 +28155,7 @@ const Meadow=(()=>{
     if(v==='kite')kite?.fly();else if(stream)setOff(stream.bridge,true);
     return
    }
-   if(c==='placeGame'){if(Object.hasOwn(games,v))openGame(v);else door(v,true);return}
+   if(c==='placeGame'){if(Object.hasOwn(games,v))openGame(v);else door(v);return}
    if(c==='meet'){meet(friend);return}
    if(c==='drz'){friend=0;meet(0);return}
    if(c==='ziggy'){
@@ -28117,12 +28169,9 @@ const Meadow=(()=>{
     all('#panel [data-c=placeNext]')[next?1:0]?.focus({preventScroll:true});
     tell(neighbors[friend][1]+'. '+friendLine(friend));return
    }
-   if(c==='lightHour'){changeTime();return}
-   if(c==='turnSeason'){changeSeason();return}
-   if(c==='otherMap'){otherMap();return}
-   if(c==='mapNames'&&land.classList.contains('namesOnly')){hintLine('The map picture is missing. The names will stay here to help you find your way.');return}
-   if(c==='mapNames'){visit.hideSigns=hide=!hide;paintControls();tell(hide?'Names hidden. The buildings still open.':'Place names visible.');return}
-   if(c==='stillMap'){visit.mapStill=still=!still;paintControls();if(still)halt();else animate();return}
+   if(c==='skyMenu'){openSky(!skyOpen);return}
+   if(c==='season'){setSeason(v);return}
+   if(c==='hour'){setTime(v==='dusk');return}
    if(c==='bell'){ring();return}
    if(c==='sow'){
     const r=land.getBoundingClientRect();
@@ -28287,37 +28336,20 @@ const Meadow=(()=>{
   function halt(){cancelAnimationFrame(raf);raf=0;tick=null}
   function audio(){MeadowSound.start(visit.dusk?'map-dusk':'map')}
   // WebKit can send Escape to the document during a mouse drag.
-  function key(e){if(e.key==='Escape')kite?.cancel()}
-  return {render,act,audio,key,onPause(){kite?.cancel();halt()},onResume(){arrange();focusArt();breathe();paintControls();stepBack();animate();audio()},dispose(){
-   active=false;clearTimeout(hintTimer);scene?.dispose();scene=null;imageToken++;clearTimeout(foldTimer);halt();ro?.disconnect();window.removeEventListener('resize',windowResize);
+  function key(e){if(e.key!=='Escape')return;if(skyOpen)openSky(false,true);else kite?.cancel()}
+  return {render,act,audio,key,next,onPause(){openSky(false);kite?.cancel();halt()},onResume(){sameValley();arrange();focusArt();breathe();paintControls();stepBack();animate();audio()},dispose(){
+   active=false;clearTimeout(hintTimer);document.removeEventListener('pointerdown',outside,true);document.removeEventListener('focusin',outside);scene?.dispose();scene=null;imageToken++;clearTimeout(foldTimer);halt();ro?.disconnect();window.removeEventListener('resize',windowResize);
    if(kite)window.removeEventListener('blur',kite.cancel);
    ink.width=1;ink.height=1;
   }}
  }
  function create(view){
   if(view!=='library')return atlas();
-  return {render:library,dispose(){if(typeof Covers!=='undefined')Covers.stop()},act(c,v){
-   if(c==='stillCovers'){
-    // The same choice as Pause motion on the map.
-    visit.mapStill=!visit.mapStill;Covers.hold(visit.mapStill,'quiet');
-    const key=document.querySelector('[data-c=stillCovers]');if(key)key.textContent=visit.mapStill?'Play motion':'Pause motion'
-   }
-   if(c==='filter'){filter=+v;library();tell(groups[filter][1].length+' games')}
-   if(c==='surprise'){
-    originButton='[data-c=surprise]';openGame(pick(groups[filter][1]))
-   }
-   if(c==='clockTicket'){
-    const first=paths.find(([,,id,opts])=>id==='quiet-train'&&opts.clock);
-    originButton='[data-c=clockTicket]';openGame('quiet-train',first?.[3])
-   }
-   if(c==='shelfSize'){
-    visit.largeShelf=!visit.largeShelf;
-    openGame();
-    tell(visit.largeShelf?'Larger game pictures and filters.':'Ticket view. All games.')
-   }
+  return {render:library,dispose(){if(typeof Covers!=='undefined')Covers.stop()},onResume(){if(typeof Covers!=='undefined')Covers.hold(visit.mapStill,'quiet')},act(c,v){
+   if(c==='kind'){visit.kind=+v;library();tell(kindred[+v][1]+'. '+kindred[+v][3].length+' games.')}
   }}
  }
- return {masthead,create,paper,cover,remember}
+ return {masthead,create,paper,cover,remember,kindred}
 })();
 
 ;
@@ -29900,7 +29932,7 @@ const ClockStory=(()=>{
     '<span class="pdDrawing" hidden aria-hidden="true"></span></span>','pdTheatre','','aria-describedby="pdAlt"')+
    '<p id="pdAlt" class="sr"></p><div class="pdViews" aria-label="Turn the station" role="group">'+
    b('pdView','Noor','soft',0)+b('pdNext','<span class="pdSwivel" aria-hidden="true">↻</span> Turn','primary')+b('pdView','Lin','soft',2)+'</div></div>'+
-   '<div class="pdPage"><div class="pdIntro">'+label('Swallow Station · Saturday')+
+   '<div class="pdPage"><div class="pdIntro">'+'<p class="pdWhere">Swallow Station, on a Saturday</p>'+
    '<p>Two friends had a song to play at the festival. Their turn came and went.</p></div>'+
    '<div class="pdReading" aria-live="polite" aria-atomic="true"><b id="pdName"></b><p id="pdLine"></p><p id="pdAside"></p></div>'+
    '<div class="pdMusic">'+score()+
@@ -30121,11 +30153,6 @@ const ClockStory=(()=>{
   function dispose(){
    hide();dead=true;sheet.onload=sheet.onerror=null;resize?.disconnect();window.removeEventListener('resize',settle)
   }
-  function invitation(){
-   return ['Under the clock','“Want one side each? We could try the song together.”',
-    'Turn the model with your hand, the arrow keys or the Turn button. The poster and timetable each show both platforms. Let either friend leave a picture, ask a question or say nothing.',
-    '“Shall we leave the cards here and watch the hills?”']
-  }
   function letter(){
    const card=desk.cards[who],along=query('.pdLines')?.scrollLeft||0;
    const title=names[who]+' to '+names[1-who];
@@ -30183,7 +30210,7 @@ const ClockStory=(()=>{
    const stamps=card.pictures.map(n=>symbols[n]).join(', ');
    tell((stamps?stamps+'. ':'No pictures. ')+(words(who,card.line)||'No words.'))
   }
-  return {act,show,pause,resume,key,audio,invitation,dispose,hasWork:desk.hasWork}
+  return {act,show,pause,resume,key,audio,dispose,hasWork:desk.hasWork}
  }
  return {create,entry,memories,voices}
 })();
@@ -30198,7 +30225,7 @@ const Carriage=(()=>{
  const ways=['The pecan wood','The blue hills','Little Bend','Bluebonnet field','River bridge','The long lake','Cherry orchard','The hay field'];
  // Who has the seats today, and what each of them says to a tap.
  const riders=[['fern','Fern','trPalA',['Fern likes this seat.','Fern is in no hurry.','Fern counts the poles. Then stops.']],['marmalade','Marmalade','trPalB',['Marmalade saw a bird.','Marmalade is the conductor.','Marmalade approves of the hay.']]];
- const controls=['trStep','trPal','trLight','trSpeed','trHold','trStops','trHere','trFly','trCup','trBack'];
+ const controls=['trStep','trPal','trLight','trSpeed','trHold','trStops','trHere','trFly','trCup','trBack','trCard'];
  function describe(pos){
   const n=Math.round(loop(pos)*2)%16;
   return n%2?ways[(n-1)/2]:names[n/2]
@@ -30283,13 +30310,11 @@ const Carriage=(()=>{
     b('trStops',ticket(),'trTicket','','aria-label="Open the ticket and choose a stop" title="Choose a stop"')+
     b('trCup',mug()+'<span class="trTea" aria-hidden="true"></span>','trCup','','aria-label="Make a shape in the steam" title="Make a shape in the steam"')+
     '</div><div class="trPanel">'+
-    '<div class="trTravel">'+b('trHold','','primary')+b('trSpeed','','soft')+'</div>'+
-    '<div class="trRoute">'+chevron(-1)+b('trStops','<strong id="trName"></strong><small>All stops</small>','trPlace','','aria-label="See all stops"')+chevron(1)+'</div>'+
-    '<div class="trChange">'+b('trBack',icon('back')+'Turn around','soft')+b('trLight','','soft')+'</div></div>'+
+    b('trHold','','primary big')+
+    '<div class="trRoute">'+chevron(-1)+'<strong id="trName"></strong>'+chevron(1)+'</div>'+waysButton()+'</div>'+
     '<p class="trHint" id="trHint">Tap something outside. Or just ride.</p></section>'+
     '<section id="trStops" class="trBook" hidden><div class="trPageTop">'+
-    '<h2 tabindex="-1">Choose a view</h2>'+(cardAvailable?ClockStory.entry():'')+
-    b('trStops',icon('back')+'Window seat','soft')+'</div>'+
+    '<h2 tabindex="-1">Where to?</h2>'+b('trStops',icon('back')+'My seat','soft')+'</div>'+
     '<div class="trViews">'+paperStops()+'</div></section>'+
     (cardAvailable?'<section class="pdRoom" aria-labelledby="pdTitle" hidden></section>':''));
    root=el('app');
@@ -30399,19 +30424,13 @@ const Carriage=(()=>{
   function refresh(){if(!view)return;if(!view.supported&&button('trFly')&&!button('trFly').hidden){bare();controlsChanged()}if(playing())paint()}
   function invitation(){
    birdMessage=false;
-   el('trHint').textContent=manual()?'Step through the country, or tap something outside.':s.held?'Ride when you’re ready, or tap something outside.':'Tap something outside. Or just ride.'
+   el('trHint').textContent=manual()?'Step along, or tap something outside.':s.held?'Ride when you’re ready.':'Tap something outside. Or just ride.'
   }
   function say(text){birdMessage=false;el('trHint').textContent=text;tell(text)}
   function controlsChanged(){
    const m=manual();
    button('trHold').innerHTML=m?icon('play',s.dir<0?'trReverse':'')+'Step':s.held?icon('play',s.dir<0?'trReverse':'')+'Ride':icon('pause')+'Hold';
    button('trHold').setAttribute('aria-label',m?'Step to the next view':s.held?'Ride the train':'Hold the view');
-   button('trSpeed').hidden=m;
-   button('trSpeed').textContent=s.pace?'Slower':'Faster';
-   button('trSpeed').setAttribute('aria-label',s.pace?'Steady pace. Change to slow':'Slow pace. Change to steady');
-   button('trLight').innerHTML=(s.night?icon('sun')+'Daylight':icon('moon')+'Dusk');
-   button('trBack').innerHTML=icon('back',s.dir>0?'':'arrow')+(s.dir>0?'Reverse':'Forward');
-   button('trBack').setAttribute('aria-label',(s.dir>0?'Going forward. ':'Going back. ')+'Turn around');
    q('.trCab').classList.toggle('trHold',s.held);
    if(m!==lastManual)invitation();
    lastManual=m;name()
@@ -30421,7 +30440,6 @@ const Carriage=(()=>{
    if(loc===lastPlace)return;
    lastPlace=loc;if(!birdMessage)invitation();
    el('trName').textContent=loc;
-   q('.trPlace').setAttribute('aria-label',loc+'. Choose a different stop');
    if(!view.supported){
     const j=Math.round(loop(s.pos)*2)%16;
     q('.trStill').className='trStill trS'+(j%2?[8,9,10,11,9,8,12,9][(j-1)/2]:j/2)
@@ -30502,18 +30520,20 @@ const Carriage=(()=>{
     book.querySelector('h2').focus({preventScroll:true})
    }else{
     book.hidden=true;q('.trCab').hidden=false;s.book=false;
-    size();(opening||q('.trPlace')).focus({preventScroll:true});if(!s.held)start()
+    size();(opening?.isConnected?opening:q('.trTicket')).focus({preventScroll:true});if(!s.held)start()
    }
    window.scrollTo(0,0);audio();MeadowSound.note('ticket')
   }
   function act(c,v,target,e){
-   if(dead||!active)return;
-   if(reading){story.act(c,v,target,e);return}
-   if(c==='trCard'&&s.book){openCard();return}
+   // The pace, the way and the hour can be set from the page of other ways to play, while the train waits.
+   const set=['trSpeed','trBack','trLight'].includes(c)&&v!==''&&v!=null;
+   if(dead||!active&&!set)return;
+   if(reading&&!set){story.act(c,v,target,e);return}
    if(!controls.includes(c))return;
+   if(c==='trCard'){openCard();return}
    if(c==='trStops'){select(!s.book,target);return}
    if(c==='trHere'){journey.jump(+v);lag=0;select(false);station();return}
-   if(s.book)return;
+   if(s.book&&!set)return;
    if(c==='trHold'){
     if(manual()){journey.step(s.dir,true);station()}
     else{
@@ -30526,15 +30546,17 @@ const Carriage=(()=>{
    }
    if(c==='trStep'){melt();journey.step(+v);station();MeadowSound.note('ticket')}
    if(c==='trSpeed'){
-    s.pace=1-s.pace;controlsChanged();say(s.held?(s.pace?'Ready for a quicker ride.':'Ready for a slower ride.'):(s.pace?'A steady pace.':'Taking the slow way.'));audio()
+    s.pace=set?+v:1-s.pace;controlsChanged();say(s.held?(s.pace?'Ready for a quicker ride.':'Ready for a slower ride.'):(s.pace?'A steady pace.':'Taking the slow way.'));audio()
    }
    if(c==='trBack'){
+    if(set&&+v===s.dir)return;
     s.dir*=-1;
     if(manual()){journey.step(s.dir,true);station()}
     controlsChanged();say(s.dir<0?'Going back by way of '+names[loop(Math.ceil(s.pos-.025)-1)]+'.':'Going forward by way of '+names[loop(Math.floor(s.pos+.025)+1)]+'.');audio()
    }
    if(c==='trLight'){
     // Time only runs forward here: night comes after sunset, and day after dawn.
+    if(set&&!!+v===s.night)return;
     s.night=!s.night;const to=s.night?.45:.07,by=((to-s.hour)%1+1)%1;
     if(manual()){s.hour=to;glide=null}else glide={from:s.hour,by,u:0,sec:2.4+by*6};
     controlsChanged();paint();say(s.night?'The lamp comes on.':'Good morning, train.');start();audio()
@@ -30569,7 +30591,14 @@ const Carriage=(()=>{
    for(const name of ['platform','villages','sidings','cabin','curtain','lamp','mug','seat','still','still-night'])root?.style.removeProperty('--tr-'+name)
   }
   return {render,act,key,audio,onPause:pause,onResume:resume,dispose,
-   hasWork:()=>!!story?.hasWork(),invitation:()=>reading?story.invitation():null}
+   hasWork:()=>!!story?.hasWork(),
+   ways:()=>[
+    manual()?null:['How fast?','trSpeed',[[0,'Slow'],[1,'Quicker']],s.pace],
+    ['Which way?','trBack',[[1,'Forward'],[-1,'Back']],s.dir],
+    ['Day or night?','trLight',[[0,'Day',icon('sun')],[1,'Night',icon('moon')]],Number(s.night)],
+    ['Somewhere else','trStops',[[0,'Choose a stop']]],
+    cardAvailable?['A story at the station','trCard',[[0,'Under the clock']]]:null
+   ]}
  }
  return {create,model,describe}
 })();
@@ -30578,117 +30607,56 @@ modules['quiet-train']=Carriage.create;
 ;
 /* sessions.js */
 'use strict';
-// Optional invitations are for the facilitator, never graded or recorded.
-const prompts={
- 'quiet-train':['Take the window seat','“I’m going to watch the fields go by. Want to sit here with me?”','Let the view do the talking. Hold it whenever you like. Touch the cup for an unexpected shape, or touch the glass and lead a swallow with one finger.','“Where should we stop?”'],
- 'story-stage':['One action each','“I’ll move a puppet. Your turn next. You can change anything.”','Move a character or change a face. Use Next turn to carry the picture forward. Let the child decide what a repeated detail means.','“Which part would you like to see again?”'],
- 'first-day':['Let them direct the first day','“Should we go in, wait, or ask for company?”','Try the doorway twice with different choices. Offer Less chatter before entering. Watching or passing can be the whole activity.','“What might this kid want their teacher to know tomorrow?”'],
- 'stillwater':['Trade places at the pond','“Would you like to steer, or should we just sit by the water?”','Float a few leaves, then choose Paper boat and invite the frog. Sail the path or take turns steering. Still water lets you travel one leaf at a time.','“Where shall we leave the boat?”'],
- 'brain-buttons':['Follow their choice','“I’ll do the same one as you. You get to tell me when to stop.”','Invite a finger wiggle, a full dance, watching or skipping. Watching Pip is enough.','“Should we keep this one, change it, or leave it here?”'],
- 'copy-cat':['Switch leaders','“Want to make me a song? I’ll try to play it back.”','Start with two notes in Compose. Echo the rhythm on a table or with a gesture. Let them coach you.','“Did you follow the shapes, the sounds, or something else?”'],
- 'stop-and-go':['Make up a signal','“Show me a tiny go and a tiny stop.”','Pick My pace over video. Let them direct your hands, then swap. Try Switch only if the first rule feels familiar.','“How could you tell the rule changed?”'],
- 'friend-match':['Make a team','“I’ll turn over the first one. You can point to the other one.”','Use Team and three pairs. Try remembering different rows. Let them decide when to peek.','“What did we figure out together?”'],
- 'three-in-a-row':['Work side by side','“Should I look across or down?”','Use Team puzzle. Each person points to a cat, then trace the missing spot together. Use Undo in a regular round to explore another move.','“Can you show me a different plan?”'],
- 'weather-maker':['Make two skies','“Could this be the weather for an imaginary planet?”','Let the player choose what their sky means, if anything. The two skies could show two moments or two viewpoints.','“What should I notice about these skies?”'],
- 'story-trails':['Try another ending','“Who should I play? You can also be the director.”','Let the child pick a character. Stay in the story. Try the other branch or make up a third path without looking for a right answer.','“What would that character want someone to understand?”'],
- 'little-rivers':['Build a music box','“You put bells on the river. I’ll try to send a boat past them.”','Swap jobs after the trip. Every bend can turn. Use Swap for a different piece or Hint for one suggested move. Pick a short trip even if the mill is out of reach.','“Which sound or bit of the trip should we keep?”'],
- 'pocket-worlds':['Let them direct','“You can point. I’ll put the pieces where you want.”','Describe what you see without interpreting it. Invite a caregiver to copy a move or wait for an invitation to join.','“Is there anything this world still needs?”']
-};
-// Durations are invitations only. There is no clock, timer or progress tracking here.
-const paths=[
- ['Take turns telling a story',8,'story-stage',{},'Make'],
- ['Step into a new school',5,'first-day',{},'Rehearse'],
- ['Build side by side',5,'pocket-worlds',{blank:true},'Make'],
- ['Team up on three pairs',3,'friend-match',{mode:1,count:0},'Together'],
- ['Let the child conduct',2,'copy-cat',{mode:2},'Together'],
- ['Move or watch Pip',2,'brain-buttons',{page:2},'Move'],
- ['Lead a pose with Pip',2,'brain-buttons',{page:2,lead:true},'Move'],
- ['Switch a rule at halfway',3,'stop-and-go',{mode:2},'Move'],
- ['Solve a puzzle together',3,'three-in-a-row',{mode:2},'Together'],
- ['A voice note left on read',5,'story-trails',{story:6},'Rehearse'],
- ['Make two skies',3,'weather-maker',{},'Make'],
- ['Sit by the water',2,'stillwater',{},'Quiet'],
- ['Give the frog a lift',3,'stillwater',{mode:3},'Together'],
- ['Tell a wordless story',5,'story-stage',{starter:'treehouse'},'Make'],
- ['Imagine a place',2,'brain-buttons',{page:1},'Quiet'],
- ['One sense at a time',2,'brain-buttons',{page:3},'Quiet'],
- ['Watch an example together',2,'story-stage',{starter:'example'},'Together'],
- ['See what Sam is drawing',3,'first-day',{start:'table'},'Rehearse'],
- ['Invent a bus route',3,'first-day',{start:'bus'},'Together'],
- ['Fold a paper plane',2,'first-day',{start:'plane',quiet:true},'Make'],
- ['Try the basket toss',2,'first-day',{start:'toss'},'Move'],
- ['Respond to being left out',5,'first-day',{start:'leftOut'},'Rehearse'],
- ['Try the trail builder',3,'stop-and-go',{builder:true},'Together'],
- ['Find two ways to win',3,'three-in-a-row',{mode:2,task:2},'Together'],
- ['Match keepsakes',3,'friend-match',{mode:1,count:0,theme:2},'Together'],
- ['Draw a constellation',2,'weather-maker',{start:'stars'},'Quiet'],
- ['Make it snow',2,'weather-maker',{start:'snow'},'Make'],
- ['Sail a little boat',3,'little-rivers',{},'Together'],
- ['Plant a tune on the river',5,'little-rivers',{bells:true},'Make'],
- ['Build a winding canal',5,'little-rivers',{tray:1},'Together'],
- ['Find a guest under a sticker',2,'pocket-worlds',{sample:0,show:true},'Together'],
- ['Make a moving window',3,'pocket-worlds',{sample:1},'Make'],
- ['A photo shared without permission',5,'story-trails',{story:9},'Rehearse'],
- ['One more stop before home',2,'story-trails',{story:5},'Together'],
- ['Take Captain to lunch',2,'first-day',{start:'picnic',quiet:true},'Quiet'],
- ['Put on a sock show',2,'story-stage',{starter:'puppets'},'Together'],
- ['Sit by the train window',2,'quiet-train',{stop:5,hold:true},'Quiet'],
- ['Under the clock',5,'quiet-train',{stop:7,hold:true,clock:true},'Rehearse']
+// Places to begin, for grown-ups: four reasons to open the Meadow, with three ideas each.
+// The minutes are only a guess. There is no clock, timer or record of progress.
+const ideasFor=[
+ ['To warm up','hum',[['Drop stones in the pond',2,'stillwater',{mode:1}],['Make up a song together',2,'copy-cat',{mode:2}],['Ride the train side by side',3,'quiet-train',{}]]],
+ ['To make something','wander',[['Put on a puppet show',5,'story-stage',{starter:'puppets'}],['Build a tiny world',5,'pocket-worlds',{blank:true}],['Mix up some weather',3,'weather-maker',{}]]],
+ ['To take turns','race',[['Find three pairs together',3,'friend-match',{mode:1,count:0}],['Solve a puzzle as a team',3,'three-in-a-row',{mode:2}],['Stop and go at your own pace',3,'stop-and-go',{pace:0}]]],
+ ['To practice','leap',[['The first morning at school',5,'first-day',{}],['Two friends, two sides',5,'story-trails',{}],['Ways to slow down',2,'brain-buttons',{}]]]
 ];
-const playStyles=['Any style','Quiet','Make','Together','Move','Rehearse'];
-let planMinutes=0,planStyle=0;
-function resetTools(){planMinutes=planStyle=0}
+const paths=ideasFor.flatMap(g=>g[2]);
+function planPage(){
+ let i=0;
+ return (current?'<p class="planWarn">A new idea closes the game you have open.</p>':'')+ideasFor.map(([title,line,list])=>'<section class="ideaGroup '+line+'"><h3>'+title+'</h3><div class="planChoices">'+
+  list.map(([name,min,id])=>b('route','<img alt="" draggable="false" data-path="art/film/'+id+'.webp"><span><strong>'+name+'</strong><small>'+games[id][0]+' · '+min+' min</small></span>','option',i++)).join('')+'</div></section>').join('')
+}
 function guidePage(){
- const article=Object.entries(games).map(([id,[title]])=>{
-  const [focus,what,how,tip]=adultNotes[id];
-  return '<details><summary>'+title+'</summary><h3>'+focus+'</h3><p>'+what+'</p><p>'+how+'</p><p>'+tip+'</p>'+b('open','Open '+title,'soft',id)+'</details>'
- }).join('');
- return label('For adults')+'<h2>Session guide</h2><p>Offer two places, or let the player lead. A tap, a gesture or sitting together can be the whole visit. Agree on a way to stop.</p><div class="activities guideList">'+article+'</div>'+
-  '<h3>Sharing a screen</h3><p>Use fictional details. Share just this window. On a shared device, choose Fresh start between visitors. It clears this tab only. Check meeting recordings and transcripts separately.</p>'+
-  '<h3>Leaving room</h3><p>A choice or a score cannot tell you how a player feels. These games offer play and conversation. They have not been clinically validated.</p>'+row(b('plan','Find a starting point','soft'),b('confirm','Fresh start','text'))+
-  (typeof bundledArt==='undefined'?'<p><a href="guide.html" target="_blank" rel="noopener noreferrer">Printable guide for adults (new tab)</a></p>':'');
+ const page=([id,[title]])=>{
+  const n=adultNotes[id];
+  return '<details><summary>'+title+'</summary><p><strong>'+n.focus+'.</strong> '+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+b('open','Open '+title,'soft',id)+'</details>'
+ };
+ const all=Object.entries(games),part=kind=>'<section class="guidePart '+kinds[kind][3]+'"><h3>'+kinds[kind][0]+'</h3><p>'+kinds[kind][1]+'</p>'+kindRules(kind)+'<div class="guideList">'+all.filter(([id])=>kindOf[id]===kind).map(page).join('')+'</div></section>';
+ return '<p>Offer two games, or let the child pick. Agree on a way to say stop. One tap can be a whole turn, and so can watching.</p>'+
+  part('open')+part('round')+part('practice')+
+  '<h3>Sharing a screen</h3><p>Use made-up names and details. Share only this window. On a shared device, choose Fresh start between visitors. It clears this tab only, so check meeting recordings and transcripts yourself.</p>'+
+  '<h3>What the games can’t tell you</h3><p>A choice or a score doesn’t show how a child feels. The games are for play and conversation, and they haven’t been tested in a clinic.</p>'+
+  (typeof bundledArt==='undefined'?'<p><a href="guide.html" target="_blank" rel="noopener noreferrer">A guide to print (new tab)</a></p>':'');
 }
-// Index first so a shared screen need not show every story's subject.
-function planWarning(){
- return current?'<p class="planWarn">Choosing a new activity ends this one.</p>':''
-}
-function startingPoints(only=''){
- const choices=paths.map(([name,min,id,,style],i)=>{
-  if(only?id!==only:planMinutes&&min>[0,3,5][planMinutes]||planStyle&&style!==playStyles[planStyle])return '';
-  const face=only?'':'<img alt="" draggable="false" data-path="art/'+games[id][3]+'.webp">';
-  const line=(only?style:games[id][0])+' · about '+min+' min';
-  return b('route',face+'<span><strong>'+name+'</strong><small>'+line+'</small></span>'+icon('back','arrow'),'option',i)
- }).join('');
- return '<div class="planChoices'+(only?' shortList':'')+'">'+(choices||'<p>Try a little more time or another style.</p>')+'</div>'
-}
-function planIndex(){
- const tiles=Object.entries(games).map(([id,[title]])=>b('planGame',title+icon('back','arrow'),'planGame',id));
- tiles.push(b('allStarts','All '+paths.length+' starts','planGame seeAll'));
- return '<div class="byGame" role="group" aria-label="Starting points by game">'+tiles.join('')+'</div>'
-}
-function planPage(list){
- return label('For adults')+'<h2>Play together</h2>'+
-  '<p class="planInvite">'+(list?'Choose a starting point. You can stop after one turn.':'Pick a game or choose by time or style.')+'</p>'+
-  '<div class="planFilters">'+group('howLong',['Any time','Up to 3 min','Up to 5 min'],planMinutes,'Available time')+
-  group('howPlay',playStyles,planStyle,'How to play')+'</div>'+planWarning()+
-  (list?startingPoints():planIndex())
+// Other ways to play. A game lists them with ways(): a heading, the command, what can be picked, and which one is on.
+// Without a current one the pick happens at once and the game carries on.
+function wayGroups(){return (game?.ways?.()||[]).filter(Boolean)}
+function waysPage(){
+ return wayGroups().map(([title,cmd,picks,now])=>'<section class="way" role="group" aria-label="'+title+'"><h3>'+title+'</h3><div class="wayPicks n'+picks.length+'">'+
+  picks.map(([value,name,art='',small=''])=>b('way',(art?'<span class="wayArt">'+art+'</span>':'')+'<span><strong>'+name+'</strong>'+(small?'<small>'+small+'</small>':'')+'</span>','wayPick'+(art?' pictured':''),cmd+'|'+value,now===undefined?'':'aria-pressed="'+(String(now)===String(value))+'"')).join('')+'</div></section>').join('')
 }
 function tools(c,v){
  if(c==='route'){
   const [, ,id,config]=paths[+v];leaveFor(id,config);return;
  }
- if(c==='byGame'){
-  resetTools();tools('plan');
-  el('panel').querySelector(v?'[data-c="planGame"][data-v="'+v+'"]':'[data-c="allStarts"]')?.focus();
-  return
- }
- if(c==='howLong'||c==='howPlay'){
-  if(c==='howLong')planMinutes=+v;else planStyle=+v;
-  tools('allStarts');document.querySelector('#panel [data-c="'+c+'"][data-v="'+v+'"]')?.focus({preventScroll:true});return;
+ if(c==='way'){
+  const cut=v.indexOf('|'),cmd=v.slice(0,cut),value=v.slice(cut+1),stays=wayGroups().some(g=>g[1]===cmd&&g[3]!==undefined);
+  if(!stays){closePanel();game?.act(cmd,value);return}
+  game.act(cmd,value);const offset=el('panel').scrollTop;tools('ways');
+  el('panel').scrollTop=offset;all('#panel [data-c=way]').find(n=>n.dataset.v===v)?.focus({preventScroll:true});return
  }
  if(c==='pref'){
+  if(v.startsWith('game:'))game?.act(v.slice(5),'');
   if(v==='motion')Play.reduced=!Play.reduced;
+  if(v==='still')visit.mapStill=!visit.mapStill;
+  if(v==='names')visit.hideSigns=!visit.hideSigns;
   if(v==='paperMap')visit.paperMap=!visit.paperMap;
+  if(v==='painted')visit.painted=!visit.painted;
   if(v==='labels')bigLabels=!bigLabels;
   if(v==='sound')toggleSound();
   if(v==='ambience')MeadowSound.toggle();
@@ -30696,47 +30664,48 @@ function tools(c,v){
   applyPrefs();const offset=el('panel').scrollTop;tools('options');
   el('panel').scrollTop=offset;document.querySelector('#panel [data-v="'+v+'"]')?.focus({preventScroll:true});return;
  }
+ // A page that was hidden comes back to a neutral screen. On the map there is no game to rest from.
+ if(c==='pause'&&!current)c='grownups';
  const close=b('resume','×','close','','aria-label="Close"');
- if(c==='planGame'){
-  modal('<div class="panelHeading">'+b('byGame',icon('back')+'All games','text',v)+
-   '<h2>'+games[v][0]+'</h2>'+close+'</div>'+planWarning()+startingPoints(v),'gameStarts');
-  return
+ // One heading for every page: the way back, the title, the way out.
+ const head=(title,back='grownups',word='For grown-ups',value='')=>'<div class="panelHeading">'+(back?b(back,icon('back'),'panelBack',value,'aria-label="Back to '+word+'"'):'')+'<h2>'+title+'</h2>'+close+'</div>';
+ const link=(cmd,title,line)=>b(cmd,'<span><strong>'+title+'</strong><small>'+line+'</small></span>'+icon('back','arrow'),'option');
+ if(c==='confirm'){
+  modal('<h2>Start fresh?</h2><p>This clears every game, picture and paper gift in this tab. Sound turns off and settings reset.</p>'+row(b('resume','Cancel','soft'),b('clean','Clear everything','primary')),'small');return
  }
- const list=c==='allStarts'||!!planMinutes||!!planStyle;
- const bottom=()=>row(b('resume',current?'Resume play':'Back','primary'),b('confirm','Fresh start','text'));
- let html='',kind='';
- if(c==='confirm')html='<h2>Start fresh?</h2><p>Clear the activity, all creations and paper gifts in this tab. Sound will turn off and display settings will reset.</p>'+row(b('resume','Cancel','soft'),b('clean','Clear & reset','primary'));
- else if(c==='options'){
-  const pref=(key,name,value,extra='')=>b('pref','<span>'+name+(extra?'<small>'+extra+'</small>':'')+'</span><strong>'+(value?'On':'Off')+'</strong>','option',key,'aria-pressed="'+value+'"');
-  html='<h2>Play settings</h2>'+pref('sound','Sound',Play.sound)+pref('ambience','Nature sounds',MeadowSound.ambient,'When sound is on')+
-   pref('motion','Reduce motion',Play.reduced)+
-   (!current&&homeView==='map'&&typeof MeadowPaper!=='undefined'?pref('paperMap','Paper map',visit.paperMap,'A simpler drawing of the valley'):'')+
-   pref('labels','Large board numbers',bigLabels)+
-   (!current||current==='brain-buttons'?pref('reading','Read Pip’s prompts automatically',Narrator.auto)+Narrator.settings():'')+bottom();
- }else if(c==='ideas'&&current){
-  const [title,invite,action,end]=game?.invitation?.()||prompts[current];
-  html=label('Play together')+'<h2>'+title+'</h2><p class="quote">'+invite+'</p><p>'+action+'</p><p><b>To finish</b> &nbsp; '+end+'</p>'+hint('Pointing, watching and passing are welcome.')+bottom();
- }else if(c==='pause'&&current){
-  html=label(games[current][0])+'<h2>Taking a break</h2>'+b('resume','Keep playing','primary')+b('ideas','Play together'+icon('back','arrow'),'option')+b('options','Sound & display'+icon('back','arrow'),'option')+b('plan','Choose a session activity'+icon('back','arrow'),'option')+row(b('home','End game','text'),b('switch','All games','text'),b('confirm','Fresh start','text'));
- }else if(c==='guide'){kind='sessionGuide';html=guidePage()}
- else{kind='sessionPlan';html=planPage(list)}
- if(['guide','options','plan','presetMenu'].includes(c)||kind==='sessionPlan'){
-  const heading=html.match(/<h2>[^<]+<\/h2>/)?.[0]||'';
-  const back=list?b('byGame',icon('back')+'<span>By game</span>','text','','aria-label="By game"'):'';
-  const shortcuts=kind==='sessionPlan'?'<div class="planShortcuts">'+back+b('guide','Session guide','text')+b('confirm','Fresh start','soft')+'</div>':'';
-  html='<div class="panelHeading">'+heading+shortcuts+close+'</div>'+html.replace(heading,'').replace(label('For adults'),'');
-  modal(html,kind||'sessionPrefs');
-  // The standalone edition carries large embedded portraits. Keep them
-  // out of the HTML parser on each filter change.
-  if(kind==='sessionPlan')for(const face of el('panel').querySelectorAll('.planChoices img[data-path]')){
-   face.src=asset(face.dataset.path)
-  }
- }else modal(close+html,kind);
- if(c==='options')Narrator.update();
+ if(c==='ways'){
+  modal(head('More ways to play','')+waysPage()+row(b('resume','Play','primary')),'waysPanel');return
+ }
+ if(c==='options'){
+  const pref=(key,name,value,extra='')=>b('pref','<span>'+name+(extra?'<small>'+extra+'</small>':'')+'</span><i class="switch" aria-hidden="true"></i>','option','','aria-pressed="'+value+'"').replace('data-v=""','data-v="'+key+'"');
+  const map=!current&&homeView==='map';
+  modal(head('Settings')+'<h3>Sound</h3>'+pref('sound','Sound',Play.sound)+pref('ambience','Nature sounds',MeadowSound.ambient,'When sound is on')+
+   '<h3>Movement</h3>'+pref('motion','Reduce motion',Play.reduced,'Every game holds still')+(Play.reduced||current?'':pref('still','Hold the map still',visit.mapStill))+(game?.settings?.()||[]).map(([cmd,name,on,small])=>pref('game:'+cmd,name,on,small)).join('')+
+   (map?'<h3>Map</h3>'+pref('names','Place names',!visit.hideSigns)+(typeof Mountain!=='undefined'?pref('painted','Painted map',visit.painted,'An older drawing of the valley'):'')+
+    (typeof MeadowPaper!=='undefined'?pref('paperMap','Paper map',visit.paperMap,'The simplest drawing'):''):'')+
+   '<h3>Reading</h3>'+pref('labels','Large board numbers',bigLabels)+
+   (!current||current==='brain-buttons'?pref('reading','Read Pip’s prompts automatically',Narrator.auto)+Narrator.settings():''),'sessionPrefs adult');
+  Narrator.update();return
+ }
+ if(c==='guide'){modal(head('How to join in')+guidePage(),'sessionGuide adult');return}
+ if(c==='grownups'){
+  modal(head('For grown-ups',current?'pause':'','the break')+(current?notesFor(current):'<p>These games are for playing together. In some, the child leads and nothing can go wrong. In others, you practice something real in small steps.</p>')+
+   '<div class="grownLinks">'+link('plan','Ideas for today','Twelve good places to start')+link('guide','How to join in','What to say, and when to wait')+
+   link('options','Settings','Sound, movement and reading')+link('confirm','Fresh start','Clear everything for the next visitor')+'</div>','sessionGuide adult');return
+ }
+ if(c==='pause'&&current){
+  const pick=(cmd,ic,text)=>b(cmd,icon(ic)+'<span>'+text+'</span>','restPick');
+  modal('<h2>Taking a break</h2><div class="restLine" aria-hidden="true"></div>'+b('resume',icon('play')+'<span>Keep playing</span>','primary restGo')+
+   (wayGroups().length?pick('ways','ways','More ways to play'):'')+pick('restart','again','Start over')+
+   pick('home',homeView==='map'?'map':'library',homeView==='map'?'Back to the map':'Back to the games')+b('grownups','For grown-ups','text'),'rest');return
+ }
+ modal(head('Ideas for today')+planPage(),'sessionPlan adult');
+ // The one-file edition carries its pictures inside it. Keep them out of the HTML parser.
+ for(const face of el('panel').querySelectorAll('.planChoices img[data-path]'))face.src=asset(face.dataset.path)
 }
 // In an interrupted multi-file load the static opening card stays usable.
 if(typeof Play!=='undefined'&&typeof openGame==='function'&&typeof Meadow!=='undefined'&&
- typeof Narrator!=='undefined'&&typeof MeadowSound!=='undefined'&&typeof showNotes==='function'){
+ typeof Narrator!=='undefined'&&typeof MeadowSound!=='undefined'&&typeof notesFor==='function'){
  homeView=document.body.dataset.entry==='index'?'map':'library';
  openGame(document.body.dataset.entry);
 }

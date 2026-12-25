@@ -7,102 +7,139 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#fcf8f1">
 <title>The Meadow · Playing together · Wavelength Psychology</title>
-<link rel="icon" href="art/mark.webp">
+<link rel="icon" href="art/brand/icon.png">
+<link rel="apple-touch-icon" href="art/brand/touch.png">
 <style>
 *{box-sizing:border-box}
-:root{color-scheme:only light;--ink:#173446;--deep:#165f5c;--paper:#fffcf6;--line:#c9dbd3;--title:Baskerville,'Iowan Old Style',Georgia,serif}
-body{margin:0;background:#f4f5ec;color:var(--ink);font:17px/1.54 'Avenir Next','Trebuchet MS',system-ui,sans-serif}
+:root{color-scheme:only light;--ink:#16253f;--deep:#1f5a5f;--teal:#24666b;--muted:#4d5969;--paper:#fcf8f1;--line:#e6dfd1;--title:'Cormorant Garamond',Baskerville,'Iowan Old Style',Georgia,serif}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.52 Sora,'Avenir Next','Trebuchet MS',system-ui,sans-serif}
 main,nav{width:min(1080px,94%);margin:auto}
-a{color:var(--deep);font-weight:680;text-underline-offset:.21em;text-decoration-thickness:1px}
-a:focus-visible{outline:3px solid #b95d26;outline-offset:3px}
-nav,footer,.eyebrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
-nav{padding:14px 0}nav a{padding:10px 6px}nav img{width:min(32vw,178px);display:block}
-.sheet{margin:0 auto 32px;background:var(--paper);border:1px solid var(--line);padding:clamp(24px,5.3vw,60px);border-radius:24px}
-.eyebrow,footer{font-size:.82em;font-weight:650;color:var(--deep)}
-.eyebrow{text-transform:uppercase;letter-spacing:.08em}
-header{display:flex;align-items:center;justify-content:space-between;gap:6%;padding:1.25em 0}
-header img{width:20%;height:auto;max-height:190px;object-fit:contain}
-h1,h2,h3,p{margin:0}
-h1,h2{font:500 clamp(38px,5.4vw,67px)/1.03 var(--title);letter-spacing:-.035em;margin:0 0 .24em}
-em{color:var(--deep)}
-h3{font-size:1.1em;line-height:1.34;margin-bottom:.24em}
-.lead{font:1.33em/1.32 var(--title);color:var(--deep);letter-spacing:-.005em}
-.tips,.games{display:grid;grid-template-columns:1fr 1fr;column-gap:5%}
-.tips{border-block:2px solid var(--deep);padding:1.1em 0;margin:0 0 1.2em}
-.tips p{font-size:.96em}
-h2.small{font-size:1.68em;letter-spacing:-.02em;margin-bottom:.46em}
-article{padding:1.1em 0;break-inside:avoid;border-top:1px solid var(--line)}
-article h3{color:var(--deep)}article a{display:inline-block;padding:.4em 0;margin:-.4em 0}
-article small{font-size:.72em;color:#546d6b;white-space:nowrap;font-weight:600;letter-spacing:0}
-article small:before{content:" · "}
-.end{border-top:2px solid var(--deep);padding-top:1em}
-footer{margin-top:1.7em;border-top:1px solid var(--line);padding-top:.8em}
+a{color:var(--deep);font-weight:650;text-underline-offset:.21em;text-decoration-thickness:1px}
+a:focus-visible{outline:3px solid #975116;outline-offset:3px;border-radius:4px}
+h1,h2,h3,p,ul{margin:0}
+h1,h2{font:600 clamp(42px,5.6vw,68px)/1.04 var(--title);letter-spacing:-.024em}
+h2{font-size:clamp(31px,3.6vw,42px)}
+nav{display:flex;align-items:center;gap:22px;padding:18px 0}nav img{width:min(46vw,214px);height:auto;display:block;margin-right:auto}nav a{padding:10px 2px}
+.sheet{position:relative;isolation:isolate;overflow:hidden;margin:0 auto 32px;background:#fffdf9;border-radius:28px;padding:clamp(24px,5vw,58px);box-shadow:0 0 0 1.5px var(--line),0 5px 0 #eae2d2}
+header{display:flex;align-items:center;gap:6%}header div{flex:1}header img{width:min(26%,210px);height:auto}
+.logo{display:none}
+.lead{font-size:1.18em;line-height:1.45;margin-top:.6em;color:#3d4b61;max-width:30em}
+.first,.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4.5%}
+.first{margin:1.7em 0 .5em}
+h3{font-size:1.06em;line-height:1.3;font-weight:700;margin-bottom:.22em}
+.line{display:block;width:100%;height:auto;margin-bottom:.5em}
+.kinds{margin-top:1.4em}.kind h2{font-size:clamp(25px,2.7vw,31px);margin-bottom:.18em}
+.kind ul{list-style:none;padding:0;margin-top:.7em;display:grid;gap:.5em}.kind li{padding-left:1em;position:relative}
+.kind li:before{content:"";position:absolute;left:0;top:.56em;width:.42em;height:.42em;border-radius:50%;background:var(--teal)}
+.part{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:end;gap:0 5%}.part .line{grid-column:1/-1;width:min(100%,460px)}.part p{padding-bottom:.45em;color:var(--muted)}
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4%;margin-top:.9em}.games.round{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 3%}.games+.part{margin-top:1.5em}
+article{padding:1.05em 0 1.1em;border-top:1.5px solid var(--line);break-inside:avoid}
+article h3{font-size:1.16em;margin:0}article h3 a{display:inline-block;padding:.12em 0}
+.focus{font-weight:650;color:var(--teal);margin-bottom:.3em}
+article p+p{margin-top:.34em}article b{color:var(--deep);font-weight:700;margin-right:.15em}
+.garden{position:absolute;z-index:-1;left:0;right:0;bottom:0;width:100%;height:auto}
+.s1{padding-bottom:clamp(120px,21vw,236px)}
+footer{display:flex;justify-content:space-between;gap:14px;margin-top:1.5em;padding-top:.8em;border-top:1.5px solid var(--line);font-size:.8em;color:var(--muted)}
+.s1 footer{border:0}
+@media screen and (max-width:980px) and (min-width:741px){.games,.games.round{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media screen and (max-width:740px){
- body{font-size:16px}main,nav{width:100%}
- nav{padding:8px 16px}.sheet{border:0;border-radius:0;padding:22px clamp(17px,5vw,30px)}
- .games,.tips{display:block}.tips p+p{margin-top:.75em}
- .eyebrow,footer{font-size:.74em;letter-spacing:.025em}
- .lead{font-size:1.26em}article a{padding:.65em 0;margin:-.45em 0}
- header{gap:0}header img{display:none}
+ body{font-size:16.5px}main{width:100%}nav{width:auto;padding:12px 18px;gap:16px}
+ .sheet{border-radius:0;box-shadow:none;padding-inline:20px;margin-bottom:0}.s2{background:none}
+ .first,.kinds,.games,.games.round,.part{grid-template-columns:minmax(0,1fr)}.first{gap:1em}.kinds{gap:1.7em}
+ header img{display:none}footer span:nth-child(2){display:none}
 }
-@page{margin:.56in .56in .5in}
+@page{size:letter;margin:.5in .55in .42in}
 @media print{
  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
- body{font-size:10.8pt;line-height:1.38;background:white}
- main,.sheet{background:white;width:100%;border:0;border-radius:0;margin:0;padding:0}nav{display:none}
+ body{font-size:10pt;line-height:1.4;background:#fff}
+ nav{display:none}main{width:100%}
+ .sheet{background:#fff;border-radius:0;box-shadow:none;margin:0;padding:0;overflow:visible;height:10in;display:flex;flex-direction:column}
  .sheet+.sheet{break-before:page}
- .sheet{min-height:9.72in;display:flex;flex-direction:column;justify-content:space-between}
- header{padding:.4em 0;gap:4%}header img{width:16%;height:82pt}
- h1,h2{font-size:34pt;margin:0 0 .14em}.lead{font-size:14pt}
- h3{font-size:12pt}h2.small{font-size:19pt;margin:.25em 0}
- .tips{margin:0;padding:.82em 0}.games{row-gap:0;column-gap:5%}
- article{padding:.81em 0}article a{color:var(--deep);text-decoration:none;margin:0;padding:0}
- article small{font-size:8.75pt}footer,.eyebrow{font-size:9pt}
- .end{padding-top:.85em}footer{margin:.85em 0 0}
+ .logo{display:block;width:2.1in;height:auto;margin-bottom:.34in}
+ h1{font-size:43pt}h2{font-size:25pt}.lead{font-size:13pt}.kind h2{font-size:19pt}
+ header img{width:1.75in}.s1{font-size:11pt}.first{margin:.42in 0 .1in}.kinds{margin-top:.34in}
+ .s2{font-size:9.1pt;line-height:1.35}.s2 h2{font-size:21pt}
+ .part{grid-template-columns:auto 1fr;align-items:center;gap:0 .22in}.part .line{grid-area:1/2;width:3.6in;margin:0}.part p{display:none}
+ .games{margin-top:.5em}.games+.part{margin-top:.5em}article{padding:.6em 0 .8em}article p+p{margin-top:.24em}
+ footer{margin-top:auto;font-size:8.5pt}.garden{bottom:.36in}
+ a{color:var(--deep);text-decoration:none}
 }
 </style>
 </head>
 <body>
-<nav aria-label="Visit The Meadow"><img src="art/Signature.webp" alt="Wavelength Psychology"><a href="index.html">Map</a><a href="library.html">Games</a></nav>
+<nav aria-label="Visit The Meadow"><img src="art/brand/logo.webp" alt="Wavelength Psychology" width="720" height="164"><a href="index.html">Map</a><a href="library.html">Games</a></nav>
 <main>
-<section class="sheet" aria-labelledby="begin">
-<div class="eyebrow"><span>The Meadow</span><span>A guide for adults &nbsp; 1 / 2</span></div>
-<header><div><h1 id="begin">Playing <em>together</em></h1><p class="lead">“Do you want to make something, play a round or just look around? I can go first.”</p></div><img src="art/Pip-Read.webp" alt=""></header>
-<div class="tips">
-<p><strong>Choose a way in.</strong> Choose a ticket under <b>Games</b>. Under <b>For adults</b>, browse by game, time or style. Try <b>First Day → Invent a bus route</b>. The times are estimates. One turn can be enough.</p>
-<p><strong>Agree on a stop signal.</strong> A raised palm, a word or pointing at Pause can work. Start with sound off. The sliders open <b>Play settings</b> for less motion, larger board numbers and optional sound.</p>
+<section class="sheet s1">
+<img class="logo" src="art/brand/logo.webp" alt="Wavelength Psychology" width="720" height="164">
+<header><div><h1>Playing together</h1><p class="lead">Thirteen small games to share with a child, in the same room or over video. The child plays. You join in, or you watch.</p></div><img src="art/Pip-Read.webp" alt=""></header>
+<div class="first">
+<div><h3>Offer two</h3><p>Name two games, or let the child pick. One tap can be a whole turn, and so can watching.</p></div>
+<div><h3>Agree on a way to stop</h3><p>A raised hand, a word or the pause button. Stopping early is always fine.</p></div>
+<div><h3>Keep it made up</h3><p>Use made-up names and details. Share only the game window. Choose Fresh start before the next visitor.</p></div>
 </div>
-<h2 class="small">A few minutes to get acquainted</h2>
-<div class="games">
-<article><h3><a href="stillwater.html">Stillwater Pond</a><small>2 min</small></h3><p>Watch from the dock. Tap once to make a ripple. Wait. If someone wants to steer the boat, offer the frog a ride. Try <b>Still water</b> for a quieter picture.</p></article>
-<article><h3><a href="pocket-worlds.html">Pocket Worlds</a><small>3 min</small></h3><p>One person opens the door. The other pulls the tab. Try taking turns. On an empty page let the child place the first sticker. Ask before adding anything.</p></article>
-<article><h3><a href="copy-cat.html">Copy Cat</a><small>2 min</small></h3><p>In <b>Compose</b>, ask for two notes. Point to their shapes, hum or copy the rhythm with a finger. Let the player conduct another round or play a duet.</p></article>
-<article><h3><a href="friend-match.html">Friend Match</a><small>3 min</small></h3><p>Choose <b>Team</b> and three pairs. Each person turns one card. Open a matched keepsake together. What could a snail possibly want with a drum?</p></article>
-<article><h3><a href="brain-buttons.html">Brain Buttons</a><small>2 min</small></h3><p>Invite a tiny dance with Pip. Try a shoulder or a finger, or be the audience. Skip any breath, sensation or movement that feels uncomfortable.</p></article>
-<article><h3><a href="stop-and-go.html">Stop and Go</a><small>3 min</small></h3><p>Use <b>My pace</b>. Let one player build the trail and the other choose Rest or Roll for Fern. Over video, the child can direct the adult’s hands.</p></article>
+<div class="kinds">
+<div class="kind"><img class="line" src="art/brand/line-wander.webp" alt=""><h2>Open play</h2><p>The child leads. There is no goal, no score and no right way.</p><ul><li>Let them choose what to do, and when to stop.</li><li>Say what you see. “You put the moon by the tent.”</li><li>Leave out praise, lessons and guesses about what it means.</li><li>Step in only to keep everyone safe.</li></ul></div>
+<div class="kind"><img class="line" src="art/brand/line-race.webp" alt=""><h2>Games with rules</h2><p>Short rounds, on their own, side by side or over video.</p><ul><li>Point, tap or take turns.</li><li>Talk about the plan, not the score.</li><li>Stop while it’s still fun.</li></ul></div>
+<div class="kind"><img class="line" src="art/brand/line-leap.webp" alt=""><h2>Practice</h2><p>Something real, tried first in a story and in small steps.</p><ul><li>Look at the steps together first.</li><li>Take a break or stop at any step.</li><li>Go again and change one thing.</li><li>Finish with one thing they did.</li></ul></div>
 </div>
-<div class="end"><p><strong>Leave room for silence.</strong> Try a window seat on the <a href="quiet-train.html">Quiet Train</a>. Use <b>Hold</b> to keep a view. In any game, choose <b>Pause → Play together</b> for an invitation, or find a short note below the game.</p></div>
-<footer><span>Wavelength Psychology</span><span>For clinicians and caregivers</span></footer>
+<img class="garden" src="art/brand/garden.webp" alt="" width="1600" height="352">
+<footer><span>Wavelength Psychology · The Meadow</span><span>For clinicians and caregivers</span><span>1 of 2</span></footer>
 </section>
-<section class="sheet" aria-labelledby="explore">
-<div class="eyebrow"><span>The Meadow</span><span>A guide for adults &nbsp; 2 / 2</span></div>
-<header><div><h2 id="explore">Changing <em>the story</em></h2><p class="lead">“We could try another version. Who would you like to play? You can direct me, too.”</p></div><img src="art/Jay.webp" alt=""></header>
-<div class="tips">
-<p><strong>Make it fictional.</strong> Use the people and places in the game. An imaginary character can leave a hard moment unresolved. Let the player choose what a picture or action means, if anything.</p>
-<p><strong>Preview a difficult scene privately.</strong> Some stories include exclusion, family changes or a photo shared without permission. If a real concern comes up, stop playing and give it your attention.</p>
+<section class="sheet s2">
+<div class="part"><img class="line" src="art/brand/line-wander.webp" alt=""><h2>Open play</h2><p>The child leads. There is no goal, no score and no right way.</p></div>
+<div class="games open">
+<article><h3><a href="story-stage.html">Story Stage</a></h3><p class="focus">Letting the child tell it</p>
+<p><b>Say</b> “You put the fox behind the tree.”</p>
+<p><b>Try</b> Pick up a puppet if they ask you to. Whisper, “What should mine say?” and then say exactly that.</p></article>
+<article><h3><a href="pocket-worlds.html">Pocket Worlds</a></h3><p class="focus">Following along</p>
+<p><b>Say</b> “You put the butterfly up high.”</p>
+<p><b>Try</b> Let them lift the flaps first. On an empty page, wait for their first sticker and ask before you add one.</p></article>
+<article><h3><a href="weather-maker.html">Weather Maker</a></h3><p class="focus">Making any sky they like</p>
+<p><b>Say</b> “You made the rain really heavy.”</p>
+<p><b>Try</b> If they want company, choose two skies and make one each. Let them tell you what theirs means, if it means anything.</p></article>
+<article><h3><a href="stillwater.html">Stillwater Pond</a></h3><p class="focus">A pause with nothing to do</p>
+<p><b>Say</b> “The ripples went all the way to the frog.”</p>
+<p><b>Try</b> Sit through one quiet moment before you say anything. If they hand you a turn, drop one stone and watch where the ripples go.</p></article>
+<article><h3><a href="little-rivers.html">Little Rivers</a></h3><p class="focus">Trying things out</p>
+<p><b>Say</b> “You turned that one, and now the water comes this way.”</p>
+<p><b>Try</b> Let them work it out. Count to ten before you help, and offer the hint only if they ask.</p></article>
+<article><h3><a href="quiet-train.html">Quiet Train</a></h3><p class="focus">Sitting side by side</p>
+<p><b>Say</b> “I’ll sit here with you and watch the fields go by.”</p>
+<p><b>Try</b> Say one thing you see, then leave some quiet. If they tap the window or the cup, follow what they do.</p></article>
 </div>
-<h2 class="small">A second way to play</h2>
-<div class="games">
-<article><h3><a href="first-day.html">First Day</a><small>5 min</small></h3><p>Wait at the door with Ms. June. Offer <b>Less chatter</b>. Visit Sam or fold a plane. If you try the separate exclusion story, notice who can help and what the teacher does next.</p></article>
-<article><h3><a href="story-stage.html">Story Stage</a><small>5-8 min</small></h3><p>Choose <b>Hand puppets</b> and take one each. Try a wordless hello. In a picture story, <b>Next turn</b> copies the scene. Revisit a gift and give it two endings.</p></article>
-<article><h3><a href="story-trails.html">Story Trails</a><small>5 min</small></h3><p>Trade roles or take turns pointing to pictures. For an older player, try the voice note left on read. Ask what each person knows so far. Invent another reply.</p></article>
-<article><h3><a href="weather-maker.html">Weather Maker</a><small>3 min</small></h3><p>Make two skies for the same afternoon. Sun and rain can share one. Follow a partner’s suggestion without asking for a reason. Try drawing a constellation.</p></article>
-<article><h3><a href="little-rivers.html">Little Rivers</a><small>3-5 min</small></h3><p>One player turns the bends and the other plants bells. Launch a paper boat. What happens if it sails backwards? Offer a hint only if someone asks.</p></article>
-<article><h3><a href="three-in-a-row.html">Three in a Row</a><small>3 min</small></h3><p>Try <b>Team puzzle</b> instead of competing. Let someone else choose a square for Cat. Use Undo to try a different move together. Can you find two ways?</p></article>
+<div class="part"><img class="line" src="art/brand/line-race.webp" alt=""><h2>Games with rules</h2><p>Short rounds, on their own, side by side or over video.</p></div>
+<div class="games round">
+<article><h3><a href="copy-cat.html">Copy Cat</a></h3><p class="focus">Remembering a short pattern</p>
+<p><b>Say</b> “I’ll say the shapes out loud while you play.”</p>
+<p><b>Try</b> Trade places. In Make my own song, the child makes two notes and you copy them.</p></article>
+<article><h3><a href="stop-and-go.html">Stop and Go</a></h3><p class="focus">Stopping, starting and switching a rule</p>
+<p><b>Say</b> “Show me a tiny go and a tiny stop.”</p>
+<p><b>Try</b> Start with My own pace. Let the child call the signs while you move your hands, then trade.</p></article>
+<article><h3><a href="friend-match.html">Friend Match</a></h3><p class="focus">Sharing clues and taking turns</p>
+<p><b>Say</b> “Now we know who’s in that corner.”</p>
+<p><b>Try</b> Choose Together and three pairs. Let them decide when to peek.</p></article>
+<article><h3><a href="three-in-a-row.html">Three in a Row</a></h3><p class="focus">Making a plan, and changing it</p>
+<p><b>Say</b> “Where might Bird go now?”</p>
+<p><b>Try</b> Use Undo to go back and try a different plan, then see what Bird does.</p></article>
 </div>
-<div class="end"><p><strong>“One more turn, a change, or done?”</strong> On a shared screen, show just the game window. Use <b>Pause → Fresh start → Clear &amp; reset</b> between visitors. This clears the current tab only. Close other tabs and check meeting recordings and transcripts separately.</p></div>
-<footer><span>Wavelength Psychology</span><span>Play choices cannot assess a child.</span></footer>
+<div class="part"><img class="line" src="art/brand/line-leap.webp" alt=""><h2>Practice</h2><p>Something real, tried first in a story and in small steps.</p></div>
+<div class="games practice">
+<article><h3><a href="first-day.html">First Day</a></h3><p class="focus">Practicing a first day</p>
+<p><b>Say</b> “Let’s look at the six pictures first. Where do you want to start?”</p>
+<p><b>Try</b> Start with an easy picture and go one step further each time. Then act it out. Walk up to a real door, knock and wave. Use the real names of the school and the teacher.</p>
+<p><b>Good to know</b> Being left out is a separate, harder story. Read it yourself first. If it brings up something that really happened, stop playing and give that your full attention.</p></article>
+<article><h3><a href="story-trails.html">Story Trails</a></h3><p class="focus">Seeing both sides</p>
+<p><b>Say</b> “Who should I play?”</p>
+<p><b>Try</b> Act it out, one friend each. Then go back and change one thing.</p>
+<p><b>Good to know</b> No path is the right one, and meaning well doesn’t undo a hurt. The stories for older kids include a photo shared without permission. Read those first.</p></article>
+<article><h3><a href="brain-buttons.html">Brain Buttons</a></h3><p class="focus">Finding a way to slow down</p>
+<p><b>Say</b> “I’ll do the same one as you. You tell me when to stop.”</p>
+<p><b>Try</b> Practice on a calm day, so it feels familiar on a hard one. Keep the one they like and skip the rest.</p>
+<p><b>Good to know</b> Watching counts. Skip a breath, a movement or a body question that feels uncomfortable. In Settings, Pip can read out loud.</p></article>
+</div>
+<footer><span>Wavelength Psychology · The Meadow</span><span>The games can’t measure how a child is doing.</span><span>2 of 2</span></footer>
 </section>
 </main>
 </body>
