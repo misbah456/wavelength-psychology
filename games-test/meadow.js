@@ -14738,7 +14738,7 @@ modules['first-day']=(opts={})=>{
    n.classList.toggle('been',been.has(i)&&i!==now);n.classList.toggle('past',i<now);
    n.setAttribute('aria-label',day[i][1]+(i===now?', now':been.has(i)?', done':''))
   });
-  el('breakBtn').classList.toggle('away',breaks.has(state)||['tour','end','preview'].includes(state))
+  el('breakBtn').classList.toggle('away',breaks.has(state)||['end','preview'].includes(state))
  }
  // The card stands on its lower edge, with every choice in place at once.
  // Only its paper moves, up or down to the height of the next words.
