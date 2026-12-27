@@ -179,7 +179,13 @@ const games={
  'weather-maker':['Weather Maker','Mix a sky for any kind of day.','dusk','Skye-Sing','sun'],
  'little-rivers':['Little Rivers','Turn the river. Let a boat play your tune.','riverArt','Fern-Wave','boat'],
  'pocket-worlds':['Pocket Worlds','Pull the tab. Who took the door?','hill','Fern-Rest','star'],
- 'quiet-train':['Quiet Train','Take a window seat or call a swallow.','hill','valley/swallow','wind']
+ 'quiet-train':['Quiet Train','Take a window seat or call a swallow.','hill','valley/swallow','wind'],
+ 'lead-the-fish':['Lead the Fish','Lay down arrows to lead the fish home.','pond','Fern-Wave','pond'],
+ 'remember-when':['Remember When','Tell about a time, and make the picture.','camp','Noor','cards'],
+ 'a-haircut':['A Haircut','What happens in the big chair.','hill','Mira','star'],
+ 'a-checkup':['A Checkup','What the nurse and the doctor do.','hill','Mira','star'],
+ 'fire-drill':['Fire Drill','A loud alarm, a line and a walk outside.','hill','Mira','star'],
+ 'a-new-plan':['A New Plan','It was going to be a park day.','hill','Mira','star']
 };
 const pics=['hill','pond','dusk','camp'],places=['Treehouse','Pond','Sunset','Camp'];
 const people=['Mira','Jay','Sam','Noor','Leo','Lin'];
@@ -338,6 +344,7 @@ function openGame(id='',config={}){
 pending=null;
  document.body.dataset.game=current;
  document.body.dataset.home=current?'':homeView;
+ document.body.classList.toggle('together',!!current&&homeView==='home');
  topbar();
  if(current)Meadow.remember?.(current);
  let mounted=true;
@@ -346,7 +353,7 @@ pending=null;
  arrive();window.scrollTo(0,0);begun=false;listen(4200);
  const homeTarget=!current&&originButton&&el('app').querySelector(originButton);
  (homeTarget||el('app')).focus({preventScroll:true});
- if(homeTarget)(homeTarget.querySelector('.pin')||homeTarget).scrollIntoView({block:'nearest',behavior:'instant'});
+ if(homeTarget)(homeTarget.querySelector('.pin')||homeTarget).scrollIntoView({block:homeTarget.matches('.fc')?'center':'nearest',behavior:'instant'});
  if(!current)originButton='';
  if(mounted)tell(current?games[current][0]:({map:'The Meadow map',home:'Games to play together',sessions:'Games for sessions'})[homeView]||'All games');
 }
@@ -468,7 +475,7 @@ document.addEventListener('click',ev=>{
  if(!target||target.disabled||!target.isConnected||(paused&&!el('panel').contains(target)))return;
  const {c,v}=target.dataset,priorEntry=entrySerial;
  switch(c){
-  case 'open':if(!current&&target.closest('.tile'))originButton='.tile[data-v="'+v+'"]';leaveFor(v);break;
+  case 'open':if(!current&&target.matches('.tile,.fc'))originButton='.'+(target.matches('.fc')?'fc':'tile')+'[data-v="'+v+'"]';leaveFor(v);break;
   case 'viewHome':if(homeView!==v){const from=homeView;setHomeView(v);if(from==='home'||from==='sessions'||v==='home')arrive()}break;
   case 'home':
    if(v==='confirmed')openGame();
@@ -574,134 +581,148 @@ el('app').tabIndex=-1;looks();
 const FamilyWords={
  "games": {
   "story-stage": {
-   "label": "Storytelling",
-   "part": "You each move a puppet. Ask what yours should say, and say exactly that.",
-   "say": "“What should mine say?”",
-   "after": "Tell the next part of the story at bedtime.",
-   "last": "Tell the next part at bedtime."
+   "skill": "storytelling",
+   "what": "Put on a puppet show together."
   },
   "story-trails": {
-   "label": "Feelings",
-   "part": "Each of you plays one friend. At the end, say how your friend felt, and why.",
-   "say": "“Why do you think she felt that way?”",
-   "after": "Act the story out again with two socks.",
-   "last": "Act it out again with two socks."
+   "skill": "feelings",
+   "what": "Read a short story about two friends, and pick what happens next."
   },
-  "friend-match": {
-   "label": "Memory",
-   "part": "One of you turns a card. The other one finds its twin.",
-   "say": "“Now we know who’s in that corner.”",
-   "after": "Hide a few toys under cups, and take turns finding them.",
-   "last": "Now hide a few toys under cups, and take turns finding them."
-  },
-  "stop-and-go": {
-   "label": "Impulse control",
-   "part": "Stand up. Your child calls the signs, and you move or freeze. Then trade.",
-   "say": "“Take three tiny steps, then freeze.”",
-   "after": "Play red light, green light in the hallway. Then switch the colors.",
-   "last": "Now try red light, green light in the hallway."
-  },
-  "little-rivers": {
-   "label": "Problem solving",
-   "part": "Your child gives the directions. You turn the pieces.",
-   "say": "“Which piece should I turn?”",
-   "after": "Fold a river out of foil, and pour in a cup of water.",
-   "last": "Fold a river out of foil, and pour in a cup of water."
-  },
-  "copy-cat": {
-   "label": "Memory",
-   "part": "Take turns copying a tune.",
-   "say": "“Your turn. I’ll listen.”",
-   "after": "Clap a short rhythm at dinner, and have the next person copy it."
-  },
-  "three-in-a-row": {
-   "label": "Planning",
-   "part": "Work out where to go next, as a team.",
-   "say": "“Where might Bird go now?”",
-   "after": "Play it on paper with two crayons."
-  },
-  "brain-buttons": {
-   "label": "Calming down",
-   "part": "Do the slow breathing together, on a calm day.",
-   "say": "“I’ll do the same one as you.”",
-   "after": "Keep the one your child likes, and try it again tomorrow."
+  "remember-when": {
+   "skill": "family stories",
+   "what": "One of you tells about something that really happened. The other one makes the picture."
   },
   "weather-maker": {
-   "label": "Imagination",
-   "part": "You each make a sky. Then tell each other about the weather.",
-   "say": "“You made the rain really heavy.”",
-   "after": "Look out the window and give a weather report."
+   "skill": "imagination",
+   "what": "Mix sun, rain, and snow to make your own sky."
+  },
+  "friend-match": {
+   "skill": "memory",
+   "what": "Turn over two cards at a time and find the pairs."
+  },
+  "copy-cat": {
+   "skill": "working memory",
+   "what": "Listen to a short tune, then play it back."
+  },
+  "stop-and-go": {
+   "skill": "shifting attention",
+   "what": "Go on the arrow and stop on the square. Then the signs switch."
+  },
+  "lead-the-fish": {
+   "skill": "planning",
+   "what": "One of you lays out the arrows. The other one swims the fish."
+  },
+  "little-rivers": {
+   "skill": "problem solving",
+   "what": "Turn the pieces until the river reaches the mill."
+  },
+  "brain-buttons": {
+   "skill": "calming down",
+   "what": "Try slow breathing and three other short breaks."
   },
   "first-day": {
-   "label": "A first day of school",
-   "part": "Look at the six pictures together, and pick where to start.",
-   "say": "“Where do you want to start?”",
-   "after": "Walk up to a real door, knock, and wave."
+   "skill": "starting school",
+   "what": "Try out the first morning, from the hallway to going home."
+  },
+  "a-haircut": {
+   "skill": "touch and sounds",
+   "what": "Sit in the big chair, wear the cape, and hear the clippers."
+  },
+  "a-checkup": {
+   "skill": "the doctor",
+   "what": "See what the nurse and the doctor do at a checkup."
+  },
+  "fire-drill": {
+   "skill": "a loud sound",
+   "what": "The alarm rings, the class lines up, and everyone walks outside."
+  },
+  "a-new-plan": {
+   "skill": "when plans change",
+   "what": "It was going to be a park day. Then it rained."
+  },
+  "three-in-a-row": {
+   "skill": "planning",
+   "what": "Get three in a row before Bird does."
   },
   "stillwater": {
-   "label": "A quiet break",
-   "part": "Drop a stone and watch the ripples together.",
-   "say": "“The ripples went all the way to the frog.”",
-   "after": "Float a leaf in a bowl of water."
+   "skill": "a quiet break",
+   "what": "Drop a stone in the pond and watch the ripples."
   },
   "pocket-worlds": {
-   "label": "Imagination",
-   "part": "Let your child place the first sticker. Ask before you add one.",
-   "say": "“You put the butterfly up high.”",
-   "after": "Build the same place out of blocks."
+   "skill": "imagination",
+   "what": "Build a tiny world inside a pop-up book."
   },
   "quiet-train": {
-   "label": "Sitting side by side",
-   "part": "Watch the fields go by together.",
-   "say": "“I’ll sit here with you.”",
-   "after": "Line up some chairs and take a trip."
+   "skill": "sitting side by side",
+   "what": "Look out the window and watch the fields go by."
   }
  },
  "top": {
   "title": "Games to play together",
-  "sub": "Short, quiet games for you and your child, ages 4 to 10. They’re free, with no ads and no account."
+  "sub": "Low stim games for you and your child. They’re free, with no ads."
  },
  "connect": {
   "name": "To connect",
-  "say": "Stories and feelings",
   "games": [
    "story-stage",
-   "story-trails"
-  ],
-  "noteTitle": "Play along with the story.",
-  "note": "You don’t have to work out what it means. If your child says the fox is scared, ask what the fox does next."
+   "story-trails",
+   "remember-when",
+   "weather-maker"
+  ]
  },
- "build": {
-  "name": "To build",
-  "say": "Memory, impulse control, and problem solving",
+ "help": {
+  "title": "How to play with your child",
+  "line": "Try to play together for at least 5 to 10 minutes every day.",
+  "tips": [
+   [
+    "Follow your child’s lead.",
+    ""
+   ],
+   [
+    "Describe what your child is doing.",
+    "“You’re moving the puppet over there.”"
+   ],
+   [
+    "Reflect their words or feelings.",
+    "“The fox feels scared.” “You want the puppet to hide.”"
+   ],
+   [
+    "Limit questions and directions.",
+    ""
+   ]
+  ],
+  "source": "From CDC tips for child-led play with toddlers and preschoolers"
+ },
+ "practice": {
+  "name": "To practice",
   "games": [
    "friend-match",
-   "stop-and-go",
-   "little-rivers"
-  ],
-  "moreTitle": "More to play",
-  "more": [
    "copy-cat",
-   "three-in-a-row",
+   "stop-and-go",
+   "lead-the-fish",
+   "little-rivers",
    "brain-buttons"
+  ],
+  "storiesTitle": "What to expect",
+  "storiesLine": "Short picture stories to read together before something new.",
+  "stories": [
+   "first-day",
+   "a-haircut",
+   "a-checkup",
+   "fire-drill",
+   "a-new-plan"
   ]
  },
  "all": {
-  "part": "Your part",
-  "say": "You could say",
-  "after": "Afterward, away from the screen",
   "play": "Play"
  },
  "foot": {
-  "note": "These games are for having fun together. They aren’t therapy, and they can’t tell you what your child is thinking or feeling.",
-  "callTitle": "When to call someone.",
-  "call": "Call your child’s doctor or a therapist if the same upsetting scene keeps coming back, it worries you, and your child is upset while playing it. In a crisis, call or text 988. To report abuse in Texas, call 1-800-252-5400.",
   "privacyTitle": "Privacy",
   "privacy": "The games never ask for a name, an account, or a photo, and they don’t use the camera or microphone. What you make isn’t saved or sent to us. It clears when you leave the game or close the page. There are no ads, and we don’t track what you play. As with any website, the company that hosts this one can see basic details of a visit, such as an internet address."
  },
  "sessions": {
   "title": "Games for sessions",
-  "sub": "All 13 games, by what you might use them for. Families don’t see a link to this page.",
+  "sub": "Every game, by what you might use it for. Families don’t see a link to this page.",
   "groups": [
    [
     "Work on a skill",
@@ -709,6 +730,7 @@ const FamilyWords={
      "friend-match",
      "copy-cat",
      "stop-and-go",
+     "lead-the-fish",
      "little-rivers"
     ]
    ],
@@ -731,6 +753,7 @@ const FamilyWords={
    [
     "Get to know each other",
     [
+     "remember-when",
      "weather-maker",
      "quiet-train"
     ]
@@ -746,7 +769,11 @@ const FamilyWords={
     "Practice something real",
     [
      "first-day",
-     "story-trails"
+     "story-trails",
+     "a-haircut",
+     "a-checkup",
+     "fire-drill",
+     "a-new-plan"
     ]
    ]
   ]
@@ -1014,6 +1041,8 @@ const Living=(()=>{
  let spare=null;
  function mount(host,name,opt={}){
   let api=null,canvas=null,gone=false,seen=true,scale=1,slow=0,frames=0,frozen=!!opt.still,fresh=false,retry=0;
+  // On the page for families a backdrop holds still. The puppet show keeps its moon on a thread.
+  const calm=name!=='puppet-moon'&&typeof Family!=='undefined'&&Family.on();if(calm)frozen=true;
   const limit=opt.dpr||2,want={dusk:!!opt.dusk};
   const self={
    get api(){return api},get canvas(){return canvas},get running(){return !!api&&!Play.reduced},
@@ -1026,7 +1055,7 @@ const Living=(()=>{
     if(gap<200){slow=slow*.94+gap*.06;if(++frames>50&&slow>23&&scale>.55){scale*=.82;frames=0;slow=16;size()}}
    },
    dusk(on,now){want.dusk=on;if(!api)return;api.s.duskTo=Number(on);api.evening().then(()=>{if(gone)return;if(now||frozen)api.s.dusk=api.s.duskTo;self.refresh()},()=>{});self.refresh()},
-   still(on){frozen=on;self.refresh()},
+   still(on){frozen=on||calm;self.refresh()},
    // Something brushed past whatever hangs in the picture.
    nudge(v){if(api&&!frozen)api.s.pushV=clamp(api.s.pushV+v,-.4,.4)},
    ripple(x,y){if(api&&!frozen){const [a,b]=api.toPaint(x,y);api.s.ripples.push({x:a,y:b,age:0})}},
@@ -4826,7 +4855,7 @@ modules['friend-match']=opts=>{
    open=[];busy=false;
    if(mode)turn=1-turn;
    const won=found.size===sizes[count];
-   message=won?(opts.family&&mode===1?opts.last:mode===2&&!counted?'All the pairs are found.':mode===2?(score[0]===score[1]?'A tie! Both teams found the same number.':teams[score[0]>score[1]?0:1]+' found the most pairs!'):stories()?'Pick any pair to read its story together.':mode===1?'You found them all together.':'You found every pair!'):
+   message=won?(mode===2&&!counted?'All the pairs are found.':mode===2?(score[0]===score[1]?'A tie! Both teams found the same number.':teams[score[0]>score[1]?0:1]+' found the most pairs!'):stories()?'Pick any pair to read its story together.':mode===1?'You found them all together.':'You found every pair!'):
     (same&&stories()?'Tap a pair for its story, or find another.':mode===1?(turn?'Moon picks first. Sun finds its partner.':'Sun picks first. Moon finds its partner.'):mode===2?'Pass to '+teams[turn]+'.':same?'You found a pair. Try another!':'Try one you remember.');
    render(won?'won':same?'pair':'',both);tell(message);
    if(yard){if(same)Play.sfx.good()}
@@ -6546,7 +6575,9 @@ modules['stop-and-go']=opts=>{
  let pos=0,rule=Number(mode===1),sign=1,signals=[],msg='',steps=0,count=10;
  let plan=[],edits=[],custom=false,rolled=false,rests=0;
  // One of you calls the signs and the other one moves in the room. Nothing here can be right or wrong.
- const CALLS=8;let calling=!!opts.call,calls=0,caller=0,said=-1,flipped=false;
+ // Halfway through each turn the signs trade meanings, so the one moving has to shift.
+ const CALLS=8;let calling=!!opts.call,calls=0,caller=0,said=-1;
+ const enough=()=>calls===(rule?CALLS:CALLS/2);
  const goes=k=>!!k!==!!rule;
  const half=()=>Math.ceil(count/2),duration=()=>pace===1?2800:1580;
  // How long an answer has the road to itself. Resting is the point, so it is not rushed.
@@ -6557,7 +6588,7 @@ modules['stop-and-go']=opts=>{
  const waiting=()=>riders.find(r=>!aboard.has(r[0]));
 
  function ticket(){
-  if(calling)return ['call','trade'].includes(stage)?dots(CALLS,calls):'';
+  if(calling)return ['call','flip'].includes(stage)?dots(CALLS,calls):'';
   if(stage==='start')return '<span class="whoRides">Who’s coming?</span>'+riders.map(([k,n,art],i)=>b('invite',img(art),'riderPick',i,'aria-pressed="'+aboard.has(k)+'" aria-label="'+n+' rides with Fern"')).join('');
   if(stage==='build'||stage==='pass'){const n=stage==='build'?plan.length:count;return icon('flag')+'<b>'+n+(n===1?' sign':' signs')+'</b>'}
   return dots(count,pos)
@@ -6591,10 +6622,11 @@ modules['stop-and-go']=opts=>{
  function callPanel(){
   const badge=k=>'<span>'+shape(k)+title(k)+' <b>'+(goes(k)?'Go':'Stop')+'</b></span>',signs='<div class="trailLegend">'+badge(1)+badge(0)+'</div>';
   if(stage==='start')return deck('card','<h2>One calls, one moves</h2>',hint('Tap a sign and call it out. The other one stands up and does it.'),signs,b('callStart','Start','primary big'),waysButton());
-  if(stage==='trade')return deck('news','<h2>Trade places</h2>',hint('Now the other one calls the signs.'),b('callStart','Ready','primary big'));
-  if(stage==='done')return deck('news','<h2>You both had a turn.</h2>','<p class="fmLast">'+opts.last+'</p>',b('callAgain',flipped?'Play again':'Play again, with the signs switched','soft'),waysButton());
-  const key=k=>b('call',shape(k)+'<span>'+(goes(k)?'Go':'Stop')+'</span>','callKey '+(k?'green':'red')+(said===k?' acted':''),k,'aria-label="'+title(k)+'. '+(goes(k)?'Go':'Stop')+'"');
-  return deck('keys callKeys','<div class="riderKeys">'+key(1)+key(0)+'</div>','<p class="feedback">'+(said<0?'Pick a sign and call it out.':goes(said)?'Tiny steps, giant steps, or a wiggle?':'Freeze like a statue.')+'</p>')+
+  if(stage==='flip')return deck('news','<h2>Now the signs switch.</h2>',signs,b('callStart','Ready','primary big'));
+  if(stage==='trade')return deck('news','<h2>Trade places</h2>',hint('Now the other one calls. The signs are back to the start.'),signs,b('callStart','Ready','primary big'));
+  if(stage==='done')return deck('news','<h2>You both had a turn.</h2>',b('callAgain','Play again','primary big'),waysButton());
+  const key=k=>b('call',shape(k)+'<span>'+title(k)+'</span>','callKey '+(k?'green':'red')+(said===k?' acted':''),k,'aria-label="'+title(k)+'"');
+  return deck('keys callKeys','<div class="riderKeys">'+key(1)+key(0)+'</div>','<p class="feedback">'+(said<0?'Pick a sign and call it out.':goes(said)?'Go! Tiny steps, giant steps, or a wiggle?':'Stop! Freeze like a statue.')+'</p>')+
    (said<0?'':'<div class="callSign '+(said?'green':'red')+'" aria-hidden="true">'+shape(said)+'</div>')
  }
  function panel(){
@@ -6690,15 +6722,24 @@ modules['stop-and-go']=opts=>{
  function act(c,v){
   if(c==='howPlay'){
    if(calling===(v==='call'))return;
-   fairSettle();clearTasks();calling=v==='call';stage='start';pos=calls=caller=0;said=-1;flipped=false;rule=calling?0:Number(mode===1);custom=false;count=10;road?.begin(count,sky(),false);render();return
+   fairSettle();clearTasks();calling=v==='call';stage='start';pos=calls=caller=0;said=-1;rule=calling?0:Number(mode===1);custom=false;count=10;road?.begin(count,sky(),false);render();return
   }
   if(calling){
-   if(c==='callStart'&&['start','trade'].includes(stage)){fairSettle();calls=0;said=-1;if(stage==='trade')caller=1;stage='call';road?.begin(60,sky(),false);render();tell('Pick a sign and call it out.');return}
-   if(c==='callAgain'&&stage==='done'){flipped=!flipped;rule=Number(flipped);caller=calls=0;said=-1;stage='start';road?.begin(60,sky(),false);render();tell(flipped?'The signs are switched. Arrow means stop. Square means go.':'Arrow means go. Square means stop.');return}
-   if(c==='call'&&stage==='call'&&calls<CALLS){
+   if(c==='callStart'&&['start','trade','flip'].includes(stage)){
+    fairSettle();said=-1;if(stage==='trade')caller=1;
+    if(stage!=='flip'){calls=rule=0;road?.begin(60,sky(),false)}
+    stage='call';render();tell('Pick a sign and call it out.');return
+   }
+   if(c==='callAgain'&&stage==='done'){rule=caller=calls=0;said=-1;stage='start';road?.begin(60,sky(),false);render();tell('Arrow means go. Square means stop.');return}
+   if(c==='call'&&stage==='call'&&!enough()){
     const k=+v;said=k;calls++;clearTasks();road?.free(goes(k));note(goes(k)?3:0,.16);update();tell(title(k)+'. '+(goes(k)?'Go!':'Stop.'));
     // The last call gets its moment before the page changes.
-    if(calls===CALLS)wait(()=>{stage=caller?'done':'trade';road?.halt();update();tell(caller?'You both had a turn. '+opts.last:'Trade places. Now the other one calls.')},1900);
+    if(enough())wait(()=>{
+     road?.halt();
+     if(!rule){stage='flip';rule=1;tell('Now the signs switch. Arrow means stop. Square means go.')}
+     else{rule=0;stage=caller?'done':'trade';tell(caller?'You both had a turn.':'Trade places. Now the other one calls. Arrow means go again.')}
+     update()
+    },2200);
     return
    }
    if(c==='rideWheel'){road?.spin();return}
@@ -6756,7 +6797,7 @@ modules['stop-and-go']=opts=>{
  return {
   render,act,hasWork:()=>!!plan.length,
   next(){
-   if(calling)return stage==='start'||stage==='trade'?'[data-c=callStart]':null;
+   if(calling)return {start:'[data-c=callStart]',flip:'[data-c=callStart]',trade:'[data-c=callStart]',done:'[data-c=callAgain]'}[stage]||null;
    if(stage==='sign')return pace?null:'[data-c='+(!!sign!==!!rule?'drive':'stay')+']';
    return {start:'[data-c=go]',pass:'[data-c=go]',swap:'[data-c=resumeRide]',build:plan.length>1?'[data-c=playTrail]':'[data-c=addSign]'}[stage]
   },
@@ -6949,12 +6990,32 @@ modules['story-trails']=(opts={})=>{
  const looks=['laugh','unsure','angry','sad','scared','curious','calm','rest'];
  const paper=()=>{if(typeof MeadowSound!=='undefined')MeadowSound.note('paper')};
  const portraits=(s,j=0,cl='',feel)=>acts?acts.face(s.cast[j],feel):img(s.cast[j],cl);
- const picture=k=>'<span class="tlArt'+(k>=6?' tlDark':'')+'" aria-hidden="true" style="--x:'+(k%2*100)+'%;--y:'+(Math.floor(k%6/2)*50)+'%"><svg aria-hidden="true" viewBox="0 0 150 100"><circle cx="104" cy="30" r="14" fill="#ffe4a3"/><path d="M0 76Q49 26 87 57T150 58V100H0Z" fill="#5f8885"/><path d="M0 74Q30 41 78 64T150 52V100H0Z" fill="#426c68"/><path d="M0 62Q68 88 150 62V100H0Z" fill="#234f50"/><path d="m45 84 17-33 26 2 17 28Z" fill="#f59e57"/><path d="M47 83 62 51 78 82Z" fill="#ffe4a3"/><path d="M54 83 62 62 70 82Z" fill="#86502f"/><path d="M126 77h3V58h-3Z" fill="#184435"/><path d="M115 64l12-27 12 27Z" fill="#1c5447"/></svg></span>';
+ // Where each story happens, and for its card: how close to look, and the one thing in it you would notice.
+ // Each thing is a drawing, the middle of where it goes, and the most room it may take.
+ const rooms=[
+  ['playroom','132 170 336 224',['redblocks',300,342,320,112],['block',300,326,112,116]],
+  ['yardparty','128 122 344 229'],
+  ['slide','36 24 510 340',['bucket',348,336,74,74]],
+  ['oak','36 26 510 340'],
+  ['schoolyard','74 196 300 200',['redball',224,330,116,116]],
+  ['living','114 166 372 248',['papermap',300,344,350,150],['toybus',316,306,112,80]],
+  ['evening','36 42 408 272',['phone',172,232,110,150],['bubblenote',318,214,170,80]],
+  ['classroom','132 132 372 248',['planets',312,290,330,150]],
+  ['musicroom','96 100 408 272',['drums',300,262,300,220]],
+  ['riverside','96 50 408 272',['camera',240,254,140,130],['wheelphoto',372,254,116,130]],
+  ['hallway','190 96 360 240',['hoodie',364,196,130,140],['kitbag',424,292,130,84]],
+  ['lobby','110 52 380 253']
+ ];
+ const scenery=(k,box)=>'<span class="tlArt" aria-hidden="true">'+(box?Calm.back(rooms[k][0],box):Calm.svg(rooms[k][0],'tlBack'))+'</span>';
+ const picture=k=>{
+  const [place,box,...things]=rooms[k];
+  return '<span class="tlArt" aria-hidden="true">'+Calm.svg(place,'calm',acts?things.map(([key,x,y,w,h])=>'<g transform="translate('+x+' '+y+')">'+acts.fit(key,w,h)+'</g>').join(''):'',box)+'</span>'
+ };
  const stamps=moves.map(([ic])=>ic);
  const quiet=()=>Play.reduced;
  // The stage outlives each redraw, so nothing on it blinks when the words
  // beside it change.
- const slot=()=>'<div class="tlStage stScene" data-story="'+index+'">'+picture(index)+'<svg class="tlPlay" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>';
+ const slot=()=>'<div class="tlStage stScene" data-story="'+index+'">'+scenery(index)+'<svg class="tlPlay" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>';
  const sides=['Mira, Jay and Sam','Noor, Leo and Lin'];
  const available=typeof Narrator!=='undefined'&&(typeof bundledArt==='undefined'||typeof window.SpeechSynthesisUtterance==='function');
  let shelf=opts.shelf===1?1:0,index=-1,turn=0,aside=-1,mode='',route=[],sketch=[],feel=[[],[]],saved=null,reading=false,disposed=false,asked=false;
@@ -7014,7 +7075,7 @@ modules['story-trails']=(opts={})=>{
    row(b('tlClose','Go back','soft'),b('tlGive',sketch.length?(turn?'Finish':'Now '+story().cast[1]):'Leave it open','primary'))
  }
  function compare(){
-  const shot=(trail,upto)=>acts?'<div class="tlStill">'+picture(index)+acts.print(acts.scene(index,trail.slice(0,upto),stamps))+'</div>':'';
+  const shot=(trail,upto)=>acts?'<div class="tlStill">'+scenery(index,acts.box)+acts.print(acts.scene(index,trail.slice(0,upto),stamps))+'</div>':'';
   const panel=(trail,name)=>'<section><h3>'+name+'</h3>'+trail.map((part,j)=>'<div class="tlStep">'+shot(trail,j+1)+taleLine(part,j)+(part.text?'<p>'+part.text+'</p>':'')+'</div>').join('')+'</section>';
   return '<div class="tlCompare"><h2>'+story().title+'</h2><div class="tlPaths">'+panel(saved,'One way')+panel(route,'Another way')+'</div>'+
    row(b('tlClose','Go back','soft'),b('nextStory','Next story'+icon('back','arrow'),'primary'))+'</div>'
@@ -7032,7 +7093,7 @@ modules['story-trails']=(opts={})=>{
   if(open){
    const cards=free?'':range(2).map(j=>b(turn?'tlReply':'branch','<span class="tlPic">'+(acts?acts.card(index,turn,first,j):'')+'</span><span>'+choice(s,turn,j).line+'</span>','tlPick',j)).join('');
    items='<h3 class="tlTurn">What does '+who()+' do?</h3><div class="tlFork'+(free?' tlFree':'')+'">'+cards+(free?b('tlImprov',icon('cards')+'Show an answer','tlPick')+b('tlOpen','Leave it here','tlPick'):'')+'</div>';
-  }else if(family)items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+(asked?'<p class="fmLast">'+opts.last+'</p>'+row(saved?b('tlCompare','See both ways','soft'):b('tlTry','Try another way','soft'),b('nextStory','Next story','soft')):b('tlWords','How does '+s.cast[0]+' feel now?','primary'))+'</div>';
+  }else if(family)items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+(asked?row(saved?b('tlCompare','See both ways','soft'):b('tlTry','Try another way','soft'),b('nextStory','Next story','soft')):b('tlWords','How does '+s.cast[0]+' feel now?','primary'))+'</div>';
   else items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+reel()+(saved?b('tlCompare',icon('cards')+'See both ways','primary'):b('tlTry',icon('tlFork')+'Try another way','primary'))+b('nextStory','Next story'+icon('back','arrow'),'soft')+'</div>';
   return strip()+'<h2 class="tlText">'+screenText()+'</h2>'+items+
    '<div class="tlFoot">'+(open&&!free?b('tlImprov',icon('cards')+'My own idea','soft'):'')+waysButton()+'</div><p id="tlReaderNote" role="status"></p>'
@@ -7091,7 +7152,7 @@ modules['story-trails']=(opts={})=>{
   if(!acts)return '';
   const names=['the start',...story().cast.map(x=>x+'’s turn')];
   return '<div class="tlReel">'+range(3).map(j=>{
-   const shot='<span class="tlStill">'+picture(index)+acts.print(acts.scene(index,route.slice(0,j),stamps))+'</span>';
+   const shot='<span class="tlStill">'+scenery(index,acts.box)+acts.print(acts.scene(index,route.slice(0,j),stamps))+'</span>';
    return quiet()?shot:b('tlWatch',shot+icon('tlPlay'),'tlFrame',j,'aria-label="Watch from '+names[j]+'"')
   }).join('')+'</div>'
  }
@@ -9426,18 +9487,18 @@ const adultNotes={
   try:'Say one thing you see, then leave some quiet. If they tap the window or the cup, follow what they do.',
   know:'Moving scenery bothers some people. Hold stops the view, and Reduce motion in Settings shows still pictures. Under the clock, in More ways to play, is a story about two friends for older kids.',
   end:'“One more stop, and then we’ll get off.”',ref:'play'},
- 'copy-cat':{focus:'Memory',
+ 'copy-cat':{focus:'Working memory',
   why:'Marmalade plays a little tune and the player plays it back. It grows by one note at a time.',
   say:'“I’ll say the shapes out loud while you play.”',
   try:'Trade places. In Make my own song, the child makes two notes and you copy them.',
   know:'Tapping on a table or pointing at the shapes works just as well. Over video, call out sun, star, heart and snow.',
   end:'“What helped you remember it?”',ref:'thinking'},
- 'stop-and-go':{focus:'Impulse control',
-  why:'An arrow means roll and a square means rest. Once that feels easy, the rule can switch halfway.',
-  say:'“Show me a tiny go and a tiny stop.”',
-  try:'Start with My own pace. Let the child call the signs while you move your hands, then trade.',
-  know:'A missed sign is only a missed sign. Over video, My own pace keeps a slow connection from rushing anyone.',
-  end:'“What helped you stop?”',ref:'thinking'},
+ 'stop-and-go':{focus:'Shifting attention',
+  why:'One of you calls the signs and the other one moves. An arrow means go and a square means stop. Halfway through, the signs switch.',
+  say:'“Show me a tiny go.”',
+  try:'Let the child call first. If there isn’t room to stand up, use your hands. Helping Fern roll is in More ways to play, for one person or over video.',
+  know:'Mixing up the signs after they switch is part of the game. If it gets frustrating, play a round without the switch in Help Fern roll.',
+  end:'“Was it harder after the signs switched?”',ref:'thinking'},
  'friend-match':{focus:'Memory',
   why:'Two cards turn over at a time. When you play together, one of you turns a card and the other looks for its twin.',
   say:'“Now we know who’s in that corner.”',
@@ -9467,13 +9528,51 @@ const adultNotes={
   say:'“I’ll do the same one as you. You tell me when to stop.”',
   try:'Practice on a calm day, so it feels familiar on a hard one. Keep the one they like and skip the rest.',
   know:'Watching counts. Skip a breath, a movement or a body question that feels uncomfortable. In Settings, Pip can read out loud.',
-  end:'“Which one would you like to keep?”',ref:'relax'}
+  end:'“Which one would you like to keep?”',ref:'relax'},
+ 'lead-the-fish':{focus:'Planning',
+  why:'One of you lays out the arrows. The other one swims the fish along them. If it bumps into a rock, change that arrow and go again.',
+  say:'“You turned before the rock.”',
+  try:'Trade jobs after each pond. You can also build a pond for each other.',
+  know:'There are eight ponds, and they get longer. A plan can be tried one step at a time.',
+  end:'“One more pond, and then the fish can rest.”',ref:'thinking'},
+ 'remember-when':{focus:'Family stories',
+  why:'One of you tells about something that really happened. The other one makes the picture and asks what else there was.',
+  say:'“What else do you remember?”',
+  try:'Tell one of yours, too. Small ones work, like the day the dog ate the sandwich.',
+  know:'You may remember it differently, and that’s fine. If a hard memory comes up, you can stop making the picture and just listen. The pictures clear when you leave.',
+  end:'“Which one should we tell somebody else?”',ref:'memories'},
+ 'a-haircut':{focus:'Touch and sounds',
+  why:'One page for each part of a haircut, from the wait to going home. The child picks who it’s about, who comes along and what could help.',
+  say:'“What comes after the cape?”',
+  try:'Read it a few times before the day. Then act it out with a towel for the cape.',
+  know:'Places do things differently. Tell your child what will be different at yours.',
+  end:'“What do you want to bring?”',ref:'narratives'},
+ 'a-checkup':{focus:'The doctor',
+  why:'The usual parts of a checkup in order, with the question about shots in it. The child picks what could help.',
+  say:'“What does the doctor listen to?”',
+  try:'Take turns being the doctor. Listen to a teddy bear’s heart first.',
+  know:'If there will be a shot, say so when they ask. The story says that some visits have one and some don’t.',
+  end:'“Is there anything you want to ask the doctor?”',ref:'narratives'},
+ 'fire-drill':{focus:'A loud sound',
+  why:'An alarm rings, the class lines up and everyone walks outside. The child picks what could help with the noise.',
+  say:'“Where does the class go after they line up?”',
+  try:'Ask the school when the next drill is and what the child’s class does. Then walk through it at home without the noise.',
+  know:'This is about practice drills. Use the school’s own rules for headphones and for where to stand.',
+  end:'“What will you do when it rings?”',ref:'narratives'},
+ 'a-new-plan':{focus:'When plans change',
+  why:'It was going to be a park day, and then it rained. The child picks how the kid in the story feels, what could help and what to do instead.',
+  say:'“They were all ready to go.”',
+  try:'Think of a time a plan changed for you, and say what you did.',
+  know:'Every feeling in the story is fine to pick, and so is being okay with it.',
+  end:'“What’s a good rainy-day plan for us?”',ref:'narratives'}
 };
 const noteSources={
  school:['American Academy of Pediatrics · Back-to-school tips','https://www.healthychildren.org/English/ages-stages/gradeschool/school/Pages/Back-to-School-Tips.aspx'],
  relax:['Child Mind Institute · Relaxation skills','https://childmind.org/resources/mental-health-fitness/relaxation-skills/'],
  feelings:['Child Mind Institute · Understanding feelings','https://childmind.org/resources/mental-health-fitness/understanding-feelings/'],
  thinking:['Harvard Center on the Developing Child · Activities guide','https://developingchild.harvard.edu/resources/handouts-tools/activities-guide-enhancing-and-practicing-executive-function-skills/'],
+ memories:['Developmental Review · Talking with children about the past','https://pubmed.ncbi.nlm.nih.gov/31535892/'],
+ narratives:['AFIRM, UNC · Social narratives (PDF)','https://afirm.fpg.unc.edu/wp-content/uploads/Social-Narratives-Brief-Packet-Sam-AFIRM-Team-Updated-2025.pdf'],
  play:['CDC · Child-led play','https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html']
 };
 // Open play, games with rules and practice ask different things of a grown-up.
@@ -9486,15 +9585,15 @@ const kinds={
  practice:['Practice','Something real, tried first in a story and in small steps.',
   ['Look at the steps together first.','Take a break or stop at any step.','Go again and change one thing.','Finish with one thing they did.'],'leap']
 };
-const kindOf={'story-stage':'open','pocket-worlds':'open','weather-maker':'open',stillwater:'open','little-rivers':'open','quiet-train':'open',
- 'copy-cat':'round','stop-and-go':'round','friend-match':'round','three-in-a-row':'round','first-day':'practice','story-trails':'practice','brain-buttons':'practice'};
+const kindOf={'story-stage':'open','pocket-worlds':'open','weather-maker':'open',stillwater:'open','little-rivers':'open','quiet-train':'open','remember-when':'open',
+ 'copy-cat':'round','stop-and-go':'round','friend-match':'round','three-in-a-row':'round','first-day':'practice','story-trails':'practice','brain-buttons':'practice','lead-the-fish':'round','a-haircut':'practice','a-checkup':'practice','fire-drill':'practice','a-new-plan':'practice'};
 const noteTips=n=>'<p><strong>Try</strong> '+n.try+'</p><p><strong>Good to know</strong> '+n.know+'</p><p><strong>To finish</strong> '+n.end+'</p>';
 const kindRules=kind=>'<ul class="kindRules">'+kinds[kind][2].map(t=>'<li>'+t+'</li>').join('')+'</ul>';
 function notesFor(id){
  const n=adultNotes[id],kind=kindOf[id];
+ if(Family.on())return Family.notes(id,n.know);
  const links=(id==='first-day'?[n.ref,'relax']:[n.ref]).map(key=>typeof bundledArt!=='undefined'?noteSources[key][0]:'<a href="'+noteSources[key][1]+'" target="_blank" rel="noopener noreferrer">'+noteSources[key][0]+'</a>').join('<br>');
- if(Family.on()&&Family.words(id).part)return '<div class="noteBody"><h3>'+Family.label(id)+'</h3><div class="fmNotes">'+Family.detail(id)+'</div><p><strong>Good to know</strong> '+n.know+'</p><p><strong>To finish</strong> '+n.end+'</p></div>';
- return '<div class="noteBody"><h3>'+(Family.label(id)||n.focus)+'</h3><p>'+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+
+ return '<div class="noteBody">'+Family.heading(id,n.focus)+'<p>'+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+
   '<div class="noteKind '+kinds[kind][3]+'"><h4>'+games[id][0]+' is '+{open:'open play',round:'a game with rules',practice:'practice'}[kind]+'</h4>'+kindRules(kind)+'</div>'+
   '<p class="source12">These ideas are for play and conversation. A game can’t measure how a child is doing.<br>'+links+'</p></div>'
 }
@@ -16453,7 +16552,7 @@ modules['first-day']=(opts={})=>{
   addP('kid4','Zoe',per(6,'puffs',0,5,'kid')); addP('kid5','Max',per(0,'short',3,4,'kid','plain','happy',1));
   addP('kid1','Rae',per(4,'pony',0,3,'kid'));addP('kid2','Eli',per(5,'short',0,1,'kid'));
   addP('baby', 'Baby', per(3, 'bald', 0, 8, 'little')); addP('tot', 'Little one', per(1, 'short', 1, 1, 'little'));
-  addP('mom', 'Grown-up', per(4, 'long', 0, 2, 'grown')); addP('dad', 'Grown-up', per(5, 'short', 0, 4, 'grown')); addP('mom2', 'Grown-up', per(3, 'hijab', 6, 3, 'grown', 'dress'));
+  addP('mom', 'Grown-up', per(4, 'long', 0, 2, 'grown')); addP('dad', 'Grown-up', per(5, 'short', 0, 4, 'grown')); addP('mom2', 'Grown-up', {...per(3, 'hijab', 6, 3, 'grown', 'dress'),hc:'#cf9a8d'});
   addP('dad2', 'Grown-up', per(0, 'fade', 2, 7, 'grown')); addP('adult3', 'Grown-up', per(6, 'curly', 0, 0, 'grown')); addP('adult4', 'Grown-up', per(1, 'bun', 0, 5, 'grown', 'dress'));
   addP('gran', 'Grandparent', per(2, 'bun', 5, 6, 'grown', 'dress', 'happy', 1)); addP('gramp', 'Grandparent', per(5, 'bald', 5, 7, 'grown', 'plain', 'curious', 1));
   addP('teacher', 'Ms. June', per(5, 'bun', 0, 3, 'grown', 'plain', 'happy', 1)); addP('doctor', 'Doctor', per(3, 'pony', 0, 3, 'grown', 'coat', 'happy'));
@@ -21424,7 +21523,7 @@ const SockShow=(()=>{
   function controls(){
    const pos=editing()?frames.at:display;
    el('hands').classList.toggle('handShow',!editing());el('hands').classList.toggle('shut',shut);
-   const bow=el('handBow');if(bow){bow.hidden=!shut;el('handShut').hidden=!editing();el('handShut').disabled=!frames.at}
+   const close=el('handShut');if(close){close.hidden=!editing();close.disabled=!frames.at}
    el('handWays').hidden=shut;
    for(let i=0;i<2;i++){
     const side=el('hs'+i),a=scene.actors[i];
@@ -21459,7 +21558,7 @@ const SockShow=(()=>{
      '<canvas width="1000" height="500" id="handPicture" aria-hidden="true"></canvas>'+
      [0,1].map(i=>b('handActor','','handSide',i,'id="hs'+i+'" aria-describedby="handHow"')).join('')+
      b('handCat','','handGuest','','id="handGuest" hidden aria-label="Help Marmalade try on a prop"')+
-     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div>'+(opts.family?'<div class="fmCurtain" aria-hidden="true"><i></i><i></i></div>':'')+'</div></div><p id="handHint"></p>'+(opts.family?'<p class="fmLast" id="handBow" hidden>'+opts.last+'</p>':'')+
+     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div>'+(opts.family?'<div class="fmCurtain" aria-hidden="true"><i></i><i></i></div>':'')+'</div></div><p id="handHint"></p>'+
      '<div class="handDesk"><div id="handStrip"></div><div id="handBeats" aria-hidden="true"></div><div id="handHeader" tabindex="-1"></div></div><div class="fmRow" id="handWays">'+(opts.family?b('handShut','Close the curtain','text moreWays','','id="handShut"'):'')+waysButton()+'</div>'+
      '<p id="handHow" class="sr">Use the left and right halves separately. Tap a sock to chatter or tap anywhere else to move. The arrow keys move a puppet. Home brings it back. The two sides can be played at the same time.</p></section>');
    screen=el('handBoard');canvas=el('handPicture');
@@ -21496,7 +21595,7 @@ const SockShow=(()=>{
    if(c==='handBack'){leaveFor('story-stage',{starter:''});return}
    if(!live)return;
    if(c==='handShut'&&editing()&&frames.at){
-    MeadowSound.stop();endDrag();resetEffects();shut=true;MeadowSound.note('paper');controls();tell('The curtain closes. The end. '+opts.last);
+    MeadowSound.stop();endDrag();resetEffects();shut=true;MeadowSound.note('paper');controls();tell('The curtain closes. The end.');
     if(event?.detail===0)el('handHeader').querySelector('button')?.focus();return
    }
    if(c==='handOpen'&&shut){shut=false;controls();drawNow();startMotion();if(event?.detail===0)el('hs0').focus();return}
@@ -22679,6 +22778,179 @@ const TrailArt=(()=>{
 })();
 
 ;
+/* calm.js */
+'use strict';
+/* Quiet places. One drawn set of backgrounds for Story Trails, Remember When, the picture stories and the
+   covers. Everything back here is pale and flat and says one thing, so the people in front are what you see.
+
+   A place is 600 by 400 with the floor along the bottom. It keeps going well past those edges, so a wide or
+   tall window never finds the end of the room. */
+const Calm=(()=>{
+ const {C,E,R,Pt,L,G}=StoryArt.kit;
+ const paper='#fdf9f1',line=(d,c,w,x)=>L(d,c,w,x);
+ const wood=['#e6d5bb','#d8c09c','#c4a57d','#ab8a66'],leafy=['#dbe6cf','#c8d8ba','#b3c8a3','#9cb58d'],
+  stone=['#e9e4da','#d8d1c4','#c2b9ab'],sea=['#dbe9ea','#c3dadc','#a5c5c9','#86adb3'],clay=['#f1d9cc','#e4bba8','#d49c86'],
+  corn=['#f3e4bd','#e8cf93','#d9b76c'],dusk=['#e6e1ec','#d3ccdf','#b6aecb','#8f88ad'],
+  day='#e6f0f2',evening='#cfcfe4';
+ // Outside it can be sunny, cloudy, rainy, snowy or night. Every sky and every window reads the same word.
+ let sky='plain';
+ const airs={plain:day,sun:day,cloud:'#e4e9ea',rain:'#d3dde3',snow:'#e3e9ef',night:'#c3c6de'};
+ // The far end of a room, and the ground of a yard.
+ const room=(wall,floor,y=316,skirt)=>R(-340,-220,1280,y+221,0,wall)+R(-340,y,1280,340,0,floor)+(skirt?R(-340,y-9,1280,9,0,skirt):'');
+ const outside=(hills,ground,y=304)=>R(-340,-220,1280,560,0,airs[sky])+(sky==='sun'?C(196,64,26,'#f7e7ba'):'')+Pt('M-340 '+(y-34)+'Q-180 '+(y-96)+' 10 '+(y-44)+'T330 '+(y-62)+'T640 '+(y-40)+'T940 '+(y-66)+'V'+(y+60)+'H-340Z',hills)+R(-340,y,1280,340,0,ground);
+ const cloud=(x,y,s=1,c='#f8fbfa')=>G(E(0,0,34,13,c)+C(-10,-9,14,c)+C(10,-12,18,c),'transform="translate('+x+' '+y+') scale('+s+')"');
+ const tree=(x,y,s=1,c=leafy[2],t=wood[2])=>G(Pt('M-7 0Q-3-30-5-62h10Q4-30 8 0Z',t)+E(0,-84,40,34,c)+E(-26,-70,24,21,c)+E(27,-72,24,22,c)+E(4,-108,26,22,c),'transform="translate('+x+' '+y+') scale('+s+')"');
+ const pine=(x,y,s=1,c=leafy[3],t=wood[2])=>G(R(-5,-16,10,17,2,t)+Pt('M0-118 26-66H15l20 34H-35l20-34h-11Z',c)+Pt('M-38-14 0-62 38-14Z',c),'transform="translate('+x+' '+y+') scale('+s+')"');
+ const bush=(x,y,s=1,c=leafy[2])=>G(E(0,-12,36,20,c)+E(-26,-7,22,14,c)+E(28,-8,24,15,c),'transform="translate('+x+' '+y+') scale('+s+')"');
+ // A window, with whatever is outside kept inside its frame.
+ let serial=0;
+ function pane(x,y,w,h,view,frame=paper,bars=1){
+  const id='calmPane'+(++serial);
+  return R(x-9,y-9,w+18,h+18,9,frame)+'<clipPath id="'+id+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="4"/></clipPath>'+G(G(view,'transform="translate('+x+' '+y+') scale('+w/100+' '+h/100+')"'),'clip-path="url(#'+id+')"')+
+   (bars?L('M'+(x+w/2)+' '+y+'v'+h+'M'+x+' '+(y+h/2)+'h'+w,frame,5):'')+R(x-15,y+h+8,w+30,9,4.5,frame)
+ }
+ const daylight=()=>R(-5,-5,110,110,0,airs[sky])+(sky==='sun'?C(72,24,9,'#f7e7ba'):'')+(sky==='cloud'?G(E(0,0,20,8,'#f8fbfa')+C(2,-7,10,'#f8fbfa'),'transform="translate(36 30)"'):'')+Pt('M-5 74Q26 52 54 68T105 60V105H-5Z',sky==='snow'?'#f4f7f8':leafy[1])+Pt('M-5 88Q40 74 105 84V105H-5Z',sky==='snow'?'#fcfdfd':leafy[2])+
+  (sky==='rain'?rainy(0,-2,100,100,26,'#a9bcc8'):sky==='snow'?flakes(0,0,100,96,20,2.1):'');
+ const outdoors=()=>sky==='night'?nightfall:daylight();
+ const nightfall=R(-5,-5,110,110,0,'#b9bcd8')+C(74,26,9,'#f6efd9')+C(24,20,1.4,'#eeeaf4')+C(44,40,1.2,'#eeeaf4')+Pt('M-5 78Q26 58 54 72T105 66V105H-5Z','#9a9dc0');
+ const books=(x,y,list)=>{let at=x;return list.map(([w,h,c])=>{const s=R(at,y-h,w,h,2,c);at+=w+2;return s}).join('')};
+ const some=[[11,30,clay[1]],[9,34,sea[2]],[13,27,corn[1]],[9,32,leafy[2]],[11,29,dusk[1]],[9,33,clay[0]]];
+ const lamp=(x,y,h=150,c=corn[1])=>L('M'+x+' '+y+'v-'+h,wood[2],5)+E(x,y,19,5,wood[2])+Pt('M'+(x-15)+' '+(y-h-42)+'h30l15 44h-60Z',c);
+ const plant=(x,y,s=1)=>G(L('M0-26Q-4-52-20-66M0-26Q2-56 4-78M0-26Q8-48 24-60',leafy[3],3)+E(-23,-69,8,13,leafy[2],'transform="rotate(-40 -23 -69)"')+E(5,-84,8,14,leafy[2])+E(27,-64,8,13,leafy[2],'transform="rotate(42 27 -64)"')+Pt('M-17-28h34l-5 28h-24Z',clay[1]),'transform="translate('+x+' '+y+') scale('+s+')"');
+ const framed=(x,y,w,h,inside,c=wood[2])=>R(x,y,w,h,5,c)+R(x+7,y+7,w-14,h-14,2,paper)+G(inside,'transform="translate('+(x+w/2)+' '+(y+h/2)+')"');
+ const rug=(x,y,rx,ry,c,ring)=>E(x,y,rx,ry,c)+E(x,y,rx-16,ry-7,'none','stroke="'+ring+'" stroke-width="3"');
+ const planks=(c,y=316)=>L('M-340 '+(y+26)+'H940M-340 '+(y+58)+'H940M120 '+y+'v26M430 '+y+'v26M260 '+(y+26)+'v32M590 '+(y+26)+'v32M-60 '+(y+26)+'v32M720 '+y+'v26',c,2);
+ const couch=(x,y,c,d,w=230)=>R(x,y-96,w,72,22,c)+R(x-16,y-68,42,60,18,d)+R(x+w-26,y-68,42,60,18,d)+R(x+14,y-52,w-28,38,12,d)+L('M'+(x+w/2)+' '+(y-50)+'v34',c,3)+L('M'+(x+4)+' '+(y-8)+'v8M'+(x+w-4)+' '+(y-8)+'v8',wood[3],6);
+ const fence=(y,c=paper,h=44)=>L('M-340 '+(y-h*.7)+'H940M-340 '+(y-h*.3)+'H940',c,5)+Array.from({length:33},(_,i)=>{const x=-330+i*39;return Pt('M'+x+' '+y+'v-'+h+'l7-8 7 8v'+h+'Z',c)}).join('');
+ const flakes=(x,y,w,h,n,r=3,c='#fff')=>Array.from({length:n},(_,i)=>C((x+(i*61%97)/97*w).toFixed(1),(y+(i*37%89)/89*h).toFixed(1),(r*(.7+i%3*.22)).toFixed(2),c)).join('');
+ const rainy=(x,y,w,h,n,c)=>L(Array.from({length:n},(_,i)=>'M'+(x+4+(i*61%97)/97*(w-6)).toFixed(1)+' '+(y+(i*37%89)/89*(h-14)).toFixed(1)+'l-3 13').join(''),c,2);
+
+ const places={
+  /* ---- the twelve stories ---- */
+  playroom:()=>room('#f4ebdb',wood[0],316,'#ecdfc9')+planks('#dcc8a9')+
+   pane(396,66,124,120,outdoors())+
+   R(26,206,206,110,9,wood[1])+R(36,216,186,42,4,'#ecdec6')+R(36,266,186,44,4,'#ecdec6')+books(44,258,some)+books(150,258,some.slice(2,5))+
+   E(78,309,29,5,wood[2])+Pt('M48 282h60l-7 28h-46Z',corn[1])+C(172,293,16,clay[0])+L('M157 289q15 8 31 1',clay[1],3)+
+   rug(300,386,322,46,sea[0],sea[1]),
+  yardparty:()=>outside(leafy[0],leafy[1],306)+cloud(120,86,1.1)+cloud(420,60,.8)+
+   tree(566,322,2.05,leafy[2])+C(522,160,7,clay[1])+C(580,120,7,clay[1])+C(602,186,7,clay[1])+C(548,206,7,clay[1])+
+   L('M-340 26Q-90 92 150 44T520 34',stone[2],2.5)+[[-40,64,clay[1]],[32,63,corn[1]],[104,54,sea[2]],[176,40,dusk[1]],[250,36,clay[1]],[326,40,corn[1]],[402,44,sea[2]]].map(([x,y,c])=>Pt('M'+x+' '+y+'l26-3-11 26Z',c)).join('')+
+   R(222,250,156,12,6,paper)+Pt('M228 260h144l8 60h-160Z',clay[0])+L('M262 262l-6 58M300 262v58M338 262l6 58',paper,5)+
+   R(262,216,76,35,9,'#f8e5dd')+Pt('M262 228q0-13 12-13h52q12 0 12 13-10 9-19 0-10 9-19 0-10 9-19 0-10 9-19 0Z',paper)+[280,300,320].map(x=>L('M'+x+' 215v-14',sea[2],3.4)+E(x,197,2.6,4.4,corn[2])).join(''),
+  slide:()=>outside(leafy[0],corn[0],306)+cloud(90,70,1.1)+cloud(330,48,.8)+tree(-70,312,1.5)+tree(610,310,1.35)+bush(556,312,1.1)+fence(312,'#f7f1e4',40)+
+   Pt('M-340 330Q-60 306 300 316T940 322V640H-340Z','#f1e4c6')+
+   L('M306 172V350',stone[2],8)+
+   Pt('M402 62C330 76 304 176 238 256C204 298 166 318 92 322q-10 1-10 13t12 12C176 350 236 334 276 284C336 208 352 116 402 104Z',corn[1])+
+   Pt('M402 72C344 86 316 184 248 264C212 304 170 326 96 330q-5 8 1 9C172 340 228 324 266 276C326 200 346 108 402 94Z',corn[0])+
+   L('M434 352 442 70M486 352 478 70',clay[2],9)+[338,292,246,200,154,108].map(y=>L('M'+(436+(352-y)*.03)+' '+y+'H'+(485-(352-y)*.03),clay[1],7)).join('')+
+   R(394,62,92,12,6,clay[2])+L('M402 66V28q0-14 14-14h46q14 0 14 14v38',clay[2],7),
+  oak:()=>outside(leafy[0],leafy[1],312)+cloud(560,170,.9)+bush(330,316,1.2)+
+   Pt('M-46 400Q0 340-4 240Q-10 150-60 80L60 40Q66 150 74 232Q82 340 134 400Z',wood[2])+L('M26 380Q34 300 28 216M58 372Q50 320 52 262',wood[1],4)+
+   L('M48 214Q120 246 226 262',wood[2],17)+L('M44 116Q180 128 300 96T520 108',wood[2],20)+L('M330 98Q372 66 430 62',wood[2],10)+
+   [[-60,20,150,84],[90,-6,150,74],[250,-24,150,70],[410,-18,140,74],[540,14,110,72],[-30,96,86,44],[180,40,96,44],[356,28,92,42],[498,62,74,40]].map(([x,y,a,b])=>E(x,y,a,b,leafy[2])).join('')+
+   [[40,34,54,26],[210,6,64,26],[400,-2,58,26],[530,36,40,20]].map(([x,y,a,b])=>E(x,y,a,b,'#bfd2b0')).join('')+
+   E(222,250,30,14,leafy[2])+E(252,266,20,10,leafy[2])+
+   L('M186 214Q300 226 432 134','#fffdf5',2.4)+G(TrailArt.squirrel(),'transform="translate(158 254) scale(2.05)"')+G(TrailArt.redkite(),'transform="translate(440 186) rotate(-14) scale(2.2)"'),
+  schoolyard:()=>outside(leafy[0],'#e8e3d8',306)+cloud(470,66,1)+cloud(210,44,.8)+
+   R(-300,150,250,156,4,'#f1e7d8')+R(40,176,250,130,4,'#f1e7d8')+Pt('M28 178 165 128 302 178Z',clay[1])+[70,120,196,246].map(x=>R(x,204,28,36,3,sea[1])).join('')+R(150,232,32,74,3,sea[2])+
+   tree(470,310,1.45)+tree(604,312,1.7)+bush(536,312,1)+bush(330,310,.9)+
+   L('M-340 336H940','#f6f2ea',4)+L('M224 352l16 27 32 4-23 20 7 27-32-13-32 13 7-27-23-20 32-4Z','#fbf9f3',5)+C(470,392,40,'none','stroke="#fbf9f3" stroke-width="5"'),
+  living:()=>room('#e9eee1',wood[0],316,'#dfe6d5')+planks('#dcc8a9')+
+   couch(196,318,sea[2],sea[1],212)+R(224,240,44,36,9,corn[1],'transform="rotate(-9 246 258)"')+
+   framed(250,92,104,76,Pt('M-41 22Q-12-6 8 10T41 4V27H-41Z',leafy[1])+C(20,-12,7,corn[1]))+
+   lamp(486,318,140)+plant(120,318,1.15)+pane(40,78,96,116,outdoors())+
+   rug(300,388,330,44,clay[0],'#f7e8df'),
+  evening:()=>room('#e2ddeb','#d6cbd3',316,'#d5cedf')+
+   pane(92,74,118,116,nightfall)+Pt('M74 64q14 70-4 138h-14V64ZM226 64q-14 70 4 138h14V64Z',clay[0])+
+   pane(404,74,118,116,nightfall)+Pt('M386 64q14 70-4 138h-14V64ZM538 64q-14 70 4 138h14V64Z',sea[1])+
+   R(-60,254,236,62,12,'#efe9f3')+R(-66,276,246,40,10,dusk[1])+R(-6,240,72,28,13,paper)+
+   R(478,264,150,9,4,wood[2])+L('M490 272v44M614 272v44',wood[2],7)+Pt('M560 232h28l12 26h-52Z',corn[1])+L('M574 258v6',wood[3],4),
+  classroom:()=>room('#e6eeed',wood[0],316,'#d9e5e3')+planks('#dcc8a9')+
+   pane(462,74,112,120,outdoors())+R(44,78,186,112,5,wood[1])+[[60,92,44,34,paper],[116,96,38,46,corn[0]],[168,92,46,34,clay[0]],[62,138,42,38,sea[0]],[168,138,44,38,leafy[0]]].map(([x,y,w,h,c])=>R(x,y,w,h,2,c)).join('')+
+   C(424,72,20,paper)+C(424,72,20,'none','stroke="'+wood[2]+'" stroke-width="4"')+L('M424 60v12l8 6',wood[3],3)+
+   R(448,268,150,48,6,wood[1])+books(462,268,some)+plant(566,268,.8),
+  musicroom:()=>room('#e6dfe9','#d5cad1',316,'#d8cfde')+
+   framed(74,70,92,118,C(0,8,26,clay[1])+C(0,8,8,paper)+R(-4,-40,8,42,3,wood[2]),dusk[2])+pane(414,74,118,116,nightfall)+Pt('M396 64q14 70-4 138h-14V64ZM548 64q-14 70 4 138h14V64Z',dusk[1])+
+   R(-50,236,150,80,8,wood[1])+R(-40,246,60,60,5,wood[2])+C(-10,276,20,stone[0])+R(28,246,62,60,5,'#ecdec6')+books(34,306,some.slice(0,4))+
+   lamp(584,318,130),
+  riverside:()=>R(-340,-220,1280,560,0,'#ded9ea')+R(-340,120,1280,60,0,'#e8dde6')+R(-340,176,1280,30,0,'#f1e2dd')+
+   G(C(0,0,60,'none','stroke="#bcb5d1" stroke-width="5"')+C(0,0,7,'#bcb5d1')+L('M-60 0H60M0-60V60M-42-42 42 42M-42 42 42-42','#c9c3da',2.5)+[0,45,90,135,180,225,270,315].map((a,i)=>{const t=a*Math.PI/180;return R(60*Math.cos(t)-7,60*Math.sin(t)-2,14,13,4,[clay[1],corn[1],sea[2],dusk[2]][i%4])}).join('')+L('M0 0-30 84M0 0 30 84','#bcb5d1',5),'transform="translate(300 122)"')+
+   Pt('M-340 210Q-120 184 90 200T470 196T940 204V260H-340Z','#c3bfd6')+[60,140,410,500,560,-60,660].map((x,i)=>C(x,204+(i%3)*4,3.4,corn[0])).join('')+
+   R(-340,226,1280,96,0,'#cdd3e4')+L('M40 246h70M190 262h54M420 244h84M330 278h60M520 272h50M-120 256h80M640 250h70','#dde1ee',3)+
+   R(-340,318,1280,320,0,'#ddd0c5')+L('M-340 346H940M-340 376H940','#d0c1b5',2)+L('M-340 270H940',wood[2],7)+L('M-340 296H940','#cdb497',4)+[-240,-90,60,210,390,540,690,840].map(x=>L('M'+x+' 268v54',wood[2],7)).join(''),
+  hallway:()=>room('#ece4e8',wood[0],316,'#e0d6dd')+planks('#dcc8a9')+
+   pane(56,74,104,116,nightfall)+R(270,112,250,12,6,wood[2])+[300,364,428,492].map(x=>L('M'+x+' 122v12',wood[3],5)).join('')+
+   Pt('M344 134q20-10 40 0l12 112h-64Z',sea[2])+L('M364 136v108',sea[1],3)+Pt('M472 134q20-10 40 0l9 90h-58Z',clay[1])+
+   R(262,272,268,12,5,wood[1])+L('M280 284v32M512 284v32',wood[2],8)+R(300,298,46,18,7,dusk[1])+R(352,298,46,18,7,dusk[1])+
+   E(300,390,260,34,dusk[0]),
+  lobby:()=>room('#e4e7eb','#d9dade',316,'#d5dadf')+L('M-340 352H940M100 316 40 400M500 316l60 84M300 316v84','#cdd0d6',2)+
+   R(186,66,228,254,6,'#c3cbd2')+R(198,78,98,242,3,'#b3b9d2')+R(304,78,98,242,3,'#b3b9d2')+Pt('M198 268q50-14 98-4v56h-98ZM304 266q50-10 98 2v52h-98Z','#a3a9c6')+
+   C(232,282,5,corn[0])+C(248,282,5,corn[0])+C(352,284,5,corn[0])+C(368,284,5,corn[0])+rainy(200,80,196,180,34,'#cdd2e4')+
+   L('M288 188v44M312 188v44',paper,5)+C(496,112,27,paper)+C(496,112,27,'none','stroke="'+stone[2]+'" stroke-width="5"')+L('M496 96v16l11 7',wood[3],3.500)+
+   framed(60,96,84,62,L('M-22 8q12-26 22-6t24-8',sea[2],5))+plant(92,318,1.25)+R(218,318,164,12,5,stone[2]),
+  /* ---- places a memory can happen in ---- */
+  // Anywhere else at all: only the ground, the sky and whatever it was doing.
+  blank:()=>R(-340,-220,1280,560,0,sky==='plain'?'#f6eddd':airs[sky])+(sky==='sun'?C(196,64,26,'#f7e7ba'):sky==='cloud'?cloud(150,84,1.3)+cloud(420,62,1):'')+R(-340,312,1280,340,0,'#ecdfc8'),
+  kitchen:()=>room('#f6ecdc','#e8e0d2',316,'#eee2cf')+L('M-340 356H940M40 316-40 400M190 316l-40 84M340 316l0 84M490 316l40 84','#dbd1c0',2)+
+   pane(116,72,118,104,outdoors())+R(20,234,316,82,6,wood[0])+L('M126 240v70M230 240v70',wood[1],3)+[108,144,212,248].map(x=>L('M'+x+' 262v14',wood[2],4)).join('')+R(12,224,332,14,5,paper)+
+   Pt('M272 200h38l-4 24h-30Z',sea[2])+L('M310 206q14 0 10 12',sea[2],4)+R(270,195,42,6,3,sea[3])+C(66,213,11,clay[1])+C(86,214,10,corn[1])+Pt('M50 214h54l-8 11H58Z',stone[1])+
+   L('M420 -220V70',stone[2],3)+Pt('M388 104q4-36 32-36t32 36Z',clay[1])+
+   R(474,96,112,222,14,sea[0])+L('M474 178h112',sea[1],4)+L('M488 134v28M488 194v44',sea[2],5)+R(520,200,40,48,2,paper)+C(540,218,8,corn[1])+L('M528 238q12-10 24 0',leafy[2],4),
+  bedroom:()=>room('#eef0e4',wood[0],316,'#e4e7d8')+planks('#dcc8a9')+
+   pane(374,72,112,116,outdoors())+R(40,184,18,132,8,wood[2])+R(48,262,266,54,12,wood[1])+R(56,238,256,58,18,paper)+Pt('M136 240h160q18 0 18 18v36H136Z',sea[1])+L('M136 252h176',sea[0],7)+R(70,222,70,30,14,clay[0])+
+   framed(150,86,84,64,C(0,0,14,corn[1]))+R(520,232,90,84,7,wood[1])+books(530,232,some.slice(0,5))+R(530,262,70,20,4,wood[0])+C(565,272,3,wood[3])+
+   rug(330,388,250,34,clay[0],'#f7e8df'),
+  yard:()=>outside(leafy[0],leafy[1],306)+cloud(420,66,1)+tree(96,314,1.75)+fence(314,'#f8f2e6',54)+tree(560,312,1.1,leafy[1])+bush(470,318,1)+
+   R(300,282,18,34,3,clay[1])+E(309,272,16,16,leafy[3])+[[-20,356],[180,346],[420,362],[560,350]].map(([x,y])=>L('M'+x+' '+y+'l-4-12M'+(x+6)+' '+y+'l2-14M'+(x+12)+' '+y+'l6-10',leafy[2],3)).join(''),
+  park:()=>outside(leafy[0],leafy[1],300)+cloud(360,58,.9)+tree(70,312,1.6)+tree(520,306,1.25,leafy[2])+tree(616,316,1.7)+bush(160,310,.9)+
+   Pt('M330 300Q300 326 344 346T250 420H470Q420 372 420 346T372 300Z',stone[0])+
+   R(196,258,132,10,4,wood[2])+R(196,240,132,10,4,wood[2])+R(190,280,144,11,4,wood[2])+L('M208 236v82M316 236v82',wood[3],6),
+  beach:()=>R(-340,-220,1280,560,0,airs[sky])+(sky==='sun'?C(150,76,30,'#f7e7ba'):'')+cloud(400,62,1.1)+R(-340,188,1280,90,0,sea[1])+L('M-340 212H940',sea[0],4)+L('M20 232h70M250 226h90M470 238h80',sea[0],4)+
+   Pt('M240 186h58l-10 14h-38Z',wood[2])+Pt('M266 182V132l30 46Z',paper)+Pt('M-340 262Q-120 286 100 268T500 272T940 262V640H-340Z','#f5e9cf')+L('M-340 268Q-120 292 100 274T500 278T940 268',paper,7)+
+   L('M486 330 512 172',wood[2],6)+Pt('M424 206Q444 142 522 148Q596 160 600 234Q560 206 536 220Q508 192 478 208Q454 190 424 206Z',clay[1])+Pt('M478 208Q488 160 522 148Q540 176 536 220Q508 192 478 208Z',paper),
+  woods:()=>R(-340,-220,1280,560,0,airs[sky])+(sky==='sun'?C(300,70,26,'#f7e7ba'):'')+[-300,-220,-150,-90,-20,50,110,470,530,600,670,740,810].map((x,i)=>pine(x,300+(i%3)*4,1.75+(i%4)*.16,leafy[1])).join('')+[-250,-120,0,560,650,770].map((x,i)=>pine(x,316,2+(i%3)*.2,leafy[2])).join('')+R(-340,304,1280,340,0,leafy[1])+
+   Pt('M262 304Q286 330 250 352T220 420H420Q352 372 344 344T330 304Z',stone[0])+Pt('M338 306 414 184 490 306Z',corn[1])+Pt('M414 184 490 306H424Z',corn[2])+Pt('M384 306 414 226 440 306Z',wood[3]),
+  town:()=>outside(leafy[0],'#e9e4da',300)+[[-190,'#efe2d6',clay[1]],[-20,'#f1e8d5',sea[2]],[150,'#eadfe6',corn[1]],[320,'#e4ebe6',clay[1]],[490,'#f1e4d2',sea[2]],[660,'#e8e2ee',corn[1]]].map(([x,w,a],i)=>R(x,96-(i%2)*22,166,206+(i%2)*22,4,w)+[30,96].map(k=>R(x+k,118-(i%2)*18,40,42,3,sea[0])).join('')+R(x+16,220,78,58,3,sea[0])+R(x+108,214,40,88,3,wood[1])+Pt('M'+(x+6)+' 194h154l8 24h-170Z',a)+Pt('M'+(x+44)+' 194h38v24h-40ZM'+(x+121)+' 194h38l4 24h-40Z',paper)).join('')+
+   R(-340,302,1280,300,0,'#ece6db')+L('M-340 303H940',stone[1],3)+L([-230,-110,10,130,250,370,490,610,730,850].map(x=>'M'+(x+18)+' 303L'+(x-10)+' 394').join('')+'M-340 340H940','#ddd5c7',2)+R(-340,393,1280,300,0,'#d6d5d6')+L('M-340 393H940',stone[2],4),
+  road:()=>outside(leafy[0],leafy[1],280)+cloud(120,60,1)+tree(40,296,1.2)+tree(560,292,1)+bush(470,296,.9)+
+   R(-340,300,1280,80,0,'#d6d5d6')+L('M-340 340H940','#f3efe6',5,'stroke-dasharray="46 34"')+
+   Pt('M168 306Q160 262 206 256L236 214Q242 204 256 204H346Q360 204 368 214L396 254Q444 258 446 288V306Z',sea[2])+Pt('M222 254 246 220H294V254ZM306 254V220H346L376 254Z',sea[0])+C(224,308,22,wood[3])+C(224,308,10,stone[0])+C(392,308,22,wood[3])+C(392,308,10,stone[0])+R(430,268,14,10,4,corn[1]),
+  snow:()=>R(-340,-220,1280,560,0,airs[sky==='sun'||sky==='plain'?'snow':sky])+Pt('M-340 236Q-120 130 90 214T470 190T940 232V640H-340Z','#f0f4f7')+[-120,-40,60,470,560,640,740].map((x,i)=>pine(x,280+(i%2)*10,1.3+(i%3)*.2,'#b9cfc6')).join('')+Pt('M-340 292Q-60 252 220 284T940 278V640H-340Z','#fbfcfd')+
+   flakes(-330,-60,1260,330,60,3.4)+L('M196 322h118q18 0 18-14',clay[2],6)+R(202,298,104,9,4,wood[2])+L('M222 306v14M288 306v14',wood[2],5),
+  /* ---- the picture stories ---- */
+  barber:()=>room('#f5e8df','#e6ded6',316,'#ecdccf')+L('M-340 352H940M60 316 0 400M210 316l-24 84M390 316l24 84M540 316l60 84','#d9cfc5',2)+
+   R(176,58,248,170,16,wood[1])+R(188,70,224,146,8,'#e4eef0')+L('M210 176 288 96M232 190l34-34','#f4f9f9',9)+R(150,236,300,13,6,wood[2])+
+   [[176,30,sea[2]],[200,38,clay[1]],[380,34,corn[1]],[406,26,sea[1]]].map(([x,h,c])=>R(x,236-h,17,h,5,c)+R(x+5,229-h,7,9,2,stone[2])).join('')+
+   R(-24,110,110,206,8,'#efdfd2')+R(-14,122,90,60,5,sea[0])+C(72,226,5,wood[3])+R(508,150,84,9,4,wood[2])+R(520,112,20,38,3,clay[0])+R(546,122,20,28,3,sea[1]),
+  waiting:()=>room('#e6efe9','#e3ddd1',316,'#dbe6df')+L('M-340 352H940M60 316 0 400M210 316l-24 84M390 316l24 84M540 316l60 84','#d6cebf',2)+
+   R(430,96,116,220,6,wood[1])+R(442,108,92,208,4,wood[0])+C(520,216,5,wood[3])+framed(60,88,92,70,C(-14,2,13,clay[1])+C(14,2,13,sea[2]))+
+   [30,122,214].map(x=>R(x,226,74,44,12,sea[2])+R(x-2,266,78,16,7,sea[3])+L('M'+(x+10)+' 280v36M'+(x+64)+' 280v36',stone[2],5)).join('')+plant(350,318,1.3)+C(300,92,20,paper)+C(300,92,20,'none','stroke="'+wood[2]+'" stroke-width="4"')+L('M300 80v12l8 6',wood[3],3),
+  clinic:()=>room('#e4eff0','#e2e0dc',316,'#d6e4e6')+L('M-340 352H940M60 316 0 400M210 316l-24 84M390 316l24 84M540 316l60 84','#d3d0ca',2)+
+   pane(56,74,96,104,outdoors())+R(214,70,26,240,4,corn[0])+L(Array.from({length:12},(_,i)=>'M214 '+(88+i*18)+'h'+(i%3?9:15)).join(''),corn[2],3)+
+   R(292,196,226,30,12,sea[2])+R(292,218,226,16,5,paper)+R(306,234,198,82,6,sea[1])+L('M404 240v70',sea[0],3)+[386,422].map(x=>L('M'+x+' 268v14',sea[3],4)).join('')+R(286,184,70,24,11,paper)+
+   framed(420,78,84,78,Pt('M0 22C-28 4-22-18-8-18Q0-18 0-8Q0-18 8-18C22-18 28 4 0 22Z',clay[1])),
+  exits:()=>room('#eeeadf','#e2dccf',316,'#e3ddcd')+L('M-340 352H940M60 316 0 400M210 316l-24 84M390 316l24 84M540 316l60 84','#d5cdbd',2)+
+   [-210,-150,-90,-30,30,90].map(x=>R(x,120,56,196,4,sea[1])+L('M'+(x+14)+' 138h28M'+(x+14)+' 148h28',sea[2],3)+L('M'+(x+44)+' 214v16',sea[3],4)).join('')+
+   R(400,88,170,228,6,wood[2])+R(410,98,73,218,3,wood[0])+R(487,98,73,218,3,wood[0])+R(422,114,49,74,3,sea[0])+R(499,114,49,74,3,sea[0])+L('M476 216v30M494 216v30',wood[3],5)+
+   R(442,42,86,32,6,leafy[3])+L('M464 58h38m-12-9 12 9-12 9',paper,5),
+  field:()=>outside(leafy[0],leafy[1],296)+cloud(420,56,1)+R(60,150,300,150,4,'#f1e7d8')+Pt('M46 152 210 100 374 152Z',clay[1])+[92,146,254,308].map(x=>R(x,184,32,40,3,sea[1])).join('')+R(194,216,34,84,3,sea[2])+tree(500,300,1.35)+tree(610,304,1.6)+tree(-30,304,1.5)+bush(420,302,1)
+ };
+ const inside=new Set('playroom living evening classroom musicroom hallway lobby kitchen bedroom barber waiting clinic exits'.split(' '));
+ function make(id,air='plain'){
+  sky=airs[air]?air:'plain';
+  const night=sky==='night',place=(places[id]||places.playroom)(),out=!inside.has(id);
+  // Rain and snow fall behind the people. Night is a thin blue wash over everything back here.
+  const falls=!out?'':sky==='rain'?rainy(-330,-140,1260,420,150,'#aebfca'):sky==='snow'&&id!=='snow'?flakes(-330,-140,1260,430,90,3.4):'';
+  const wash=night?R(-340,-220,1280,860,0,'#3f4685','opacity="'+(out?.36:.15)+'"')+(out?C(430,70,25,'#f8f0d6')+C(441,63,22,'#8f94bb')+[[60,40],[140,96],[230,30],[330,64],[520,34],[566,110],[-60,70],[660,60]].map(([x,y])=>C(x,y,2.6,'#f4eee0')).join(''):''):'';
+  sky='plain';return place+falls+wash
+ }
+ const svg=(id,cls='calm',more='',box='0 0 600 400',air)=>'<svg class="'+cls+'" viewBox="'+box+'" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'+make(id,air)+more+'</svg>';
+ // Behind a picture that has a frame of its own: the same box, and whatever is past it still shows.
+ const back=(id,box='0 0 600 400',air)=>'<svg class="calmBack" viewBox="'+box+'" preserveAspectRatio="xMidYMax meet" overflow="visible" aria-hidden="true">'+make(id,air)+'</svg>';
+ return {places,inside,make,svg,back,kit:{room,outside,cloud,tree,pine,bush,pane,books,some,lamp,plant,framed,rug,planks,couch,fence,rainy,flakes,outdoors,nightfall,wood,leafy,stone,sea,clay,corn,dusk,day,evening,paper}};
+})();
+
+;
 /* trail-stage.js */
 'use strict';
 /* Story Trails, acted out. Each beat of a story is a small paper stage: two
@@ -22828,7 +23100,7 @@ const TrailStage=(()=>{
  // Two people in two different places share the picture across a torn edge.
  const torn=x=>{
   const edge='M'+(x+16)+' -6L'+(x+7)+' 96 '+(x+12)+' 190 '+(x-3)+' 292 '+(x-12)+' 408';
-  return Pt(edge+'H1100V-10Z','#2b3a66','opacity=".34"')+L(edge,'#fffaf0',9)+L(edge,'#e8dcc4',1.4)
+  return Pt(edge+'H1100V-10Z','#6d73a8','opacity=".17"')+L(edge,'#fffaf0',9)+L(edge,'#e8dcc4',1.4)
  };
  function markup(sc){
   const stack=sc.items.slice().sort((a,b)=>a.layer-b.layer||a.y-b.y||a.uid-b.uid);
@@ -22879,7 +23151,7 @@ const TrailStage=(()=>{
     'hug determined;redbridge','paperriver 312 398 3 _;redbridge 312 392 3 _;toybus 286 324 2.5;splash 372 397 2.6 ^;Mira 104 point laugh;Sam 520 cheer happy <',
     'ask curious|pool clock','blocktower 118 388 2.8 _;pool 118 214 2.3 _;duck 108 203 2.1;duck#2 134 205 1.9 <;Mira 256 ask laugh <;Sam 420 rest happy;toybus 534 390 2.6']],
   // A loud party
-  ['drums 540 350 1.7 _;Jay 168 ears unsure;Mira 436 rest surprised <;pop 302 206 3',
+  ['drums 540 350 1.7 _;Jay 168 ears unsure;Mira 436 rest surprised <;pop 302 176 2.1',
    ['point unsure|porch','porch 108 390 2.6 _;Jay 108 point curious;Auntie 232 rest happy <;chair 386 388 1.5;Mira 494 rest curious <;Jay: slice',
     'hug curious +slice|@Jay','porch 108 390 2.6 _;Jay 112 hug curious;Mira 366 hug curious < +slice;slice#2 446 266',
     'hug curious +cornerslice','table 300 390 2 _;cornerslice 300 310;Jay 156 point happy;Mira 450 rest happy <'],
@@ -23036,6 +23308,7 @@ const TrailStage=(()=>{
    const w=svg.clientWidth,h=svg.clientHeight;if(!w||!h)return;
    const view=Math.max(W,NEED*w/h);side=(view-W)/2;
    svg.setAttribute('viewBox',side?[round(-side),H-NEED,round(view),NEED].join(' '):'0 0 '+W+' '+H);
+   host.querySelector('.tlBack')?.setAttribute('viewBox',svg.getAttribute('viewBox'));
    const box=svg.closest('.tlTheatre');if(!box)return;
    box.style.setProperty('--k',round(W/view*1e3)/1e3);
    // Two people close together: their names make room for each other.
@@ -23156,7 +23429,7 @@ const TrailStage=(()=>{
  const NEED=356,print=sc=>'<svg class="tlPrint" viewBox="0 '+(H-NEED)+' '+W+' '+NEED+'" preserveAspectRatio="xMidYMax meet" aria-hidden="true">'+markup(sc)+'</svg>';
  // A face from the same paper, for the line somebody has just said.
  const face=(name,feel='curious')=>'<svg class="tlFace" viewBox="-26 -107 52 54" aria-hidden="true">'+A.head({...cast[name],pose:'rest',feel})+'</svg>';
- return {scene,moment,improvise,card,print,theatre,spots,cue,face}
+ return {scene,moment,improvise,card,print,theatre,spots,cue,face,fit,box:'0 '+(H-NEED)+' '+W+' '+NEED}
 })();
 
 ;
@@ -26984,7 +27257,7 @@ modules['little-rivers']=(opts={})=>{
   const notes=course.parts.filter(p=>m.bells[p.k]!==-1).length;
   // Someone has been waiting by the garden for a lift.
   const hops=course.finish&&!backward&&!captain&&!waved;if(hops)captain=waved=true;
-  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):family?'The garden got its water! '+opts.last:hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
+  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
    (!course.parts.length?'The way in is on the left, by the red flag.':'A little pool. Turn the next piece.');
   render();
   // The boat goes on down the stream. It will be waiting at Stillwater Pond.
@@ -27839,6 +28112,628 @@ const MeadowField=(()=>{
  }
  return {river,passage,plant,translate,plots,clearings,flying,silk,ducks}
 })();
+
+;
+/* lead-fish.js */
+'use strict';
+/* Lead the Fish. One of you lays down arrows. The other one swims the fish and does exactly what the arrows
+   say, even when they say to swim into a rock. Then you fix that one arrow and keep going.
+   Only the fish moves, and only when somebody moves it. Nothing is timed, scored or saved. */
+const Ponds=(()=>{
+ const {C,E,R,Pt,L,G}=StoryArt.kit;
+ // F is the fish, H is home under the big leaf, R is a rock, s is a little fish who wants to come along.
+ const maps=[
+  ['....','F..H','....','....'],
+  ['..H.','....','F...','....'],
+  ['....','F.RH','....','....'],
+  ['s..H','....','F.R.','....'],
+  ['.....','.RRR.','F..RH','.R...','...R.'],
+  ['.R.H','.R..','F.R.','....'],
+  ['..H..','.RR..','s.R..','R...R','F.R..'],
+  ['s.H..','.RR..','.....','.R.R.','F.s.R']
+ ];
+ const steps=[[0,-1],[1,0],[0,1],[-1,0]],names=['up','right','down','left'];
+ function read(rows){
+  const n=rows.length,p={n,rocks:new Set(),little:[],start:0,home:n*n-1};
+  rows.forEach((row,y)=>[...row].forEach((c,x)=>{const k=y*n+x;if(c==='F')p.start=k;if(c==='H')p.home=k;if(c==='R')p.rocks.add(k);if(c==='s')p.little.push(k)}));
+  return p
+ }
+ // Where one arrow leads. -1 is the bank.
+ function ahead(p,k,d){const x=k%p.n+steps[d][0],y=Math.floor(k/p.n)+steps[d][1];return x<0||y<0||x>=p.n||y>=p.n?-1:y*p.n+x}
+ // The shortest way home from here with everybody along, or null when a rock has closed the pond.
+ function solve(p,from=p.start,left=p.little){
+  const key=(k,l)=>k+'|'+l.join(),seen=new Set([key(from,left)]),line=[[from,left,[]]];
+  while(line.length){
+   const [k,l,way]=line.shift();
+   if(k===p.home&&!l.length)return way;
+   for(let d=0;d<4;d++){
+    const to=ahead(p,k,d);if(to<0||p.rocks.has(to))continue;
+    const rest=l.filter(x=>x!==to),id=key(to,rest);
+    if(!seen.has(id)){seen.add(id);line.push([to,rest,[...way,d]])}
+   }
+  }
+  return null
+ }
+ /* ---- the drawing: 600 by 600, seen from above ---- */
+ const edge=62,side=476,water='#cfe3e5',deep='#bfd8dc';
+ const cell=p=>side/p.n,at=(p,k)=>[edge+cell(p)*(k%p.n+.5),edge+cell(p)*(Math.floor(k/p.n)+.5)];
+ // The same fish at two sizes. It faces right until it is told to turn.
+ function fish(little){
+  const [body,fin,patch]=little?['#efcf82','#f7e3b0','#fbf0cf']:['#e99a5e','#f5c79c','#fdf0dc'];
+  return G(Pt('M-24 0C-36-3-50-17-60-14C-55-6-53-3-53 0C-53 3-55 6-60 14C-50 17-36 3-24 0Z',fin)+L('M-34-2-50-8M-34 2-50 8',body,2),'class="lfTail"')+
+   Pt('M4-12Q-2-27-15-26Q-14-15-6-10ZM4 12Q-2 27-15 26Q-14 15-6 10Z',fin)+
+   Pt('M36 0C35-13 18-18-2-14C-14-11-22-5-28 0C-22 5-14 11-2 14C18 18 35 13 36 0Z',body)+
+   Pt('M-16-7Q-4-13 8-13Q12-6 4 1Q-8 5-16 7Q-20 0-16-7Z',patch)+
+   E(29,-6,5,3.4,'#f3b48c','opacity=".9"')+E(29,6,5,3.4,'#f3b48c','opacity=".9"')+
+   C(20,-12,5.4,'#fffdf6')+C(20,12,5.4,'#fffdf6')+C(21.5,-12.4,3.6,'#26304a')+C(21.5,12.4,3.6,'#26304a')+C(22.8,-13.6,1.2,'#fff')+C(22.8,11.2,1.2,'#fff')
+ }
+ function rock(x,y,s,i){
+  const flip=i%2?-1:1;
+  return G(E(2,9,42,33,'#a9c6cb')+Pt('M-37 8C-42-14-22-34 2-34C26-35 42-18 38 4C35 26 14 33-8 31C-25 30-34 24-37 8Z','#bdb6ab')+Pt('M-30 0C-32-18-16-29 3-29C21-30 33-18 30-4C20-14 2-10-8-6C-18-3-26 4-30 0Z','#d2ccc2')+(i%3?E(12,14,11,6,leafy()):C(-14,14,5,'#a9a296')),'transform="translate('+x+' '+y+') scale('+s*flip+' '+s+')"')
+ }
+ const leafy=()=>'#a9c49b';
+ function lily(x,y,r,turn,c='#a3c3a0',v='#b9d3b3'){return G(Pt('M0 0L'+r*.96+' '+-r*.26+'A'+r+' '+r+' 0 1 0 '+r*.96+' '+r*.26+'Z',c)+L('M0 0L'+-r*.72+' 0M0 0L'+-r*.4+' '+-r*.62+'M0 0L'+-r*.4+' '+r*.62+'M0 0L'+r*.26+' '+-r*.72+'M0 0L'+r*.26+' '+r*.72,v,Math.max(2,r*.055)),'transform="translate('+x+' '+y+') rotate('+turn+')"')}
+ const bloom=(x,y,s)=>G([0,60,120,180,240,300].map(a=>E(0,-9,5.6,10,'#edb7ab','transform="rotate('+a+')"')).join('')+[30,90,150,210,270,330].map(a=>E(0,-5,4,7,'#f8dcd3','transform="rotate('+a+')"')).join('')+C(0,0,4.4,'#e9c46f'),'transform="translate('+x+' '+y+') scale('+s+')"');
+ const reeds=(x,y,s,f=1)=>G(L('M0 0Q-6-34-18-58M4 0Q4-40 2-74M9 0Q16-32 30-52','#a7c096',5)+R(-2,-86,8,24,4,'#c1a07b')+R(24,-66,8,22,4,'#c1a07b','transform="rotate(22 28 -55)"'),'transform="translate('+x+' '+y+') scale('+s*f+' '+s+')"');
+ const home=(x,y,s)=>lily(x,y,46*s,-38,'#86b08e','#9dc2a2')+bloom(x+25*s,y-23*s,1.05*s);
+ function pond(p){
+  const c=cell(p),s=c/100;
+  return R(0,0,600,600,46,'#d9e5c9')+
+   Pt('M52 26C170 8 300 24 430 18C540 14 588 60 582 160C576 262 590 360 580 470C572 566 520 588 420 580C300 572 190 592 96 578C22 566 14 500 20 398C26 300 10 220 18 128C24 62 28 34 52 26Z','#e9edd9')+
+   Pt('M62 38C176 22 300 36 424 30C528 28 574 68 570 162C564 262 578 360 568 464C560 552 512 574 418 568C300 560 192 578 102 566C36 556 28 494 32 398C38 300 24 222 30 134C36 74 42 46 62 38Z',water)+
+   Pt('M120 96C240 74 420 74 490 130C540 200 520 420 470 480C380 530 200 520 120 470C70 400 76 160 120 96Z',deep,'opacity=".55"')+
+   L('M74 88q34-22 78-22M470 548q44-8 58-44','#e8f3f3',5)+
+   Array.from({length:p.n*p.n},(_,k)=>{const [x,y]=at(p,k);return R(x-c/2+4,y-c/2+4,c-8,c-8,c*.2,'#ffffff','opacity=".3"')}).join('')+
+   reeds(38,560,.82)+reeds(566,86,.74,-1)+lily(560,556,19,70)+lily(40,58,15,200)
+ }
+ const rocks=p=>[...p.rocks].map(k=>{const [x,y]=at(p,k);return rock(x,y,cell(p)/100,k)}).join('');
+ const place=(p,k,size=1)=>{const [x,y]=at(p,k);return 'transform:translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+(cell(p)/100*size).toFixed(3)+')'};
+ // A small picture of a whole pond, for covers and for choosing one.
+ function still(p,turn=0,trail=[]){
+  const c=cell(p),[x,y]=at(p,p.start),[hx,hy]=at(p,p.home);
+  return pond(p)+trail.map(([k,d])=>{const [tx,ty]=at(p,k);return G(tick,'transform="translate('+tx+' '+ty+') rotate('+(d*90)+') scale('+c/100+')"')}).join('')+rocks(p)+
+   p.little.map(k=>{const [a,b]=at(p,k);return G(fish(1),'transform="translate('+a+' '+b+') scale('+c/100*.62+')"')}).join('')+
+   G(fish(),'transform="translate('+x+' '+y+') rotate('+turn+') scale('+c/100+')"')+home(hx,hy,c/100)
+ }
+ const tick=L('M-13 9 0-6 13 9','#5f8f96',7);
+ return {maps,read,solve,ahead,names,at,cell,pond,rocks,fish,home,place,still,tick}
+})();
+Play.icons.lfBack='<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15 9 6 18l9 9M7 18h21a11 11 0 0 1 0 22h-9"/>';
+Play.icons.lfUp='<path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M24 41V9M10 23 24 8l14 15"/>';
+modules['lead-the-fish']=(opts={})=>{
+ const P=Ponds,most=12,last=P.maps.length-1;
+ // two: one of you lays arrows and the other one swims. Otherwise the fish swims by itself.
+ let two=opts.self?0:1,path=0,k=opts.pond||0,p=null,custom=false,stage='plan',news='';
+ let plan=[],bad=false,at=0,turn=0,left=[],along=[],been=[],moving=false,disposed=false;
+ let draft={n:5,rocks:new Set(),little:[],start:20,home:4},tool='rock';
+ const q=s=>document.querySelector('.lfGame '+s);
+ const arrow=(d,cls='')=>'<svg class="lfArrow '+cls+'" viewBox="0 0 48 48" style="rotate:'+d*90+'deg" aria-hidden="true">'+Play.icons.lfUp+'</svg>';
+ const guide=()=>path||!custom&&k<2;
+ function open(n,own){
+  custom=!!own;if(!own)k=n;
+  p=own?{...own,rocks:new Set(own.rocks),little:[...own.little]}:P.read(P.maps[k]);
+  begin()
+ }
+ function begin(){
+  clearTasks();moving=false;plan=[];bad=false;at=p.start;left=[...p.little];along=[];been=[];stage='plan';news='';
+  turn=[-90,0,90,180][P.solve(p)?.[0]??1];render()
+ }
+ const swimmer=(id,where,size,little,spin)=>'<g class="lfFish" data-fish="'+id+'" style="'+P.place(p,where,size)+'"><g class="lfTurn" style="rotate:'+spin+'deg">'+P.fish(little)+'</g></g>';
+ function water(){
+  const [hx,hy]=P.at(p,p.home);
+  return '<svg class="lfWater" viewBox="0 0 600 600" aria-hidden="true">'+P.pond(p)+'<g class="lfTrail"></g>'+P.rocks(p)+p.little.map((x,i)=>swimmer(i+1,x,.62,1,i%2?200:-20)).join('')+swimmer(0,at,1,0,turn)+P.home(hx,hy,P.cell(p)/100)+'</svg>'
+ }
+ function what(x){return x===at?'the fish':x===p.home?'home':p.rocks.has(x)?'a rock':left.includes(x)?'a little fish':'water'}
+ function squares(){
+  return '<div class="lfGrid" style="--n:'+p.n+'">'+range(p.n*p.n).map(x=>b(stage==='build'?'fPut':'fStep','','lfSquare',x,'aria-label="Row '+(Math.floor(x/p.n)+1)+', column '+(x%p.n+1)+', '+what(x)+'"')).join('')+'</div>'
+ }
+ const line=(big,small='')=>'<div class="lfSay"><h2>'+big+'</h2>'+(small?'<p class="hint">'+small+'</p>':'')+'</div>';
+ function words(){
+  if(news)return news;
+  if(stage==='swim')return two?['Read each arrow out loud.','The other one taps where the fish goes.']:['Here it goes.'];
+  if(stage==='home')return [p.little.length?'Everyone’s home!':'Home!',!custom&&k===last?'That was the last pond. You can make your own.':''];
+  if(custom)return ['Hand it over.','Someone else leads the fish home.'];
+  if(!k)return ['Lead the fish home.',two?'Lay down arrows. Then the other one swims it.':'Lay down arrows. Home is under the big leaf.'];
+  return [two?'Trade places.':'Lead the fish home.',p.little.length?'Pick up the little fish on the way.':two?'Now the other one lays the arrows.':'']
+ }
+ const strip=()=>'<ol class="lfStrip'+(plan.length>6?' long':'')+'" aria-label="Your arrows">'+(plan.length?plan.map((d,i)=>'<li>'+b('fPick',arrow(d),'lfChip'+(i===0&&stage==='swim'?' now':'')+(i===0&&bad?' bad':''),i,'aria-label="Arrow '+(i+1)+', '+P.names[d]+(stage==='swim'?'':'. Take it out')+'"'+(stage==='swim'?' disabled':''))+'</li>').join(''):'<li class="lfNone">Your arrows go here.</li>')+'</ol>';
+ function panel(){
+  const foot='<div class="lfFoot"><span>'+(custom||stage==='build'?'Your own pond':'Pond '+(k+1)+' of '+P.maps.length)+'</span>'+waysButton()+'</div>';
+  if(stage==='build')return line(news?news[0]:'Make a pond for someone to solve.','Pick one, then tap a square.')+
+   '<div class="lfTools" role="group" aria-label="What to put in">'+[['rock','Rock',G2('rock')],['little','Little fish',G2('little')],['fish','Fish',G2('fish')],['home','Home',G2('home')]].map(([id,name,art])=>b('fTool',art+'<span>'+name+'</span>','lfTool',id,'aria-pressed="'+(tool===id)+'"')).join('')+'</div>'+
+   row(b('fUse','Play it','primary'),b('fWipe','Clear','text'))+foot;
+  const say=words();
+  if(stage==='home')return line(...say)+row(custom?b('fEdit','Change this pond','primary'):k===last?b('fBuild','Make a pond','primary'):b('fNext','Next pond','primary'),b('fAgain','Play this one again','text'))+foot;
+  if(stage==='swim')return line(...say)+strip()+(two?'<div class="lfNow">'+arrow(plan[0]??1)+'<strong>'+(P.names[plan[0]]||'').replace(/^./,c=>c.toUpperCase())+'</strong></div>'+row(b('fStop','Change the arrows','text')):'<div class="lfNow quiet"></div>')+foot;
+  return line(...say)+strip()+'<div class="lfKeys" role="group" aria-label="Arrows">'+[3,0,2,1].map(d=>b('fArrow',arrow(d),'lfKey',d,'aria-label="'+P.names[d].replace(/^./,c=>c.toUpperCase())+'"'+(plan.length>=most&&!bad?' disabled':''))).join('')+b('fBack',icon('lfBack'),'lfKey lfUndo','','aria-label="Take back the last arrow"'+(plan.length?'':' disabled'))+'</div>'+
+   row(b('fGo',two?'Ready':'Go','primary',''  ,plan.length&&!bad?'':'disabled'))+foot
+ }
+ // The little drawings on the builder's buttons.
+ function G2(id){
+  const inner=id==='rock'?P.rocks({n:1,rocks:new Set([0])}):id==='home'?P.home(300,300,4.5):'<g transform="translate('+(id==='fish'?330:320)+' 300) scale('+(id==='fish'?5.4:3.9)+')">'+P.fish(id==='little')+'</g>';
+  return '<svg viewBox="'+(id==='rock'?'40 40 520 520':'30 30 540 540')+'" aria-hidden="true">'+inner+'</svg>'
+ }
+ function render(){
+  if(disposed)return;
+  draw('<section class="lfGame" data-stage="'+stage+'"><div class="lfPond">'+water()+squares()+'</div><div class="lfPanel" tabindex="-1"></div></section>');
+  update()
+ }
+ function update(){
+  const game=q('.lfPanel')?.closest('.lfGame')||document.querySelector('.lfGame');if(!game)return;
+  game.dataset.stage=stage;
+  preserve(game.querySelector('.lfPanel'),panel());
+  // Squares are for the person who swims, and for making a pond. The rest of the time the pond is only a picture.
+  const grid=game.querySelector('.lfGrid'),live=stage==='build'||stage==='swim'&&two;
+  grid.toggleAttribute('inert',!live);
+  const near=stage==='swim'&&two?range(4).map(d=>P.ahead(p,at,d)):[];
+  [...grid.children].forEach((n,x)=>{n.classList.toggle('near',near.includes(x));n.tabIndex=stage==='swim'&&!near.includes(x)?-1:0;n.setAttribute('aria-label',n.getAttribute('aria-label').replace(/[^,]*$/,' '+what(x)))});
+  trail()
+ }
+ // On the first two ponds, and whenever somebody asks for it, the water shows where the arrows lead.
+ function trail(){
+  const g=q('.lfTrail');if(!g)return;
+  let x=at,out='';
+  if(guide()&&stage!=='build'&&stage!=='home')for(const d of plan){
+   const to=P.ahead(p,x,d);if(to<0||p.rocks.has(to))break;
+   const [tx,ty]=P.at(p,to);out+='<g transform="translate('+tx+' '+ty+') rotate('+d*90+') scale('+P.cell(p)/100+')">'+P.tick+'</g>';x=to
+  }
+  g.innerHTML=out
+ }
+ function float(id,where,size,spin){
+  const g=document.querySelector('.lfGame [data-fish="'+id+'"]');if(!g)return;
+  if(!Play.reduced){g.classList.remove('go');g.getBoundingClientRect();g.classList.add('go')}
+  g.setAttribute('style',P.place(p,where,size));if(spin!==undefined)g.firstElementChild.style.rotate=spin+'deg'
+ }
+ function tuck(id,dx,dy,size,spin){
+  const g=document.querySelector('.lfGame [data-fish="'+id+'"]'),[x,y]=P.at(p,p.home),c=P.cell(p);if(!g)return;
+  g.style.transform='translate('+(x+dx*c).toFixed(1)+'px,'+(y+dy*c).toFixed(1)+'px) scale('+(c/100*size).toFixed(3)+')';g.firstElementChild.style.rotate=spin+'deg'
+ }
+ function face(d){const want=[-90,0,90,180][d];turn+=((want-turn+540)%360+360)%360-180}
+ const drop=(n,v)=>{if(typeof MeadowSound!=='undefined')note(n,v)};
+ // One step, exactly as the arrow says.
+ function swim(){
+  const d=plan[0],to=P.ahead(p,at,d);
+  if(d===undefined)return;
+  face(d);moving=true;
+  if(to<0||p.rocks.has(to)){
+   // Bump. The fish goes nowhere and that one arrow waits to be changed.
+   const [x,y]=P.at(p,at),reach=P.cell(p)*.2,g=q('[data-fish="0"]');
+   float(0,at,1,turn);
+   if(g&&!Play.reduced){g.style.transform='translate('+(x+[0,1,0,-1][d]*reach).toFixed(1)+'px,'+(y+[-1,0,1,0][d]*reach).toFixed(1)+'px) scale('+(P.cell(p)/100).toFixed(3)+')'}
+   drop(0,.3);
+   wait(()=>{float(0,at,1,turn);moving=false;bad=true;stage='plan';news=['Bump!',(to<0?'That’s the edge of the pond.':'There’s a rock in the way.')+' Pick a different arrow.'];update();tell(news.join(' '))},Play.reduced?60:420);
+   return
+  }
+  been.push([at,turn]);at=to;plan.shift();
+  const got=left.indexOf(to);
+  float(0,at,1,turn);drop(1+Math.min(4,been.length%5),.22);
+  // The little ones swim along behind, each one square back.
+  along.forEach((id,i)=>{const spot=been[been.length-1-i];if(spot)float(id,spot[0],.62,spot[1])});
+  if(got>=0){along.push(p.little.indexOf(to)+1);left.splice(got,1)}
+  wait(settle,Play.reduced?80:two?430:640)
+ }
+ function settle(){
+  moving=false;
+  if(at===p.home&&!left.length){
+   // Everybody tucks in under the leaf and looks out.
+   turn=90+Math.round((turn-90)/360)*360;tuck(0,0,.34,1,turn);along.forEach((id,i)=>tuck(id,i%2?-.3:.3,.33,.62,90+(i%2?24:-24)));plan=[];stage='home';news='';update();
+   if(Play.sound){note(1,.4);wait(()=>note(3,.5),170);wait(()=>note(5,.7),340)}
+   tell(words().join(' '));return
+  }
+  if(!plan.length){
+   stage='plan';news=at===p.home?['The little fish is still out there.','Add more arrows to go and get it.']:['Not home yet.','Add more arrows from here.'];update();tell(news.join(' '));return
+  }
+  update();
+  const to=P.ahead(p,at,plan[0]);
+  if(!two)swim();
+  else if(to<0)wait(swim,500);
+  else tell(P.names[plan[0]])
+ }
+ function act(c,v){
+  if(c==='fArrow'){
+   if(stage!=='plan'||moving)return;
+   if(bad){plan[0]=+v;bad=false;news=''}else if(plan.length<most){plan.push(+v);if(news)news=''}
+   drop(2+(+v%3),.1);update();tell(P.names[+v]+'. '+plan.length+(plan.length===1?' arrow.':' arrows.'));return
+  }
+  if(c==='fPick'||c==='fBack'){
+   if(stage!=='plan'||moving||!plan.length)return;
+   const i=c==='fBack'?plan.length-1:+v;plan.splice(i,1);if(i===0)bad=false;news='';update();return
+  }
+  if(c==='fGo'){
+   if(stage!=='plan'||moving||!plan.length||bad)return;
+   stage='swim';news='';update();
+   if(!two)return wait(swim,Play.reduced?60:380);
+   tell(words().join(' ')+' '+P.names[plan[0]]);
+   if(P.ahead(p,at,plan[0])<0)wait(swim,600);
+   return
+  }
+  if(c==='fStep'){
+   if(stage!=='swim'||!two||moving)return;
+   const to=P.ahead(p,at,plan[0]);
+   if(+v===to)return swim();
+   if(+v===at)return;
+   const chip=q('.lfNow');chip?.classList.remove('shake');void chip?.offsetWidth;chip?.classList.add('shake');
+   tell('The arrow says '+P.names[plan[0]]+'.');return
+  }
+  if(c==='fStop'){if(moving)return;clearTasks();stage='plan';news='';update();return}
+  if(c==='fNext')return open(Math.min(last,k+1));
+  if(c==='fAgain')return begin();
+  if(c==='fPond')return open(+v);
+  if(c==='fWho'){two=+v;clearTasks();moving=false;if(stage==='swim')stage='plan';float(0,at,1,turn);update();return}
+  if(c==='fPath'){path=+v;trail();return}
+  if(c==='fBuild'||c==='fEdit'){clearTasks();moving=false;p=draft;stage='build';news='';at=draft.start;left=[...draft.little];along=[];been=[];plan=[];turn=0;render();return}
+  if(c==='fTool'){tool=v;update();return}
+  if(c==='fWipe'){draft={n:5,rocks:new Set(),little:[],start:20,home:4};act('fBuild');return}
+  if(c==='fPut'){
+   const x=+v,free=x!==draft.start&&x!==draft.home,out=()=>{draft.rocks.delete(x);draft.little=draft.little.filter(z=>z!==x)};
+   if(tool==='rock'&&free){const had=draft.rocks.has(x);out();if(!had)draft.rocks.add(x)}
+   if(tool==='little'&&free){const had=draft.little.includes(x);out();if(!had)draft.little=[...draft.little,x].slice(-3)}
+   if(tool==='fish'&&x!==draft.home){out();draft.start=x}
+   if(tool==='home'&&x!==draft.start){out();draft.home=x}
+   news='';at=draft.start;left=[...draft.little];p=draft;drop(2,.1);
+   const here=document.activeElement?.dataset?.v;render();
+   if(here===v)document.querySelector('.lfSquare[data-v="'+v+'"]')?.focus({preventScroll:true});return
+  }
+  if(c==='fUse'){
+   if(!P.solve(draft)){news=['The fish can’t get home. Move a rock.'];update();tell(news[0]);return}
+   open(0,draft)
+  }
+ }
+ function key(e){
+  const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);
+  if(stage==='build'){
+   const from=+document.activeElement?.dataset?.v;
+   if(d>=0&&document.activeElement?.classList.contains('lfSquare')){e.preventDefault();const to=P.ahead(p,from,d);if(to>=0)document.querySelector('.lfSquare[data-v="'+to+'"]')?.focus()}
+   return
+  }
+  if(d>=0){e.preventDefault();if(stage==='plan')act('fArrow',d);else if(stage==='swim'&&two&&!moving){const to=P.ahead(p,at,d);act('fStep',to<0?at:to)}return}
+  if(e.key==='Backspace'){e.preventDefault();act('fBack')}
+ }
+ function next(){
+  if(stage==='home')return '.lfPanel .primary';
+  if(stage==='swim'&&two)return '.lfSquare[data-v="'+P.ahead(p,at,plan[0])+'"]';
+  if(stage!=='plan'||bad)return null;
+  let x=at,rest=left;for(const d of plan){const to=P.ahead(p,x,d);if(to<0||p.rocks.has(to))return null;x=to;rest=rest.filter(z=>z!==to)}
+  if(x===p.home&&!rest.length)return '[data-c=fGo]';
+  // Only the first pond shows which arrow. After that, working it out is the game.
+  const way=P.solve(p,x,rest);return !k&&!custom&&way?'[data-c=fArrow][data-v="'+way[0]+'"]':null
+ }
+ const small=m=>'<svg class="lfMini" viewBox="0 0 600 600" aria-hidden="true">'+P.still(P.read(m))+'</svg>';
+ p=P.read(P.maps[k]);at=p.start;left=[...p.little];turn=[-90,0,90,180][P.solve(p)[0]];
+ return {render,act,key,next,
+  hasWork:()=>stage==='build'&&(draft.rocks.size>0||draft.little.length>0)||custom,
+  ways:()=>[
+   ['How do you want to play?','fWho',[[1,'One lays arrows, one swims'],[0,'The fish swims by itself']],two],
+   ['Where the arrows lead','fPath',[[0,'Work it out'],[1,'Show it on the water']],path],
+   ['Your own','fBuild',[['','Make a pond']]],
+   ['Which pond?','fPond',P.maps.map((m,i)=>[i,'Pond '+(i+1),small(m)])]
+  ],
+  onPause(){},onResume(){},dispose(){disposed=true;clearTasks()}}
+};
+
+;
+/* remember-when.js */
+'use strict';
+/* Remember When. Pick a card and tell about a time like it. The other person listens and makes the picture,
+   one question at a time. Then you check it together, hang it up and trade places.
+   The words stay in the room. The game never hears them, and the pictures clear when you leave. */
+// What somebody looks like, for anyone who can't see the picture.
+const folkName=k=>({mira:'Child with long braids',kid8:'Child with curly hair',kid7:'Child in a purple hijab',kid6:'Child with red hair and glasses',kid3:'Child with a bun',kid2:'Child with short black hair',kid5:'Child with short red hair and glasses',kid4:'Child with two curly puffs',kid1:'Child with a ponytail',tot:'Little child',mom:'Grown-up with long hair',dad:'Grown-up with short dark hair',mom2:'Grown-up in a pink hijab',dad2:'Grown-up with short brown hair',adult3:'Grown-up with curly hair',gran:'Grandparent with a bun and glasses',gramp:'Grandparent with glasses'})[k]||StoryArt.pieces[k].n;
+modules['remember-when']=(opts={})=>{
+ const A=StoryArt,Kit=Calm.kit,{C,E,R,Pt,L,G}=A.kit;
+ const things=(k,x,y,w,h)=>'<g transform="translate('+x+' '+y+')">'+TrailStage.fit(k,w,h)+'</g>';
+ const tint=(c,ground,y=150)=>R(-60,-60,420,330,0,c)+(ground?R(-60,y,420,160,0,ground):'');
+ const head=(key,feel,x,y,s)=>'<g transform="translate('+x+' '+y+') scale('+s+')">'+A.head({...A.pieces[key].person,pose:'rest',feel})+'</g>';
+ // Everyday things, so there is always something to tell. Nobody has to have been there together.
+ const cards=[
+  ['A rainy day',()=>tint('#dce7ea','#c9dadd')+Kit.rainy(0,0,300,150,34,'#b3c6cf')+E(150,172,74,13,'#b5cbd1')+L('M150 66V160q0 14 13 14t13-13',Kit.wood[3],6)+Pt('M58 100Q66 34 150 30Q234 34 242 100Q220 84 196 98Q174 82 150 98Q126 82 104 98Q80 84 58 100Z',Kit.clay[2])+Pt('M104 98Q112 42 150 30Q188 42 196 98Q174 82 150 98Q126 82 104 98Z',Kit.clay[1])+C(150,29,5,Kit.wood[3])],
+  ['Something yummy',()=>tint(Kit.corn[0],'#ecd9b4',138)+things('food',150,128,170,96)+L('M118 58q-10-12 0-24t0-24M150 54q-10-12 0-24t0-24M182 58q-10-12 0-24t0-24','#fff8e6',6)],
+  ['When you were little',()=>tint(Kit.clay[0],'#ecd3c4',152)+things('teddy',122,112,110,128)+things('blocks',212,140,84,76)],
+  ['A long drive',()=>tint(Kit.day||'#e6f0f2')+Pt('M-60 120Q40 62 150 104T360 84V280H-60Z',Kit.leafy[1])+R(-60,150,420,40,0,'#d3d2d3')+L('M-60 170H360','#f6f2ea',5,'stroke-dasharray="26 20"')+C(232,46,18,'#f7e7ba')+things('bluecar',138,128,150,90)],
+  ['Something funny',()=>tint(Kit.leafy[0],Kit.leafy[1],154)+things('sock',146,104,116,140)+L('M224 56l16-12M230 80h20M222 104l16 10M66 60 50 50M60 84H42',Kit.corn[2],6)],
+  ['At night',()=>R(-60,-60,420,330,0,'#c9cbe1')+C(222,52,24,'#f8f0d6')+C(233,45,21,'#c9cbe1')+[[60,40],[112,24],[156,62],[34,86],[270,100]].map(([x,y])=>C(x,y,3,'#fbf6e6')).join('')+Pt('M-60 138Q60 104 170 134T360 122V280H-60Z','#a9adcb')+things('tent',138,126,130,104)],
+  ['An animal',()=>tint(Kit.leafy[0],Kit.leafy[1],150)+things('dog',150,106,150,136)],
+  ['Something you made',()=>tint(Kit.dusk[0],'#d6cfe2',152)+things('paperplane',150,82,150,92)+things('pencil',218,136,40,84)+L('M62 128q24 14 50-2t44 6',Kit.dusk[2],3,'stroke-dasharray="2 9"')],
+  ['Near the water',()=>tint('#e6f0f2')+C(236,44,18,'#f7e7ba')+R(-60,120,420,170,0,Kit.sea[1])+L('M20 150h54M206 142h60M120 180h70',Kit.sea[0],6)+things('boat',146,92,132,120)],
+  ['Someone in your family',()=>tint('#efe6dc','#e4d4c0',164)+R(56,22,188,144,12,Kit.wood[2])+R(68,34,164,120,6,'#f7efe0')+'<clipPath id="rwFrame"><rect x="68" y="34" width="164" height="120" rx="6"/></clipPath><g clip-path="url(#rwFrame)">'+head('gran','calm',112,238,1.55)+head('gramp','happy',190,238,1.55)+'</g>'],
+  ['Something you found',()=>tint('#f1e6cf','#e8d8b6',146)+E(150,158,62,12,'#d9c69d')+things('key',150,112,150,80)],
+  ['The first time you tried something',()=>tint('#e2edee','#cfdfe0',156)+things('bike',150,108,176,112)]
+ ];
+ const where=[['living','At home'],['kitchen','Kitchen'],['yard','Outside'],['park','Park'],['beach','Beach'],['classroom','School'],['town','In town'],['road','In the car'],['woods','Woods'],['blank','Another place']];
+ const airs=[['sun','Sunny'],['cloud','Cloudy'],['rain','Rainy'],['snow','Snowy'],['night','Night']];
+ const folks=['mira','kid8','kid7','kid6','kid3','kid2','kid5','tot','mom','dad','mom2','dad2','adult3','gran','gramp'];
+ // How much room each thing takes, and a spot of its own if it has one.
+ const extras={dog:[104,96],cat:[92,88],bird:[62,56],ball:[62,62],bike:[150,104],teddy:[70,82],book:[74,54],blocks:[82,76],food:[92,54],cake:[96,88],kite:[92,128,472,120],boat:[124,112],flower:[46,86],gift:[72,76],phone:[38,64]};
+ const feels=[['happy','Happy'],['laugh','So happy'],['calm','Calm'],['surprised','Surprised'],['unsure','Unsure'],['sad','Sad'],['scared','Scared'],['angry','Mad']];
+ const asks=['Where was it?','What was it like outside?','Who was there?','What else do you remember?','How did you feel?'];
+ const spread=[[],[300],[222,378],[300,160,440],[236,364,108,492],[300,194,406,88,512]],poses=['rest','wave','cheer','sit','walk'];
+ let stage='pick',hand=0,step=0,card=-1,pic=null,line=[],shown=-1,disposed=false,full='',uid=0,fresh=0;
+ const blank=()=>({card,place:'',air:'sun',who:[],what:[],feel:''});
+ // The first person is the one telling, so the feeling is theirs. When it was a hard one, everybody else is listening.
+ const mood=(p,i)=>!p.feel?'curious':i===0||['happy','laugh','calm','surprised'].includes(p.feel)?p.feel:'curious';
+ /* ---- the picture ---- */
+ function settle(p){
+  const spots=spread[p.who.length];
+  p.who.forEach((f,i)=>{if(!f.moved){f.x=spots[i];f.y=386}});
+  const free=[508,92,300];let n=0;
+  p.what.forEach(f=>{const [w,h,x,y]=extras[f.key];if(!f.moved){f.x=x||free[n++%3];f.y=y||392-h/2}});
+ }
+ function figure(p,f,i){
+  const live='class="rwFig'+(f.id===fresh?' rwNew':'')+'" data-fig="'+f.id+'" transform="translate('+Math.round(f.x)+' '+Math.round(f.y)+')"';
+  if(extras[f.key]&&p.what.includes(f)){const [w,h]=extras[f.key];return G('<g>'+TrailStage.fit(f.key,w,h)+'</g>',live)}
+  const o={...A.pieces[f.key].person,pose:poses[f.pose||0],feel:mood(p,i)},z=o.size==='grown'?2.25:2.45;
+  return G('<g>'+E(0,-2,25*z*A.scale(o),5*z*A.scale(o),'#3d3a4a','opacity=".12"')+'<g transform="scale('+z+')">'+A.person(o)+'</g></g>',live)
+ }
+ const inside=p=>Calm.make(p.place||'blank',p.air)+[...p.who].map((f,i)=>[f,i]).sort((a,z)=>a[0].y-z[0].y).map(([f,i])=>figure(p,f,i)).join('')+p.what.map(f=>figure(p,f)).join('');
+ // Until somebody says where it was, the frame holds the card they are talking about.
+ const showing=p=>stage==='make'&&p===pic&&!step&&!p.place&&!p.who.length?'<g transform="scale(2)">'+cards[p.card][1]()+'</g>':inside(p);
+ const photo=(p,cls='',extra='')=>'<figure class="rwPhoto '+cls+'"><svg viewBox="0 0 600 400" aria-hidden="true">'+showing(p)+'</svg><figcaption>'+cards[p.card][0]+'</figcaption>'+extra+'</figure>';
+ const art=(k)=>'<svg viewBox="0 0 300 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+cards[k][1]()+'</svg>';
+ /* ---- the screens ---- */
+ const six=()=>range(6).map(i=>hand*6+i);
+ function picking(){
+  return '<section class="rwPick"><div class="rwSay"><h2>'+(line.length?'Trade places. Pick a card.':'Pick a card.')+'</h2><p class="hint">Tell about a time like this. The other one makes the picture.</p></div>'+
+   '<div class="rwCards">'+six().map(k=>b('rCard',art(k)+'<span>'+cards[k][0]+'</span>','rwCard',k)).join('')+'</div>'+
+   row(b('rMore',icon('again')+'<span>Different cards</span>','soft'),line.length?b('rWall','See our pictures','soft'):'')+'</section>'
+ }
+ const chosen=on=>'aria-pressed="'+!!on+'"';
+ function choices(){
+  if(step===0)return '<div class="rwGrid places">'+where.map(([id,name])=>b('rPut','<svg viewBox="60 40 480 330" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+Calm.make(id,id==='blank'?'cloud':'plain')+'</svg><span>'+name+'</span>','rwTile',id,chosen(pic.place===id))).join('')+'</div>';
+  if(step===1)return '<div class="rwGrid airs">'+airs.map(([id,name])=>b('rPut','<svg viewBox="60 -10 330 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+Calm.make(id==='snow'?'snow':'yard',id)+'</svg><span>'+name+'</span>','rwTile',id,chosen(pic.air===id))).join('')+'</div>';
+  if(step===2)return '<div class="rwGrid heads">'+folks.map(k=>b('rPut','<svg viewBox="-27 -108 54 56" aria-hidden="true">'+A.head({...A.pieces[k].person,pose:'rest',feel:'happy'})+'</svg>','rwHead',k,chosen(pic.who.some(f=>f.key===k))+' aria-label="'+folkName(k)+'"')).join('')+'</div>';
+  if(step===3)return '<div class="rwGrid heads">'+Object.keys(extras).map(k=>b('rPut','<svg viewBox="-34 -34 68 68" aria-hidden="true">'+TrailStage.fit(k,60,60)+'</svg>','rwHead',k,chosen(pic.what.some(f=>f.key===k))+' aria-label="'+A.pieces[k].n+'"')).join('')+'</div>';
+  const me=pic.who[0]?.key||'mira';
+  return '<div class="rwGrid feels">'+feels.map(([id,name])=>b('rPut','<svg viewBox="-27 -108 54 56" aria-hidden="true">'+A.head({...A.pieces[me].person,pose:'rest',feel:id})+'</svg><span>'+name+'</span>','rwTile mooded',id,chosen(pic.feel===id))).join('')+'</div>'
+ }
+ function making(){
+  const check=step===asks.length;
+  return '<section class="rwMake"><div class="rwTable">'+photo(pic,'big')+'</div><div class="rwPanel" tabindex="-1">'+
+   (check?'<div class="rwSay"><h2>Did the picture come out right?</h2></div>'+row(b('rHang','Yes, hang it up','primary'),b('rFix','Change something','soft')):
+    '<div class="rwSay"><span class="rwAsk">'+dots(asks.length,step+1)+'</span><h2>'+asks[step]+'</h2><p class="hint">'+(full||(step===0?'One tells. The other one asks and taps.':step===2?pic.who.length?'Tap somebody in the picture and they’ll move.':'Start with the one who’s telling.':''))+'</p></div>'+choices()+
+    '<div class="rwNav">'+b('rStep',icon('back')+'<span>Back</span>','soft',-1)+b('rStep',step===asks.length-1?'Done':(step===0&&!pic.place||step===2&&!pic.who.length||step===3&&!pic.what.length||step===4&&!pic.feel?'Skip':'Next'),'primary',1)+'</div>')+
+   '</div></section>'
+ }
+ function hanging(){
+  const open=shown>=0,more=line.length<6;
+  if(open)return '<section class="rwOpen">'+photo(line[shown],'big')+row(b('rShut',icon('back')+'<span>All our pictures</span>','primary'),b('rRedo','Change this one','soft'))+'</section>';
+  return '<section class="rwWall"><div class="rwSay"><h2>'+(line.length===1?'There it is.':more?'Our pictures':'That’s a whole line of pictures.')+'</h2><p class="hint">'+(more?'Now trade places. The other one tells.':'Tap one to tell it again.')+'</p></div>'+
+   '<div class="rwLine n'+line.length+'">'+line.map((p,i)=>b('rOpen',photo(p,'','<i class="rwPeg"></i>'),'rwHung',i,'aria-label="'+cards[p.card][0]+'. Look closer" style="--r:'+[-1.6,1.2,-.7,1.7,-1.3,.9][i]+'deg"')).join('')+'</div>'+
+   row(more?b('rNew','Pick another card','primary'):b('rClear','Start a new line','primary'))+'</section>'
+ }
+ function render(){
+  if(disposed)return;
+  draw(stage==='pick'?picking():stage==='make'?making():hanging());
+  fresh=0;if(stage==='make')hands()
+ }
+ // Anything in the picture can be moved with a finger. A tap changes what somebody is doing.
+ function hands(){
+  const svg=document.querySelector('.rwPhoto.big svg');if(!svg)return;
+  let held=null;
+  const spot=e=>{const r=svg.getBoundingClientRect();return [(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*400]};
+  svg.addEventListener('pointerdown',e=>{
+   const g=e.target.closest('[data-fig]');if(!g||held)return;
+   const f=[...pic.who,...pic.what].find(x=>x.id===+g.dataset.fig);if(!f)return;
+   e.preventDefault();const [x,y]=spot(e);held={f,g,dx:f.x-x,dy:f.y-y,far:0,x,y};svg.setPointerCapture?.(e.pointerId)
+  });
+  svg.addEventListener('pointermove',e=>{
+   if(!held)return;const [x,y]=spot(e);held.far=Math.max(held.far,Math.hypot(x-held.x,y-held.y));
+   if(held.far<7)return;
+   held.f.moved=true;held.f.x=Math.max(24,Math.min(576,x+held.dx));held.f.y=Math.max(60,Math.min(396,y+held.dy));
+   if(pic.who.includes(held.f))held.f.y=Math.max(300,held.f.y);
+   held.g.setAttribute('transform','translate('+Math.round(held.f.x)+' '+Math.round(held.f.y)+')')
+  });
+  const drop=()=>{
+   if(!held)return;const {f,far}=held;held=null;
+   if(far<7&&pic.who.includes(f))f.pose=((f.pose||0)+1)%poses.length;
+   svg.innerHTML=inside(pic)
+  };
+  svg.addEventListener('pointerup',drop);svg.addEventListener('pointercancel',drop)
+ }
+ const paper=()=>{if(typeof MeadowSound!=='undefined')MeadowSound.note('paper')};
+ const top=()=>{const n=document.querySelector('.rwPanel');n?.focus({preventScroll:true})};
+ function put(v){
+  full='';
+  if(step===0)pic.place=pic.place===v?'':v;
+  if(step===1)pic.air=v;
+  if(step===4)pic.feel=pic.feel===v?'':v;
+  if(step===2||step===3){
+   const list=step===2?pic.who:pic.what,most=step===2?5:3,i=list.findIndex(f=>f.key===v);
+   if(i>=0)list.splice(i,1);
+   else if(list.length>=most)full='The picture is full. Tap one to take it out.';
+   else{fresh=++uid;list.push({id:uid,key:v,x:0,y:0})}
+   settle(pic)
+  }
+  note(1+(uid%4),.12)
+ }
+ function act(c,v){
+  if(c==='rCard'){card=+v;pic=blank();pic.card=card;stage='make';step=0;full='';paper();render();top();tell(cards[card][0]+'. Tell about a time like this. '+asks[0]);return}
+  if(c==='rMore'){hand=1-hand;paper();render();tell('Six different cards.');return}
+  if(c==='rPut'){put(v);render();if(full)tell(full);return}
+  if(c==='rStep'){
+   full='';step+=+v;
+   if(step<0){stage='pick';step=0;render();return}
+   render();top();tell(asks[step]||'Did the picture come out right?');return
+  }
+  if(c==='rFix'){step=0;render();top();tell(asks[0]);return}
+  if(c==='rHang'){
+   if(pic.spot>=0)line[pic.spot]=pic;else{pic.spot=line.length;line.push(pic)}
+   stage='wall';shown=-1;paper();render();tell('Your picture is up. Now trade places.');return
+  }
+  if(c==='rWall'){stage='wall';shown=-1;render();return}
+  if(c==='rNew'){hand=1-hand;stage='pick';render();tell('Pick a card.');return}
+  if(c==='rOpen'){shown=+v;paper();render();tell(cards[line[shown].card][0]);return}
+  if(c==='rShut'){shown=-1;render();return}
+  if(c==='rRedo'){pic=line[shown];card=pic.card;stage='make';step=0;shown=-1;render();top();return}
+  if(c==='rClear'){line=[];hand=0;stage='pick';render()}
+ }
+ return {render,act,next:()=>stage==='wall'&&shown<0?'.rwWall .primary':null,
+  hasWork:()=>line.length>0||stage==='make'&&!!(pic.place||pic.who.length||pic.what.length),
+  onPause(){},onResume(){},dispose(){disposed=true;clearTasks()}}
+};
+
+;
+/* picture-stories.js */
+'use strict';
+/* Picture stories. Something new, one quiet page at a time: what usually happens, what it might sound or feel
+   like, and what could help. The child picks who it is about and who comes along. It says what happens far more
+   often than what to do, nobody is told how to feel, and nothing is scored, timed or saved.
+   The words are drafts for Dr. Mallick to read. */
+const PictureStories=(()=>{
+ const A=StoryArt,{C,E,R,Pt,L,G}=A.kit,K=Calm.kit,{wood,stone,sea,clay,corn,dusk,paper}=K;
+ const kids=['kid8','mira','kid7','kid6','kid3','kid2','kid4','kid5'];
+ const grown=[['mom','Mom'],['dad','Dad'],['mom2','Mom'],['dad2','Dad'],['gran','Grandma'],['gramp','Grandpa']];
+ const kin=s=>grown[s.kin][1],ink='#3a4152';
+ const at=(x,y,z,m)=>G(m,'transform="translate('+x+' '+y+') scale('+z+')"');
+ const thing=(k,x,y,w,h)=>G(TrailStage.fit(k,w,h),'transform="translate('+x+' '+y+')"');
+ // turn faces someone the other way, so the hand they use is the near one. held goes in that hand.
+ const person=(k,x,y,z,pose='rest',feel='happy',{shade=true,turn=0,held='',...more}={})=>{
+  const o={...A.pieces[k].person,pose,feel,...more},art=A.person(o,held);
+  return (shade?E(x,y-2,25*z*A.scale(o),5*z*A.scale(o),'#3d3a4a','opacity=".1"'):'')+at(x,y,z,turn?G(art,'transform="scale(-1 1)"'):art)
+ };
+ // The child in the story keeps whatever they said would help.
+ const me=(s,x,y,pose='rest',feel='curious',z=2.25,shade=true)=>person(s.kids[s.me],x,y,z,pose,feel,{shade,held:s.help==='teddy'?A.inHand('teddy',0):'',...(s.help==='headphones'?{headphones:'on'}:{})});
+ const with_=(s,x,y,pose='rest',feel='happy',z=2.1,more={})=>person(grown[s.kin][0],x,y,z,pose,feel,more);
+ const say=(x,y,w,m)=>R(x-w/2,y-34,w,68,26,paper)+Pt('M'+(x-12)+' '+(y+30)+'h26l-16 20Z',paper)+at(x,y,1,m);
+ const letters=(t,size=30,c=ink)=>'<text text-anchor="middle" y="'+size*.36+'" font-size="'+size+'" font-weight="700" fill="'+c+'" font-family="Sora,Avenir Next,Trebuchet MS,sans-serif">'+t+'</text>';
+ /* ---- things the stories need ---- */
+ const chair=(x,y)=>at(x,y,1,E(0,0,56,10,stone[2])+R(-9,-46,18,46,3,stone[2])+R(-62,-88,124,44,16,sea[3])+R(-50,-196,100,116,24,sea[2])+R(-76,-122,20,44,9,sea[3])+R(56,-122,20,44,9,sea[3]));
+ const cape=(x,y,z=.8)=>at(x,y,z,Pt('M0-6Q66-2 78 104Q40 130 0 130T-78 104Q-66-2 0-6Z',paper)+L('M-46 108Q-38 50-20 22M46 108Q38 50 20 22',stone[0],4)+L('M-22-1Q0 10 22-1',stone[1],4));
+ const scissors=(x,y,turn)=>G(L('M-3-1 31-9M-3 1 31 9','#9aa7b4',5)+C(-13,-8,7.500,'none','stroke="'+clay[2]+'" stroke-width="4.500"')+C(-13,8,7.500,'none','stroke="'+clay[2]+'" stroke-width="4.500"')+C(-1,0,2.6,ink),'transform="translate('+x+' '+y+') rotate('+turn+')"');
+ // A little light with a soft glow where it points, and the cool round end of a stethoscope.
+ const light=(x,y,turn)=>G(R(-20,-5,30,10,5,'#5b6b7d')+Pt('M9-5 21-3.500V3.500L9 5Z','#3f4d5e')+C(27,0,12,'#fff3c4','opacity=".55"')+C(24,0,5,'#fff7da','opacity=".9"'),'transform="translate('+x+' '+y+') rotate('+turn+')"');
+ const listen=(x,y,to)=>L('M'+x+' '+y+'C'+(x+6)+' '+(y+44)+' '+(to[0]-34)+' '+(to[1]+42)+' '+to[0]+' '+to[1],'#2f6f6f',4)+C(to[0],to[1],8,stone[2])+C(to[0],to[1],5,paper);
+ const palm=(k,x,y,z)=>C(x,y,4.25*z,A.pieces[k].person.skin);
+ const alarm=(x,y,on)=>R(x-34,y-24,68,48,10,paper)+C(x,y,14,clay[2])+C(x,y,6,clay[0])+(on?L('M'+(x-46)+' '+(y-16)+'q-9 16 0 32M'+(x-60)+' '+(y-24)+'q-13 24 0 48M'+(x+46)+' '+(y-16)+'q9 16 0 32M'+(x+60)+' '+(y-24)+'q13 24 0 48',clay[2],5):'');
+ const basket=(x,y)=>at(x,y,1.25,E(0,-1,40,6,'#3d3a4a','opacity=".08"')+R(-34,-44,68,43,8,wood[1])+R(-38,-50,76,12,6,wood[2])+L('M-24-48Q0-100 24-48',wood[2],6)+L('M-34-26H34M-14-38V-4M14-38V-4',wood[2],2.5));
+ const desk=(x,y)=>R(x-58,y-62,116,13,5,wood[1])+L('M'+(x-46)+' '+(y-50)+'V'+y+'M'+(x+46)+' '+(y-50)+'V'+y,wood[2],7);
+ const onTable=(s,feel='curious')=>me(s,384,306,'sit',feel,2,false);
+ const seat=(s,feel,covered)=>chair(300,366)+me({...s,help:s.help==='teddy'?'':s.help},300,352,'rest',feel,2.05,false)+(covered?cape(300,256,.78):'')+(s.help==='teddy'?thing('teddy',300,322,46,52):'');
+ const barber=(x,pose,feel='happy')=>person('adult3',x,378,2.2,pose,feel);
+ // Someone else is in the chair for a while.
+ const another=()=>chair(400,366)+person('adult4',400,352,2,'rest','calm',{shade:false})+cape(400,234,.94);
+ const nurse=(x,pose)=>person('adult4',x,380,2.05,pose,'happy',{wear:'plain',cloth:'#7fb3ad',hair:'waves',hc:A.HAIRC[1],skin:A.SKIN[4]});
+ /* ---- what could help. Each is a picture, a name and a line. ---- */
+ const tile=(m,box='-34 -34 68 68')=>'<svg viewBox="'+box+'" aria-hidden="true">'+m+'</svg>';
+ const facing=(k,feel,pose='rest',box='-27 -108 54 56')=>'<svg viewBox="'+box+'" aria-hidden="true">'+A.head({...A.pieces[k].person,pose,feel})+'</svg>';
+ const helps={
+  headphones:s=>['Headphones',tile(L('M-19 8V-3A19 19 0 0 1 19-3V8',ink,5)+R(-26,2,13,23,6,'#4f9a96')+R(13,2,13,23,6,'#4f9a96')),'Headphones can make it quieter.'],
+  teddy:s=>['Something to hold',tile(TrailStage.fit('teddy',58,58)),'I can hold something I like.'],
+  hand:s=>['A hand to hold',facing(grown[s.kin][0],'happy'),'I can hold '+kin(s)+'’s hand.'],
+  count:s=>['Counting',tile(letters('1 2 3',24)),'I can count to ten.'],
+  steps:s=>['Counting my steps',tile(letters('1 2 3',24)),'I can count my steps all the way outside.'],
+  ask:s=>['Asking what’s next',tile(R(-27,-25,54,42,17,sea[0])+Pt('M-9 14h20l-13 15Z',sea[0])+at(0,-4,1,letters('?',30,'#1f5a5f'))),'I can ask, “What comes next?”'],
+  when:s=>['Asking when we can go',tile(R(-27,-25,54,42,17,sea[0])+Pt('M-9 14h20l-13 15Z',sea[0])+at(0,-4,1,letters('?',30,'#1f5a5f'))),'I can ask, “When can we go?”'],
+  breath:s=>['A slow breath',tile(L('M-25-7H7a9 9 0 1 0-9-9M-25 6H15a9 9 0 1 1-9 9',sea[3],5.5)),'I can breathe in slowly, and then out.'],
+  ears:s=>['Covering my ears','<svg viewBox="-31 -110 62 64" aria-hidden="true">'+A.person({...A.pieces[s.kids[s.me]].person,size:'grown',pose:'ears',feel:'unsure'})+'</svg>','I can put my hands over my ears.'],
+  near:s=>['Standing by my teacher',facing('teacher','happy'),'I can stand next to my teacher.'],
+  hug:s=>['A hug',facing(grown[s.kin][0],'calm'),'I can ask '+kin(s)+' for a hug.'],
+  alone:s=>['A quiet minute',tile(TrailStage.fit('chair',52,56)),'I can sit by myself for a minute.']
+ };
+ const feelings={sad:['Sad','It’s okay to be sad about it.'],angry:['Mad','It’s okay to be mad about it.'],unsure:['Not sure','It’s okay to not be sure how I feel.'],calm:['Okay','It’s okay to be fine with it, too.']};
+ const plans={blocks:['Build something','blocks',116,104],book:['Read a book','book',104,76],cake:['Bake something','cake',110,102]};
+ const made=id=>{const [,k,w,h]=plans[id];return id==='cake'?desk(300,384)+thing(k,300,322-h/2,w,h):thing(k,300,384-h/2,w,h)};
+ const pickHelp=(...ids)=>s=>ids.map(id=>['help',id,...helps[id](s)]);
+ /* ---- the stories. Each page is its words and its picture. A page can also ask for one pick. ---- */
+ const all={
+  'a-haircut':{kids:['kid8','mira','kid1','kid6','kid3','kid2','kid4','kid5'],pages:[
+   [s=>'Today I’m getting a haircut. '+kin(s)+' is coming with me.',s=>Calm.make('town')+with_(s,370,380,'walk')+me(s,236,384,'walk','curious')],
+   [()=>'Sometimes there’s a wait. I can look around while I wait.',s=>Calm.make('barber')+another()+barber(528,'wave')+scissors(528-27*2.2-4,378-70*2.2-6,214)+with_(s,84,380,'rest')+me(s,196,384,'rest','curious')],
+   [()=>'When it’s my turn, I sit in a big chair. It might go up.',s=>Calm.make('barber')+seat(s,'curious')+barber(452,'wave')],
+   [()=>'A cape goes around my neck. It keeps the hair off my clothes.',s=>Calm.make('barber')+seat(s,'curious',1)+barber(452,'rest')],
+   [()=>'Scissors go snip, snip. Clippers buzz. It might tickle.',s=>Calm.make('barber')+seat(s,'unsure',1)+barber(432,'wave')+scissors(432-27*2.2-5,378-70*2.2-7,214)],
+   [()=>'What could help while I sit there?',s=>Calm.make('barber')+seat(s,s.help?'calm':'curious',1)+(s.help==='hand'?with_(s,184,380,'ask'):'')+(s.help==='count'?say(300,70,130,letters('1 2 3',28)):'')+barber(456,'rest'),pickHelp('headphones','teddy','hand','count')],
+   [()=>'If I need a break, I can say, “Break, please.”',s=>Calm.make('barber')+seat(s,'curious',1)+(s.help==='hand'?with_(s,184,380,'ask'):'')+say(300,70,96,R(-13,-15,9,30,3,'#1f5a5f')+R(5,-15,9,30,3,'#1f5a5f'))+barber(456,'listen')],
+   [s=>'Then it’s done. The little hairs get brushed off, and '+kin(s)+' and I go home.',s=>Calm.make('barber')+barber(478,'wave')+with_(s,150,380,'rest')+me(s,292,384,'rest','happy')]
+  ]},
+  'a-checkup':{pages:[
+   [s=>'Today I’m going to the doctor for a checkup. '+kin(s)+' is coming with me.',s=>Calm.make('town')+with_(s,370,380,'walk')+me(s,236,384,'walk','curious')],
+   [()=>'First we wait. It might be a short wait or a long one.',s=>Calm.make('waiting')+person(grown[s.kin][0],72,342,2,'sit','happy',{shade:false})+me(s,164,336,'sit','curious',2.1,false)+thing('book',252,248,60,44)],
+   [()=>'A nurse sees how tall I am and how much I weigh.',s=>Calm.make('clinic')+R(180,368,96,13,5,stone[2])+me(s,228,370,'rest','curious',2.2,false)+nurse(366,'point')+with_(s,96,380,'rest')],
+   [()=>'I sit on a table with paper on it. The paper crinkles.',s=>Calm.make('clinic')+onTable(s)+with_(s,238,380,'rest')],
+   [()=>'The doctor listens to my heart. It might feel cold for a second.',s=>Calm.make('clinic')+onTable(s)+person('doctor',282,380,2.1,'point','happy')+listen(294,262,[372,252])+palm('doctor',282+33*2.1,380-57*2.1,2.1)],
+   [()=>'The doctor looks in my ears, my eyes, and my mouth with a little light.',s=>Calm.make('clinic')+onTable(s)+person('doctor',258,380,2.1,'point','happy')+light(258+36*2.1,380-58*2.1-3,-44)],
+   [()=>'Some visits have a shot, and some don’t. I can ask if I’m getting one.',s=>Calm.make('clinic')+onTable(s)+say(330,72,150,G(TrailStage.fit('bandage',62,40),'transform="translate(-26 0)"')+at(40,0,1,letters('?',32,'#1f5a5f')))+person('doctor',236,380,2.1,'listen','happy')],
+   [()=>'What could help?',s=>Calm.make('clinic')+onTable(s,s.help?'calm':'curious')+(s.help==='hand'?with_(s,486,380,'ask'):'')+(s.help==='ask'?say(384,72,84,letters('?',32,'#1f5a5f')):'')+person('doctor',236,380,2.1,s.help==='ask'?'listen':'rest','happy'),pickHelp('teddy','hand','ask','breath')],
+   [()=>'When the checkup is done, we go home.',s=>Calm.make('town')+with_(s,236,380,'walk')+me(s,368,384,'walk','happy')]
+  ]},
+  'fire-drill':{alone:true,pages:[
+   [()=>'Sometimes my school has a fire drill. A drill is practice. There isn’t a fire.',s=>Calm.make('classroom')+person('teacher',118,378,2.05,'rest','happy')+me(s,268,384,'rest','happy')+desk(408,384)+thing('blocks',408,296,64,52)],
+   [()=>'An alarm rings. It’s very loud.',s=>Calm.make('classroom')+alarm(318,96,1)+person('teacher',118,378,2.05,'point','happy')+me(s,268,384,'rest','surprised')+desk(408,384)+thing('blocks',408,296,64,52)],
+   [()=>'What could help with the noise?',s=>Calm.make('classroom')+alarm(318,96,1)+person('teacher',s.help==='near'?204:118,378,2.05,'rest','happy')+me(s,s.help==='near'?312:300,384,s.help==='ears'?'ears':'rest',s.help?'curious':'unsure'),pickHelp('ears','headphones','near','steps')],
+   [()=>'Everyone stops and lines up at the door.',s=>Calm.make('exits')+person('teacher',408,378,2.05,'point','happy')+line(s,'rest')],
+   [()=>'We walk outside together. My teacher comes with us.',s=>Calm.make('schoolyard')+person('teacher',452,376,2.05,'walk','happy')+line(s,'walk')],
+   [()=>'We wait in our spot. My teacher counts everybody.',s=>Calm.make('field')+say(462,96,120,letters('1 2 3',26))+person('teacher',462,376,2.05,'point','happy',{turn:1})+line(s,'rest')],
+   [()=>'Then we go back inside, and class starts again.',s=>Calm.make('classroom')+person('teacher',118,378,2.05,'rest','happy')+me(s,268,384,'rest','happy')+desk(408,384)+thing('blocks',408,296,64,52)]
+  ]},
+  'a-new-plan':{company:'Who are they with?',pages:[
+   [()=>'Today we were going to the park.',s=>Calm.make('living')+basket(486,388)+thing('ball',420,368,44,44)+with_(s,330,380,'rest')+me(s,196,384,'cheer','happy')],
+   [()=>'Then it started to rain.',s=>Calm.make('living','rain')+basket(486,388)+thing('ball',420,368,44,44)+with_(s,330,380,'rest','curious')+me(s,196,384,'rest','surprised')],
+   [()=>'How do I feel?',s=>Calm.make('living','rain')+basket(486,388)+thing('ball',420,368,44,44)+with_(s,330,380,'listen','curious')+me(s,196,384,'rest',s.feel||'curious'),s=>Object.entries(feelings).map(([id,[name,line]])=>['feel',id,name,facing(s.kids[s.me],id,'rest','-22 -101 44 43'),line])],
+   [s=>kin(s)+' wanted to go, too.',s=>Calm.make('living','rain')+basket(486,388)+thing('ball',420,368,44,44)+with_(s,330,380,'sit','curious')+me(s,212,384,'sit',s.feel||'sad')],
+   [()=>'What could help?',s=>{
+     const hug=s.help==='hug',alone=s.help==='alone';
+     return Calm.make('living','rain')+with_(s,alone?470:hug?344:330,380,hug?'hug':'rest','happy')+(s.help==='when'?say(206,100,84,letters('?',32,'#1f5a5f')):'')+
+      me(s,hug?200:212,384,alone?'sit':hug?'ask':'rest',s.help==='breath'?'calm':s.help?'curious':s.feel||'sad')},pickHelp('breath','hug','when','alone')],
+   [()=>'What should we do instead?',s=>Calm.make('living','rain')+with_(s,414,380,'rest','happy')+me(s,182,384,'rest','curious')+(s.plan?made(s.plan):''),()=>Object.entries(plans).map(([id,[name,k]])=>['plan',id,name,tile(TrailStage.fit(k,60,58)),''])],
+   [()=>'That’s the new plan. We can go to the park another day.',s=>{const plan=s.plan||'blocks',pose=plan==='cake'?'rest':'sit';return Calm.make('living','rain')+with_(s,414,380,pose,'happy')+me(s,186,384,pose,'happy')+made(plan)}]
+  ]}
+ };
+ // The class in a line, with the child in the story in the middle of it.
+ function line(s,pose){
+  const rest=kids.filter((k,i)=>i!==s.me),near=s.help==='near';
+  const spot=near?306:204,others=near?[204,102]:[306,102];
+  return others.map((x,i)=>person(rest[i*2],x,384,2.05,pose,'happy')).join('')+me(s,spot,384,s.help==='ears'&&pose!=='rest'?'ears':pose,'curious',2.05)
+ }
+ return {all,kids,grown,facing,tile}
+})();
+for(const storyId of Object.keys(PictureStories.all))modules[storyId]=(opts={})=>{
+ const P=PictureStories,book=P.all[storyId];
+ let page=-1,disposed=false;const s={kids:book.kids||P.kids,me:0,kin:0,help:'',feel:'',plan:''};
+ const n=book.pages.length,open=()=>page>=0;
+ const chosen=on=>'aria-pressed="'+!!on+'"';
+ // Before anything is picked, the cover: who it is about and who comes along.
+ const cover=()=>book.pages[0][1](s);
+ const answer=()=>{const picks=book.pages[page]?.[2]?.(s);return picks?.find(p=>s[p[0]]===p[1])?.[4]||''};
+ function who(){
+  return '<div class="psWho"><h2>Who is this story about?</h2><div class="rwGrid psKids">'+s.kids.map((k,i)=>b('psMe',P.facing(k,'happy'),'rwHead',i,chosen(s.me===i)+' aria-label="'+folkName(k)+'"')).join('')+'</div>'+
+   (book.alone?'':'<h2>'+(book.company||'Who comes along?')+'</h2><div class="rwGrid psKin">'+P.grown.map(([k,name],i)=>b('psKin',P.facing(k,'happy')+'<span>'+name+'</span>','rwTile mooded',i,chosen(s.kin===i)+' aria-label="'+name+', '+folkName(k).toLowerCase()+'"')).join('')+'</div>')+
+   '</div>'+row(b('psTurn','Start the story','primary',1))
+ }
+ function words(){
+  const [text,,picks]=book.pages[page],list=picks?.(s),last=page===n-1;
+  return '<div class="psWords"><p class="psText">'+text(s)+'</p>'+(list?'<div class="rwGrid psPicks n'+list.length+'">'+list.map(([kind,id,name,art])=>b('psPick',art+'<span>'+name+'</span>','rwTile mooded',kind+'|'+id,chosen(s[kind]===id))).join('')+'</div><p class="psAnswer">'+(answer()||'&nbsp;')+'</p>':'')+'</div>'+
+   '<div class="rwNav">'+b('psTurn',icon('back')+'<span>Back</span>','soft',-1)+dots(n,page+1)+(last?b('psAgain','Read it again','primary'):b('psTurn','Next','primary',1))+'</div>'+(last?row(b('home','All the games','text')):'')
+ }
+ function render(){
+  if(disposed)return;
+  draw('<section class="psBook'+(open()?'':' psStart')+'"><div class="psPicture"><svg viewBox="0 0 600 400" aria-hidden="true"></svg></div><div class="psPanel" tabindex="-1"></div></section>');update()
+ }
+ function update(){
+  const view=document.querySelector('.psPicture svg'),panel=document.querySelector('.psPanel');if(!view)return;
+  view.closest('.psBook').classList.toggle('psStart',!open());
+  view.innerHTML=open()?book.pages[page][1](s):cover();preserve(panel,open()?words():who())
+ }
+ // A new page comes up gently. The words are there at once.
+ function turned(){if(!Play.reduced)document.querySelector('.psPicture svg')?.animate?.([{opacity:.25},{opacity:1}],{duration:320,easing:'ease-out'})}
+ function act(c,v){
+  if(c==='psMe'||c==='psKin'){s[c==='psMe'?'me':'kin']=+v;update();return}
+  if(c==='psTurn'){
+   page+=+v;if(page<-1)page=-1;
+   if(typeof MeadowSound!=='undefined')MeadowSound.note('paper');
+   update();turned();document.querySelector('.psPanel')?.focus({preventScroll:true});window.scrollTo(0,0);
+   if(open())tell(book.pages[page][0](s));return
+  }
+  if(c==='psPick'){const [kind,id]=v.split('|');s[kind]=s[kind]===id?'':id;update();if(answer())tell(answer());return}
+  if(c==='psAgain'){page=0;s.help=s.feel=s.plan='';update();document.querySelector('.psPanel')?.focus({preventScroll:true});tell(book.pages[0][0](s));return}
+ }
+ return {render,act,hasWork:()=>false,
+  key(e){
+   if(!open()||document.activeElement?.matches('.rwTile'))return;
+   if(e.key==='ArrowRight'&&page<n-1){e.preventDefault();act('psTurn',1)}
+   if(e.key==='ArrowLeft'){e.preventDefault();act('psTurn',-1)}
+  },
+  next:()=>null,ways:()=>[],onPause(){},onResume(){},dispose(){disposed=true;clearTasks()}}
+};
 
 ;
 /* covers.js */
@@ -30856,76 +31751,88 @@ modules['quiet-train']=Carriage.create;
 // The front of the games: one page for a parent and child, and one for Dr. Mallick's sessions.
 // Every word comes from family-words.js. A game opened from the family page starts on its part for two.
 const Family=(()=>{
- const W=FamilyWords,doors=['connect','build'];
+ const W=FamilyWords,tabs=['connect','practice'],bead={connect:'leap',practice:'hum'};
  // Where each game begins for a family, and the special places a session can begin.
  const starts={
   'story-stage':{starter:'puppets'},'story-trails':{shelf:0},'friend-match':{mode:1,count:0,theme:0},'stop-and-go':{call:true,pace:0},'little-rivers':{tray:1},
   'three-in-a-row':{mode:2}
  };
  const special={
-  teams:['friend-match',{mode:2,count:1},'Friend Match','Two teams'],
-  older:['story-trails',{shelf:1},'Story Trails','For older kids'],
-  leftout:['first-day',{first:['story12','preview']},'First Day','Being left out']
+  teams:['friend-match',{mode:2,count:1},'two teams','friend-match'],
+  older:['story-trails',{shelf:1},'for older kids','older'],
+  leftout:['first-day',{first:['story12','preview']},'being left out','leftout']
  };
- const front=Object.keys(starts).concat('copy-cat','brain-buttons');
- let door='connect',open={connect:W.connect.games[0],build:W.build.games[0]};
+ // On a phone the picture is narrow. This says which part of it to show, from the left.
+ const focus={'story-stage':16,'story-trails':38,'remember-when':21,'weather-maker':41,'friend-match':50,'stop-and-go':13,'lead-the-fish':25,'little-rivers':3,'a-haircut':38,'a-checkup':28,'fire-drill':20,'a-new-plan':46,'quiet-train':16,stillwater:14,'pocket-worlds':44,'three-in-a-row':50,older:25,leftout:26};
+ const front=[...W.connect.games,...W.practice.games,...W.practice.stories||[]];
+ let tab='connect';
+ // games/#practice opens on the second tab.
+ if(typeof location!=='undefined'&&location.hash==='#practice')tab='practice';
  const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const on=()=>homeView==='home';
  const words=id=>W.games[id]||{};
- // Families start Story Stage on the puppets, so that is the picture they see.
- const cover=id=>'<img class="cov" src="'+asset('art/film/'+(id==='story-stage'&&on()?'puppets':id)+'.webp')+'" width="576" height="336" alt="" draggable="false">';
- const chevron='<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 7.500 10 13l5.500-5.500"/></svg>';
- const part=(title,text,cls='')=>text?'<div><h3 class="pt">'+safe(title)+'</h3><p class="'+cls+'">'+safe(text)+'</p></div>':'';
- function detail(id){
-  const w=words(id);
-  return part(W.all.part,w.part)+part(W.all.say,w.say,'q1')+part(W.all.after,w.after)
+ const picture=id=>'<img class="fcArt" src="'+asset('art/cover/'+id+'.webp')+'" width="840" height="490" alt="" draggable="false" style="--at:'+(focus[id]??50)+'%">';
+ // One kind of card everywhere. The whole card opens the game, and Play sits on it.
+ const card=(cmd,key,name,skill,what,art=key)=>'<li>'+b(cmd,picture(art)+'<span class="fcText"><b>'+safe(name)+(skill?' <i>('+safe(skill)+')</i>':'')+'</b>'+(what?'<span>'+safe(what)+'</span>':'')+'</span><span class="fcPlay">'+safe(W.all.play)+'</span>','fc',key)+'</li>';
+ const cards=list=>list.map(id=>card('open',id,games[id][0],words(id).skill,words(id).what)).join('');
+ const tips=()=>'<ul class="tips">'+W.help.tips.map(([tip,example])=>'<li><b>'+safe(tip)+'</b>'+(example?example.split(/\s+(?=“)/).map(line=>'<q>'+safe(line)+'</q>').join(''):'')+'</li>').join('')+'</ul>';
+ // How to play with your child. Beside the cards it is simply there. On a phone it folds.
+ const roomy=()=>innerWidth>=700,cdc='https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html';
+ function help(){
+  const H=W.help;
+  return '<li class="how"><details'+(roomy()?' open':'')+'><summary>'+picture('together')+'<h2>'+safe(H.title)+'</h2></summary><div class="howText">'+(H.line?'<p>'+safe(H.line)+'</p>':'')+tips()+
+   (H.source?'<p class="src">'+(typeof bundledArt==='undefined'?'<a href="'+cdc+'" target="_blank" rel="noopener noreferrer">'+safe(H.source)+'</a>':safe(H.source))+'</p>':'')+'</div></details></li>'
  }
+ const glyph={
+  connect:'<circle cx="17" cy="16" r="6"/><circle cx="32" cy="19" r="4.800"/><path d="M6 38c0-9 4-14 11-14 5 0 8 2.500 9.500 7M24 38c0-6 3-9.500 8-9.500s9 3.500 9 9.500"/>',
+  practice:'<path d="M7 40V31h11.500v-8.500H30V14h11v26Z"/>'
+ };
+ const tabButton=d=>b('fmTab',img('brand/bead-'+bead[d],'bead')+'<svg class="glyph" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph[d]+'</svg><span>'+safe(W[d].name)+'</span>','fmTab '+d,d,'role="tab" id="tab-'+d+'" aria-controls="pane-'+d+'" aria-selected="'+(d===tab)+'" tabindex="'+(d===tab?0:-1)+'"');
  function pane(d){
-  const D=W[d],games_=D.games.map(id=>{
-   const now=open[d]===id;
-   return '<button type="button" class="gc" data-c="fmGame" data-v="'+id+'" aria-expanded="'+now+'" aria-controls="fm-'+id+'">'+cover(id)+'<span><b>'+games[id][0]+'</b>'+safe(words(id).label)+'</span>'+chevron+'</button>'+
-    '<div class="gd" id="fm-'+id+'"'+(now?'':' hidden')+'>'+detail(id)+b('open',safe(W.all.play),'fmPlay',id,'aria-label="'+safe(W.all.play)+' '+games[id][0]+'"')+'</div>'
-  }).join('');
-  const aside=D.noteTitle||D.note?'<p class="aside"><b>'+safe(D.noteTitle||'')+'</b>'+safe(D.note||'')+'</p>':'';
-  const more=D.more?.length?'<div class="more"><h3 class="mt">'+safe(D.moreTitle||'More to play')+'</h3><ul>'+D.more.map(id=>'<li>'+b('open',cover(id)+'<span><b>'+games[id][0]+'</b>'+safe(words(id).label)+'</span>','fmMore',id)+'</li>').join('')+'</ul></div>':'';
-  return '<div class="pane '+d+'" data-door="'+d+'"'+(d===door?'':' hidden')+'><div class="gl n'+D.games.length+(aside?' noted':'')+'">'+games_+aside+'</div>'+more+'</div>'
+  const D=W[d],stories=D.stories?.length?'<ul class="cards stories"><li class="storiesHead"><h2>'+safe(D.storiesTitle||'')+'</h2><p>'+safe(D.storiesLine||'')+'</p></li>'+cards(D.stories)+'</ul>':'';
+  return '<div class="pane '+d+'" role="tabpanel" id="pane-'+d+'" aria-labelledby="tab-'+d+'"'+(d===tab?'':' hidden')+'><ul class="cards'+(d==='connect'?' withHow':'')+'">'+(d==='connect'?help():'')+cards(D.games)+'</ul>'+stories+'</div>'
  }
  function home(){
   const f=W.foot;
   draw('<section class="gp"><div class="in"><h1 class="ttl">'+safe(W.top.title)+'</h1><p class="sub">'+safe(W.top.sub)+'</p>'+
-   '<div class="doors" role="group" aria-label="What would you like to do?">'+doors.map(d=>b('fmDoor','<b>'+safe(W[d].name)+'</b><span>'+safe(W[d].say)+'</span>',d,d,'aria-pressed="'+(d===door)+'"')).join('')+'</div>'+
-   doors.map(pane).join('')+
-   '<div class="keep"><p>'+safe(f.note)+'</p><p><b>'+safe(f.callTitle)+'</b> '+safe(f.call)+'</p><details><summary>'+safe(f.privacyTitle)+'</summary><p>'+safe(f.privacy)+'</p></details></div></div></section>')
+   '<div class="tabRow">'+img('brand/garden-s','fmGarden')+'<div class="tabs" role="tablist" aria-label="Games">'+tabs.map(tabButton).join('')+'</div></div>'+tabs.map(pane).join('')+
+   '<div class="keep"><details><summary>'+safe(f.privacyTitle)+'</summary><p>'+safe(f.privacy)+'</p></details></div></div></section>')
  }
  function sessions(){
-  const S=W.sessions,item=key=>{
-   const s=special[key],id=s?s[0]:key;
-   return '<li>'+b('fmStart',cover(id)+'<span><b>'+(s?s[2]:games[id][0])+'</b>'+safe(s?s[3]:words(id).label||'')+'</span>','fmMore',key)+'</li>'
-  };
-  draw('<section class="gp fmSessions"><div class="in"><h1 class="ttl">'+safe(S.title)+'</h1><p class="sub">'+safe(S.sub)+'</p>'+
-   S.groups.map(([name,list])=>'<section class="more"><h2 class="mt">'+safe(name)+'</h2><ul>'+list.map(item).join('')+'</ul></section>').join('')+
-   '<p class="fmLinks">'+b('viewHome',icon('map')+'<span>Open the Meadow map</span>','soft','map')+b('viewHome','<span>See the page for families</span>','soft','home')+'</p></div></section>')
+  const S=W.sessions,item=key=>{const s=special[key];return s?card('fmStart',key,games[s[0]][0],s[2],'',s[3]):card('fmStart',key,games[key][0],words(key).skill,'')};
+  draw('<section class="gp fmSessions"><div class="in"><h1 class="ttl">'+safe(S.title)+'</h1><p class="sub">'+safe(S.sub)+'</p><div class="groups">'+
+   S.groups.map(([name,list])=>'<section class="group" style="--n:'+list.length+'"><h2>'+safe(name)+'</h2><ul class="cards">'+list.map(item).join('')+'</ul></section>').join('')+
+   '</div><p class="fmLinks">'+b('viewHome',icon('map')+'<span>Open the Meadow map</span>','soft','map')+b('viewHome','<span>See the page for families</span>','soft','home')+'</p></div></section>')
  }
- const masthead=()=>'<div class="fmBar">'+img('brand/logo','fmLogo','Wavelength Psychology')+'<span>'+(on()?'Games':'For sessions')+'</span></div>';
+ const masthead=()=>'<div class="fmBar">'+img('brand/logo','fmLogo','Wavelength Psychology')+(on()?'':'<span>For sessions</span>')+'</div>';
+ // For the grown-up who pauses: what it is and what is good to know. Playing along gets the four tips, too.
+ const heading=(id,other='')=>{const skill=words(id).skill||other.toLowerCase();return '<h3>'+safe(games[id][0])+(skill?' <small>('+safe(skill)+')</small>':'')+'</h3>'};
+ const notes=(id,know)=>'<div class="noteBody">'+heading(id)+'<p>'+safe(words(id).what||games[id][1])+'</p>'+(know?'<p><strong>Good to know</strong> '+know+'</p>':'')+
+  (W.connect.games.includes(id)?'<div class="fmNotes"><h3>'+safe(W.help.title)+'</h3>'+tips()+'</div>':'')+'</div>';
+ function show(d,focus){
+  tab=d;
+  all('.fmTab').forEach(n=>{const yes=n.dataset.v===d;n.setAttribute('aria-selected',yes);n.tabIndex=yes?0:-1;if(yes&&focus)n.focus({preventScroll:true})});
+  all('.pane').forEach(n=>n.hidden=n.id!=='pane-'+d);
+  try{history.replaceState(history.state,'',d==='practice'?'#practice':location.pathname+location.search)}catch{}
+ }
  function create(view){
-  const render=view==='home'?home:sessions;
-  return {render,act(c,v){
-   if(c==='fmStart'){const s=special[v];leaveFor(s?s[0]:v,s?s[1]:{});return}
-   if(c==='fmDoor'&&doors.includes(v)){
-    door=v;all('.doors button').forEach(n=>n.setAttribute('aria-pressed',n.dataset.v===v));all('.pane').forEach(n=>n.hidden=n.dataset.door!==v);
-    tell(W[v].name+'. '+W[v].games.map(id=>games[id][0]).join(', '))
-   }
-   if(c==='fmGame'){
-    // Beside each other, one game is always open. In a list, a second tap folds it away.
-    const wide=getComputedStyle(el('app').querySelector('.gl')).gridTemplateColumns.split(' ').length>1,now=open[door]===v&&!wide?'':v;
-    open[door]=now;
-    all('.pane.'+door+' .gc').forEach(n=>{const yes=n.dataset.v===now;n.setAttribute('aria-expanded',yes);n.nextElementSibling.hidden=!yes})
-   }
-  }}
+  // A window that grows past phone size gets the whole note, with nothing to unfold.
+  const wide=matchMedia('(min-width:700px)'),unfold=()=>{const d=document.querySelector('.how details');if(d&&wide.matches)d.open=true};
+  wide.addEventListener?.('change',unfold);
+  return {render:view==='home'?home:sessions,dispose(){wide.removeEventListener?.('change',unfold)},
+   act(c,v){
+    if(c==='fmStart'){const s=special[v];originButton='.fc[data-v="'+v+'"]';leaveFor(s?s[0]:v,s?s[1]:{});return}
+    if(c==='fmTab'&&tabs.includes(v))show(v)
+   },
+   key(e){
+    if(!document.activeElement?.classList.contains('fmTab'))return;
+    const i=tabs.indexOf(tab),to=e.key==='ArrowRight'||e.key==='End'?1:e.key==='ArrowLeft'||e.key==='Home'?0:-1;
+    if(to<0)return;e.preventDefault();show(tabs[e.key.startsWith('Arrow')?1-i:to],true)
+   }}
  }
- return {on,create,masthead,front,starts,detail,words,label:id=>words(id).label||'',
-  // opts.family tells a game to start on its part for two. opts.last is the one thing to do away from the screen.
-  config:(id,given)=>on()?{...starts[id],family:true,last:safe(words(id).last||words(id).after||''),...given}:given}
+ return {on,create,masthead,front,starts,words,notes,heading,
+  // opts.family tells a game to start on its part for two.
+  config:(id,given)=>on()?{...starts[id],family:true,...given}:given}
 })();
 
 ;
@@ -31014,8 +31921,8 @@ function tools(c,v){
  if(c==='guide'){modal(head('How to join in')+guidePage(),'sessionGuide adult');return}
  if(c==='grownups'){
   modal(head('For grown-ups',current?'pause':'','the break')+(current?notesFor(current):'<p>These games are for playing together. In some, the child leads and nothing can go wrong. In others, you practice something real in small steps.</p>')+
-   '<div class="grownLinks">'+link('plan','Ideas for today','Twelve good places to start')+link('guide','How to join in','What to say, and when to wait')+
-   link('options','Settings','Sound, movement and reading')+link('confirm','Fresh start','Clear everything for the next visitor')+'</div>','sessionGuide adult');return
+   '<div class="grownLinks">'+(Family.on()?'':link('plan','Ideas for today','Twelve good places to start')+link('guide','How to join in','What to say, and when to wait'))+
+   link('options','Settings','Sound, movement and reading')+(Family.on()?'':link('confirm','Fresh start','Clear everything for the next visitor'))+'</div>','sessionGuide adult');return
  }
  if(c==='pause'&&current){
   const pick=(cmd,ic,text)=>b(cmd,icon(ic)+'<span>'+text+'</span>','restPick');
