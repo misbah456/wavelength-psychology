@@ -93,7 +93,7 @@
   <h1 class="sr">Games</h1>
   <div class="scene talk">
     <button class="bud-btn" id="budBtn" type="button" aria-label="Say hi to the buddy"><svg class="buddy" id="buddy" data-mood="happy" viewBox="0 0 120 138" aria-hidden="true"></svg></button>
-    <div class="talk-side"><p class="bubble" id="say" aria-live="polite">Hi! Pick a game. Some build skills, and some are just for fun.</p></div>
+    <div class="talk-side"><p class="bubble" id="say" aria-live="polite">Hi! Pick a game to play together.</p></div>
   </div>
   <div class="glist">
     <a class="card g teal rise" style="--i:1" href="/games/brain-buttons"><span class="tile" data-icon="wind"></span><span class="preview" aria-hidden="true"><svg class="buddy" data-mood="calm"></svg><span class="wind" data-icon="wind"></span></span><span class="caption"><h2>Brain Buttons</h2><p class="short">Breathe, dance or explore your senses.</p><p class="long">Help the worried buddy feel calm with breathing, happy thoughts, a dance party, and the 5 senses.</p><span class="tag">Calming skills · 5 min</span></span><span class="chev" data-icon="back"></span></a>
@@ -108,7 +108,7 @@
 <p class="foot">From <a href="/">Wavelength Psychology</a> · Spring, TX</p>
 <script src="/games/play.js?v=3"></script>
 <script>
-(function(){var P=Play,$=P.$,HI=['Hee hee, that tickles!','I like playing with you.','Which game looks fun?','Hi! Pick a game. Some build skills, and some are just for fun.'],n=0;
+(function(){var P=Play,$=P.$,HI=['Hee hee, that tickles!','I like playing with you.','Which game looks fun?','Hi! Pick a game to play together.'],n=0;
 $('budBtn').addEventListener('click',function(){P.react($('buddy'),'hop');P.sfx.pop(n%4);P.burst($('buddy'),{n:9,r:64});P.say($('say'),HI[n++%HI.length]);});})();
 </script>
 </body>
