@@ -241,23 +241,23 @@ function preserve(node,html){
 function draw(html){preserve(el('app'),html)}
 // Only world props and display preferences travel. Activities discard their own answers.
 function newVisit(){return {dusk:false,season:'spring',painted:false,mapStill:false,paperMap:false,kind:0,hideSigns:false,kiteFree:false,readerDocked:false,pondStill:false,plane:null,boat:null,sky:null,seen:[]}}
-let visit=newVisit(),homeView='map',pending=null,entrySerial=0,loading3d=null,originButton='';
+let visit=newVisit(),homeView='map',entryView='map',pending=null,entrySerial=0,loading3d=null,originButton='';
 function setHomeView(view){
- homeView=view==='library'?'library':'map';
+ homeView=['home','sessions','library'].includes(view)?view:'map';
  openGame();
 }
 // Every game has the same three buttons in the same places: the way back, sound, and Pause.
 // Everything a grown-up might want sits behind Pause.
 function topbar(){
- const name=current?games[current][0]:'The Meadow',from=homeView==='map'?'Map':'Games';
- document.title=name+' · Wavelength Psychology';
+ const name=current?games[current][0]:'The Meadow',from={map:'Map',sessions:'Sessions'}[homeView]||'Games',front=!current&&['home','sessions'].includes(homeView);
+ document.title=(front?homeView==='home'?'Games':'Games for sessions':name)+' · Wavelength Psychology';
  const sound=b('audio','','circle','','id="audio"');
  el('bar').innerHTML='<div class="barInner">'+(current?
   b('home',icon('back')+'<span>'+from+'</span>','back','','aria-label="Back to '+from.toLowerCase()+'"')+'<h1>'+name+'</h1><div class="tools">'+sound+
    b('pause','<span class="pauseMark"></span>','circle','','aria-label="Pause" title="Pause"')+'</div>':
-  Meadow.masthead(homeView,sound))+'</div>';
+  front?Family.masthead():Meadow.masthead(homeView,sound))+'</div>';
  soundButton();
- el('foot').hidden=!!current;
+ el('foot').hidden=!!current||homeView==='home';
  el('foot').innerHTML=current?'':'<div class="bottomWord">'+img('brand/logo','','Wavelength Psychology')+'</div><span>Nothing here is saved. It all clears when you leave.</span>'+b('grownups','For grown-ups','text');
 }
 // Keep visual play and narration independent of the device clock.
@@ -267,7 +267,7 @@ Play.clockChange=()=>{
 };
 function soundButton(){
  if(!Play.sound){Play.stopTones();MeadowSound.stop();Play.retryAudio()}
- const t=el('audio');
+ const t=el('audio');if(!t)return;
  t.innerHTML=icon(Play.sound?'soundOn':'soundOff');
  const waiting=Play.sound&&Play.waitingForAudio;
  const label=waiting?'Audio paused by the device. Mute sound and switch back on to retry.':Play.sound?'Mute sound':'Turn sound on';
@@ -317,6 +317,7 @@ function loadClass(config,ticket){
   completed=true;
   clearTimeout(timeout);
   mount(()=>modules['first-day']({...config,story:story||!window.Meadow3D}));
+  begins(config);
   el('app').focus({preventScroll:true});
  }
  game={act(){},onResume(){if(ready)begin(preferStory)},dispose(){clearTimeout(timeout);completed=true}};
@@ -324,25 +325,30 @@ function loadClass(config,ticket){
  timeout=setTimeout(()=>begin(true),4300);
  engine().then(loaded=>begin(!loaded));
 }
+const home=view=>['home','sessions'].includes(view)?Family.create(view):Meadow.create(view);
+// A game can open at one particular place, such as the harder story in First Day.
+const begins=config=>{if(config.first)game?.act(...config.first)};
 function openGame(id='',config={}){
  const ticket=++entrySerial;
  closePanel(false);clearTasks();Narrator.stop();Play.stopTones();MeadowSound.stop();
  all('.spark').forEach(n=>n.remove());
  try{game?.dispose?.()}finally{el('app').replaceChildren()}
- current=Object.hasOwn(games,id)?id:'';game=null;pending=null;
+ current=Object.hasOwn(games,id)?id:'';game=null;
+ if(current&&typeof Family!=='undefined')config=Family.config(current,config);
+pending=null;
  document.body.dataset.game=current;
  document.body.dataset.home=current?'':homeView;
  topbar();
  if(current)Meadow.remember?.(current);
  let mounted=true;
  if(current==='first-day'&&!config.story&&!window.Meadow3D)loadClass(config,ticket);
- else mounted=mount(()=>current?modules[current](config):Meadow.create(homeView));
+ else{mounted=mount(()=>current?modules[current](config):home(homeView));if(mounted)begins(config)}
  arrive();window.scrollTo(0,0);begun=false;listen(4200);
  const homeTarget=!current&&originButton&&el('app').querySelector(originButton);
  (homeTarget||el('app')).focus({preventScroll:true});
  if(homeTarget)(homeTarget.querySelector('.pin')||homeTarget).scrollIntoView({block:'nearest',behavior:'instant'});
  if(!current)originButton='';
- if(mounted)tell(current?games[current][0]:homeView==='map'?'The Meadow map':'All games');
+ if(mounted)tell(current?games[current][0]:({map:'The Meadow map',home:'Games to play together',sessions:'Games for sessions'})[homeView]||'All games');
 }
 // After a quiet moment, the next thing to try starts to glow. A game names that thing with next().
 // In open play the glow is only an invitation: once a child has begun, it is their game and nothing points.
@@ -408,7 +414,7 @@ function applyPrefs(){
 }
 function clean(){
  Narrator.reset();visit=newVisit();originButton='';pending=null;
- homeView='map';Play.sound=false;Play.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;bigLabels=false;
+ homeView=entryView;Play.sound=false;Play.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;bigLabels=false;
  MeadowSound.reset();applyPrefs();openGame();Play.sound=false;soundButton();tell('Fresh start. Sound off. Ready for a new visit.');
 }
 // A new confirmation or a second actor's choices can open under a finger.
@@ -463,13 +469,13 @@ document.addEventListener('click',ev=>{
  const {c,v}=target.dataset,priorEntry=entrySerial;
  switch(c){
   case 'open':if(!current&&target.closest('.tile'))originButton='.tile[data-v="'+v+'"]';leaveFor(v);break;
-  case 'viewHome':if(homeView!==v)setHomeView(v);break;
+  case 'viewHome':if(homeView!==v){const from=homeView;setHomeView(v);if(from==='home'||from==='sessions'||v==='home')arrive()}break;
   case 'home':
    if(v==='confirmed')openGame();
    else if(game?.confirmLeave)game.confirmLeave();
    else leaveFor('');
    break;
-  case 'switch':leaveFor('',{},'library');break;
+  case 'switch':leaveFor('',{},homeView==='map'?'library':homeView);break;
   case 'leaveFor':if(pending)pending();break;
   case 'reloadPage':window.location.reload();break;
   case 'audio':toggleSound();break;
@@ -560,6 +566,192 @@ matchMedia('(prefers-reduced-motion: reduce)').addEventListener?.('change',e=>{
  else if(paused&&el('panel').querySelector('[data-c=pref][data-v=motion]'))tools('options');
 });
 el('app').tabIndex=-1;looks();
+
+;
+/* family-words.js */
+'use strict';
+// Made from the plain words file by review/words.py. Change the words there.
+const FamilyWords={
+ "games": {
+  "story-stage": {
+   "label": "Storytelling",
+   "part": "You each move a puppet. Ask what yours should say, and say exactly that.",
+   "say": "“What should mine say?”",
+   "after": "Tell the next part of the story at bedtime.",
+   "last": "Tell the next part at bedtime."
+  },
+  "story-trails": {
+   "label": "Feelings",
+   "part": "Each of you plays one friend. At the end, say how your friend felt, and why.",
+   "say": "“Why do you think she felt that way?”",
+   "after": "Act the story out again with two socks.",
+   "last": "Act it out again with two socks."
+  },
+  "friend-match": {
+   "label": "Memory",
+   "part": "One of you turns a card. The other one finds its twin.",
+   "say": "“Now we know who’s in that corner.”",
+   "after": "Hide a few toys under cups, and take turns finding them.",
+   "last": "Now hide a few toys under cups, and take turns finding them."
+  },
+  "stop-and-go": {
+   "label": "Impulse control",
+   "part": "Stand up. Your child calls the signs, and you move or freeze. Then trade.",
+   "say": "“Take three tiny steps, then freeze.”",
+   "after": "Play red light, green light in the hallway. Then switch the colors.",
+   "last": "Now try red light, green light in the hallway."
+  },
+  "little-rivers": {
+   "label": "Problem solving",
+   "part": "Your child gives the directions. You turn the pieces.",
+   "say": "“Which piece should I turn?”",
+   "after": "Fold a river out of foil, and pour in a cup of water.",
+   "last": "Fold a river out of foil, and pour in a cup of water."
+  },
+  "copy-cat": {
+   "label": "Memory",
+   "part": "Take turns copying a tune.",
+   "say": "“Your turn. I’ll listen.”",
+   "after": "Clap a short rhythm at dinner, and have the next person copy it."
+  },
+  "three-in-a-row": {
+   "label": "Planning",
+   "part": "Work out where to go next, as a team.",
+   "say": "“Where might Bird go now?”",
+   "after": "Play it on paper with two crayons."
+  },
+  "brain-buttons": {
+   "label": "Calming down",
+   "part": "Do the slow breathing together, on a calm day.",
+   "say": "“I’ll do the same one as you.”",
+   "after": "Keep the one your child likes, and try it again tomorrow."
+  },
+  "weather-maker": {
+   "label": "Imagination",
+   "part": "You each make a sky. Then tell each other about the weather.",
+   "say": "“You made the rain really heavy.”",
+   "after": "Look out the window and give a weather report."
+  },
+  "first-day": {
+   "label": "A first day of school",
+   "part": "Look at the six pictures together, and pick where to start.",
+   "say": "“Where do you want to start?”",
+   "after": "Walk up to a real door, knock, and wave."
+  },
+  "stillwater": {
+   "label": "A quiet break",
+   "part": "Drop a stone and watch the ripples together.",
+   "say": "“The ripples went all the way to the frog.”",
+   "after": "Float a leaf in a bowl of water."
+  },
+  "pocket-worlds": {
+   "label": "Imagination",
+   "part": "Let your child place the first sticker. Ask before you add one.",
+   "say": "“You put the butterfly up high.”",
+   "after": "Build the same place out of blocks."
+  },
+  "quiet-train": {
+   "label": "Sitting side by side",
+   "part": "Watch the fields go by together.",
+   "say": "“I’ll sit here with you.”",
+   "after": "Line up some chairs and take a trip."
+  }
+ },
+ "top": {
+  "title": "Games to play together",
+  "sub": "Short, quiet games for you and your child, ages 4 to 10. They’re free, with no ads and no account."
+ },
+ "connect": {
+  "name": "To connect",
+  "say": "Stories and feelings",
+  "games": [
+   "story-stage",
+   "story-trails"
+  ],
+  "noteTitle": "Play along with the story.",
+  "note": "You don’t have to work out what it means. If your child says the fox is scared, ask what the fox does next."
+ },
+ "build": {
+  "name": "To build",
+  "say": "Memory, impulse control, and problem solving",
+  "games": [
+   "friend-match",
+   "stop-and-go",
+   "little-rivers"
+  ],
+  "moreTitle": "More to play",
+  "more": [
+   "copy-cat",
+   "three-in-a-row",
+   "brain-buttons"
+  ]
+ },
+ "all": {
+  "part": "Your part",
+  "say": "You could say",
+  "after": "Afterward, away from the screen",
+  "play": "Play"
+ },
+ "foot": {
+  "note": "These games are for having fun together. They aren’t therapy, and they can’t tell you what your child is thinking or feeling.",
+  "callTitle": "When to call someone.",
+  "call": "Call your child’s doctor or a therapist if the same upsetting scene keeps coming back, it worries you, and your child is upset while playing it. In a crisis, call or text 988. To report abuse in Texas, call 1-800-252-5400.",
+  "privacyTitle": "Privacy",
+  "privacy": "The games never ask for a name, an account, or a photo, and they don’t use the camera or microphone. What you make isn’t saved or sent to us. It clears when you leave the game or close the page. There are no ads, and we don’t track what you play. As with any website, the company that hosts this one can see basic details of a visit, such as an internet address."
+ },
+ "sessions": {
+  "title": "Games for sessions",
+  "sub": "All 13 games, by what you might use them for. Families don’t see a link to this page.",
+  "groups": [
+   [
+    "Work on a skill",
+    [
+     "friend-match",
+     "copy-cat",
+     "stop-and-go",
+     "little-rivers"
+    ]
+   ],
+   [
+    "Winning, losing, and bending the rules",
+    [
+     "three-in-a-row",
+     "teams"
+    ]
+   ],
+   [
+    "Explore feelings",
+    [
+     "pocket-worlds",
+     "story-stage",
+     "older",
+     "leftout"
+    ]
+   ],
+   [
+    "Get to know each other",
+    [
+     "weather-maker",
+     "quiet-train"
+    ]
+   ],
+   [
+    "Take a break",
+    [
+     "stillwater",
+     "brain-buttons"
+    ]
+   ],
+   [
+    "Practice something real",
+    [
+     "first-day",
+     "story-trails"
+    ]
+   ]
+  ]
+ }
+};
 
 ;
 /* living.js */
@@ -4472,7 +4664,7 @@ const Lawn=(()=>{
    buttons on the page are the cards: this deals them, turns them and nudges them, and
    everything that can be read or pressed is still an ordinary button. */
 modules['friend-match']=opts=>{
- let mode=fairChoice(opts.mode,3),count=fairChoice(opts.count,3),theme=fairChoice(opts.theme,3),cards,open,found,turn,score,busy,peek,message,review;
+ let starter=0,counted=1,mode=fairChoice(opts.mode,3),count=fairChoice(opts.count,3),theme=fairChoice(opts.theme,3),cards,open,found,turn,score,busy,peek,message,review;
  const sizes=[3,6,8],teams=['Sun','Moon'],keeps=FairPrint.keepsakes;
  const keepsake=()=>theme===2;
  const nameOf=i=>cards[i].title;
@@ -4487,11 +4679,11 @@ modules['friend-match']=opts=>{
   return keepsake()?card:keeps.findIndex(([art])=>art.split('-')[0]===card.split('-')[0])
  }
  function initial(){
-  if(mode===1)return 'Sun picks a card. Moon looks for its partner.';
+  if(mode===1)return opts.family?'One of you turns a card. The other one finds its twin.':'Sun picks a card. Moon looks for its partner.';
   return keepsake()?'Match each friend to their little picture.':'Tap two cards. Look for twins.';
  }
  function deal(){
-  clearTasks();fairSettle();settle=null;turn=0;score=[0,0];open=[];found=new Set();busy=false;peek=false;review=false;album=-1;
+  clearTasks();fairSettle();settle=null;turn=mode?starter:0;score=[0,0];open=[];found=new Set();busy=false;peek=false;review=false;album=-1;
   const pool=keepsake()?range(keeps.length):theme?[...bits,'Pip-Read','Fern-Wave','Skye-Hello','Marmalade-Hello']:[...people,'Pip-Hello','Skye-Hello','Fern-Wave','Marmalade-Hello'];
   const deck=shuffle(pool).slice(0,sizes[count]);
   cards=shuffle(deck.flatMap(k=>keepsake()?
@@ -4540,9 +4732,9 @@ modules['friend-match']=opts=>{
  function render(way='',at=[]){
   if(album!==-1){readPhoto();return}
   const won=found.size===sizes[count],head=won?'All paired up!':peek?'Take a peek':review?'Two clues!':mode===0?'Find a pair':teams[whose()]+'’s turn';
-  const tally=mode===2?'Sun '+score[0]+'  ·  Moon '+score[1]:`<span class="pairDots" role="img" aria-label="${found.size} of ${sizes[count]} pairs">${range(sizes[count]).map(i=>'<i'+(i<found.size?' class="on"':'')+'></i>').join('')}</span>`;
+  const tally=mode===2&&counted?'Sun '+score[0]+'  ·  Moon '+score[1]:`<span class="pairDots" role="img" aria-label="${found.size} of ${sizes[count]} pairs">${range(sizes[count]).map(i=>'<i'+(i<found.size?' class="on"':'')+'></i>').join('')}</span>`;
   const keys=review?[Lawn.key('mNext','lawnNext','Next turn','primary')]:
-   won?[Lawn.key('mDeal','lawnAgain','Play again','primary'),count<2&&Lawn.key('mCount','cards','More cards','soft','',count+1)]:
+   won?[Lawn.key('mDeal','lawnAgain','Play again',opts.family?'soft':'primary'),count<2&&Lawn.key('mCount','cards','More cards','soft','',count+1)]:
    [Lawn.key('mPeek','eye',peek?'Hide cards':'Peek',peek?'primary':'soft')];
   const html=Lawn.frame({
    cls:'matchGame'+(keepsake()?' keeps':''),pic:'picnic',turn:mode&&!won?whose()+1:'',tag:tally,title:head,help:peek?'Take your time. Hide the cards when you’re ready.':message,keys,
@@ -4591,6 +4783,8 @@ modules['friend-match']=opts=>{
     (stories()?'Pick any pair to read its story together.':'All the pairs are here.'):mode===1?'Sun picks first. Moon finds its partner.':initial();
    render();tell((mode?'Team. ':'Solo. ')+(peek?'All cards are visible.':message));return;
   }
+  if(c==='mTally'){counted=+v;render();return}
+  if(c==='mFirst'){if(starter!==+v){starter=+v;deal();render('deal')}tell(teams[starter]+' goes first.');return}
   if(c==='mMode'||c==='mCount'||c==='mTheme'||c==='mDeal'){
    if(c==='mMode')mode=+v;if(c==='mCount')count=+v;if(c==='mTheme')theme=+v;deal();render('deal');tell(message);return;
   }
@@ -4632,7 +4826,7 @@ modules['friend-match']=opts=>{
    open=[];busy=false;
    if(mode)turn=1-turn;
    const won=found.size===sizes[count];
-   message=won?(mode===2?(score[0]===score[1]?'A tie! Both teams found the same number.':teams[score[0]>score[1]?0:1]+' found the most pairs!'):stories()?'Pick any pair to read its story together.':mode===1?'You found them all together.':'You found every pair!'):
+   message=won?(opts.family&&mode===1?opts.last:mode===2&&!counted?'All the pairs are found.':mode===2?(score[0]===score[1]?'A tie! Both teams found the same number.':teams[score[0]>score[1]?0:1]+' found the most pairs!'):stories()?'Pick any pair to read its story together.':mode===1?'You found them all together.':'You found every pair!'):
     (same&&stories()?'Tap a pair for its story, or find another.':mode===1?(turn?'Moon picks first. Sun finds its partner.':'Sun picks first. Moon finds its partner.'):mode===2?'Pass to '+teams[turn]+'.':same?'You found a pair. Try another!':'Try one you remember.');
    render(won?'won':same?'pair':'',both);tell(message);
    if(yard){if(same)Play.sfx.good()}
@@ -4887,9 +5081,11 @@ modules['friend-match']=opts=>{
   hold(){moods();for(const q of yard.guests){q.a.pose=q.rest;q.a.hold()}rest()}
  };
  deal();return {render,act,
-  next:()=>album>=0?'[data-c=mBack]':review?'[data-c=mNext]':found.size===sizes[count]?'[data-c=mDeal]':peek?'[data-c=mPeek]':busy?null:open.length||found.size?'[data-c=mPeek]':'.memory',
+  next:()=>album>=0?'[data-c=mBack]':review?'[data-c=mNext]':found.size===sizes[count]?null:peek?'[data-c=mPeek]':busy?null:open.length||found.size?'[data-c=mPeek]':'.memory',
   ways:()=>[
    ['Who plays?','mMode',[[0,'Just me'],[1,'Together'],[2,'Two teams']],mode],
+   mode&&!opts.family?['Who goes first?','mFirst',[[0,'Sun'],[1,'Moon']],starter]:null,
+   mode===2?['Keep count?','mTally',[[1,'Yes'],[0,'No']],counted]:null,
    ['How many?','mCount',[[0,'3 pairs'],[1,'6 pairs'],[2,'8 pairs']],count],
    ['Which cards?','mTheme',[[0,'Friends',img('Mira')],[1,'Outdoors',img('Butterfly')],[2,'Keepsakes',object(0)]],theme]
   ],
@@ -5311,7 +5507,7 @@ modules['three-in-a-row']=opts=>{
  }
  reset();return {
   render,act,
-  next:()=>busy?null:end?'[data-c=tNew]':history.length||mode===2?'[data-c=tHint]':'.square[data-v="'+Math.floor(n*n/2)+'"]',
+  next:()=>busy?null:end?null:history.length||mode===2?'[data-c=tHint]':'.square[data-v="'+Math.floor(n*n/2)+'"]',
   ways:()=>[
    ['Who plays?','tMode',[[0,'Me and Bird',img('Skye-Hello')],[1,'Two players',img('Marmalade-Hello')],[2,'Puzzles',icon('star')]],mode],
    ['How big?','tSize',[[0,'3 across'],[1,'4 across']],large],
@@ -5634,9 +5830,9 @@ modules['copy-cat']=opts=>{
  return {
   render,act,
   // What starts to glow after a quiet moment.
-  next:()=>({ready:'[data-c=start]',pass:'[data-c=listen]',echo:'[data-c=tip]',won:'[data-c=next]',write:seq.length?'[data-c=preview]':'[data-c=sample]'}[phase]),
+  next:()=>({ready:'[data-c=start]',pass:'[data-c=listen]',echo:'[data-c=tip]',write:seq.length?'[data-c=preview]':'[data-c=sample]'}[phase]),
   ways:()=>[
-   ['What shall we play?','cMode',[[0,'Copy me',aPaw()],[1,'Copy me backwards',swapIcon],[2,'Make my own song',icon('music')]],mode],
+   ['What shall we play?','cMode',[[0,'Copy me',aPaw()],...(opts.family?[]:[[1,'Copy me backwards',swapIcon]]),[2,'Make my own song',icon('music')]],mode],
    ['How fast?','cSpeed',[[0,'Slow'],[1,'Steady'],[2,'Quick']],speed]
   ],
   hasWork:()=>!!(mode===2?seq.length:draft[0].length)||edits.some(([tune])=>tune.length>0),
@@ -6314,6 +6510,8 @@ const Road=(()=>{
     else{set('rest',me.timed?me.x+stop:max((now_?.x??0)-HOLD+REST,me.x+v*v/5000+50));me.leave=to?t+(ms-820)/1000:1e9;me.after=to}
     if(!to&&roll)set('hold',me.x+980);wakeUp()},
    bring(k){visits=[k]},
+   // Someone is calling out loud. Go keeps rolling for a good while, and stop is a real stop.
+   free(roll){if(roll){set('hold',me.x+(still()?700:9000));if(!still())body.w-=.34}else{set('rest',me.x+max(90,me.v*me.v/4600));me.leave=1e9;me.after=null}wakeUp()},
    halt(){if(me.how!=='rest')set('hold',me.x+max(120,me.v*me.v/1800));wakeUp()},
    hour(v,quick){todTo=v;swift=quick?1:0;wakeUp()},
    finish(){arch=me.x+max(ahead()+520,1250);set('hold',arch);me.done=true;wakeUp()},
@@ -6347,6 +6545,9 @@ modules['stop-and-go']=opts=>{
  let mode=fairChoice(opts.mode,3),pace=fairChoice(opts.pace,3),stage=opts.builder?'build':'start';
  let pos=0,rule=Number(mode===1),sign=1,signals=[],msg='',steps=0,count=10;
  let plan=[],edits=[],custom=false,rolled=false,rests=0;
+ // One of you calls the signs and the other one moves in the room. Nothing here can be right or wrong.
+ const CALLS=8;let calling=!!opts.call,calls=0,caller=0,said=-1,flipped=false;
+ const goes=k=>!!k!==!!rule;
  const half=()=>Math.ceil(count/2),duration=()=>pace===1?2800:1580;
  // How long an answer has the road to itself. Resting is the point, so it is not rushed.
  const lasts=go=>go?1000:Play.reduced?[2000,1900,1800][pace]:[3400,2400,1800][pace];
@@ -6356,6 +6557,7 @@ modules['stop-and-go']=opts=>{
  const waiting=()=>riders.find(r=>!aboard.has(r[0]));
 
  function ticket(){
+  if(calling)return ['call','trade'].includes(stage)?dots(CALLS,calls):'';
   if(stage==='start')return '<span class="whoRides">Who’s coming?</span>'+riders.map(([k,n,art],i)=>b('invite',img(art),'riderPick',i,'aria-pressed="'+aboard.has(k)+'" aria-label="'+n+' rides with Fern"')).join('');
   if(stage==='build'||stage==='pass'){const n=stage==='build'?plan.length:count;return icon('flag')+'<b>'+n+(n===1?' sign':' signs')+'</b>'}
   return dots(count,pos)
@@ -6386,7 +6588,17 @@ modules['stop-and-go']=opts=>{
     row(add(1),add(0)),'<div class="trailStrip" role="group" aria-label="Your trail">'+tiles+'</div>',
     row(b('newTrail','Back','soft','','aria-label="Back to the start"'),b('undoTrail','Undo','soft','',edits.length?'':'disabled'),b('playTrail','Play it','primary','',plan.length<2?'disabled':'')))
  }
+ function callPanel(){
+  const badge=k=>'<span>'+shape(k)+title(k)+' <b>'+(goes(k)?'Go':'Stop')+'</b></span>',signs='<div class="trailLegend">'+badge(1)+badge(0)+'</div>';
+  if(stage==='start')return deck('card','<h2>One calls, one moves</h2>',hint('Tap a sign and call it out. The other one stands up and does it.'),signs,b('callStart','Start','primary big'),waysButton());
+  if(stage==='trade')return deck('news','<h2>Trade places</h2>',hint('Now the other one calls the signs.'),b('callStart','Ready','primary big'));
+  if(stage==='done')return deck('news','<h2>You both had a turn.</h2>','<p class="fmLast">'+opts.last+'</p>',b('callAgain',flipped?'Play again':'Play again, with the signs switched','soft'),waysButton());
+  const key=k=>b('call',shape(k)+'<span>'+(goes(k)?'Go':'Stop')+'</span>','callKey '+(k?'green':'red')+(said===k?' acted':''),k,'aria-label="'+title(k)+'. '+(goes(k)?'Go':'Stop')+'"');
+  return deck('keys callKeys','<div class="riderKeys">'+key(1)+key(0)+'</div>','<p class="feedback">'+(said<0?'Pick a sign and call it out.':goes(said)?'Tiny steps, giant steps, or a wiggle?':'Freeze like a statue.')+'</p>')+
+   (said<0?'':'<div class="callSign '+(said?'green':'red')+'" aria-hidden="true">'+shape(said)+'</div>')
+ }
  function panel(){
+  if(calling)return callPanel();
   if(stage==='build')return build();
   if(stage==='pass')return deck('card','<h2>Your trail is ready</h2>',legend(),b('go','Go!','primary big'),b('makeTrail','Change the signs','text moreWays'));
   if(stage==='start')return deck('card','<h2>Ready to roll?</h2>',legend(),b('go','Go!','primary big'),waysButton());
@@ -6440,6 +6652,7 @@ modules['stop-and-go']=opts=>{
  function focusAction(fromKeys){
   if(!fromKeys||hadKeys())return;
   const action={start:'go',pass:'go',build:'addSign',sign:'drive',response:'drive',swap:'resumeRide',done:'go'}[stage];
+  if(calling)return;
   document.querySelector('.roadGame [data-c="'+action+'"]:not(:disabled)')?.focus({preventScroll:true})
  }
  function render(){
@@ -6475,6 +6688,21 @@ modules['stop-and-go']=opts=>{
   document.querySelector('.journey').innerHTML=shown=ticket()
  }
  function act(c,v){
+  if(c==='howPlay'){
+   if(calling===(v==='call'))return;
+   fairSettle();clearTasks();calling=v==='call';stage='start';pos=calls=caller=0;said=-1;flipped=false;rule=calling?0:Number(mode===1);custom=false;count=10;road?.begin(count,sky(),false);render();return
+  }
+  if(calling){
+   if(c==='callStart'&&['start','trade'].includes(stage)){fairSettle();calls=0;said=-1;if(stage==='trade')caller=1;stage='call';road?.begin(60,sky(),false);render();tell('Pick a sign and call it out.');return}
+   if(c==='callAgain'&&stage==='done'){flipped=!flipped;rule=Number(flipped);caller=calls=0;said=-1;stage='start';road?.begin(60,sky(),false);render();tell(flipped?'The signs are switched. Arrow means stop. Square means go.':'Arrow means go. Square means stop.');return}
+   if(c==='call'&&stage==='call'&&calls<CALLS){
+    const k=+v;said=k;calls++;clearTasks();road?.free(goes(k));note(goes(k)?3:0,.16);update();tell(title(k)+'. '+(goes(k)?'Go!':'Stop.'));
+    // The last call gets its moment before the page changes.
+    if(calls===CALLS)wait(()=>{stage=caller?'done':'trade';road?.halt();update();tell(caller?'You both had a turn. '+opts.last:'Trade places. Now the other one calls.')},1900);
+    return
+   }
+   if(c==='rideWheel'){road?.spin();return}
+  }
   if((c==='rideWheel'||c==='invite')&&['start','done','build','pass'].includes(stage)){
    if(c==='invite'){const at=document.activeElement?.matches?.('.riderPick:focus-visible');invite(+v);if(at)document.querySelector('.riderPick[data-v="'+v+'"]')?.focus()}
    else{road?.spin();fairSound('wood');invite()}
@@ -6528,15 +6756,18 @@ modules['stop-and-go']=opts=>{
  return {
   render,act,hasWork:()=>!!plan.length,
   next(){
+   if(calling)return stage==='start'||stage==='trade'?'[data-c=callStart]':null;
    if(stage==='sign')return pace?null:'[data-c='+(!!sign!==!!rule?'drive':'stay')+']';
-   return {start:'[data-c=go]',pass:'[data-c=go]',done:'[data-c=go]',swap:'[data-c=resumeRide]',build:plan.length>1?'[data-c=playTrail]':'[data-c=addSign]'}[stage]
+   return {start:'[data-c=go]',pass:'[data-c=go]',swap:'[data-c=resumeRide]',build:plan.length>1?'[data-c=playTrail]':'[data-c=addSign]'}[stage]
   },
-  ways:()=>[
+  ways:()=>calling?[['How do you want to play?','howPlay',[['call','One calls, one moves'],['ride','Help Fern roll']],'call']]:[
+   opts.family?['How do you want to play?','howPlay',[['call','One calls, one moves'],['ride','Help Fern roll']],'ride']:['With someone in the room','howPlay',[['call','One calls, one moves',icon('flag')]]],
    ['Which rule?','rules',[[0,'Arrow means roll'],[1,'Arrow means rest'],[2,'Switch halfway']],mode],
    ['How fast?','pace',[[0,'My own pace'],[1,'Steady'],[2,'Quick']],pace],
    stage==='build'?null:['Or make your own trail','makeTrail',[['','Pick the signs',icon('flag')]]]
   ],
   key(e){
+   if(calling){if(stage==='call'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();act('call',e.key==='ArrowRight'?1:0)}return}
    if(stage==='build')boardKeys(e,'.trailPiece',5);
    if(stage==='sign'&&(e.key==='ArrowRight'||!pace&&e.key==='ArrowLeft')){e.preventDefault();choose(e.key==='ArrowRight')}
   },
@@ -6726,7 +6957,9 @@ modules['story-trails']=(opts={})=>{
  const slot=()=>'<div class="tlStage stScene" data-story="'+index+'">'+picture(index)+'<svg class="tlPlay" viewBox="0 0 600 400" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg></div>';
  const sides=['Mira, Jay and Sam','Noor, Leo and Lin'];
  const available=typeof Narrator!=='undefined'&&(typeof bundledArt==='undefined'||typeof window.SpeechSynthesisUtterance==='function');
- let shelf=opts.shelf===1?1:0,index=-1,turn=0,aside=-1,mode='',route=[],sketch=[],feel=[[],[]],saved=null,reading=false,disposed=false;
+ let shelf=opts.shelf===1?1:0,index=-1,turn=0,aside=-1,mode='',route=[],sketch=[],feel=[[],[]],saved=null,reading=false,disposed=false,asked=false;
+ // The story about being left out waits for a session.
+ const family=!!opts.family,kept=4,list=()=>range(6).map(j=>shelf*6+j).filter(k=>!family||k!==kept);
  const story=()=>books[index];
  const phase=()=>Math.min(turn,1);
  const values=()=>feel[phase()];
@@ -6738,15 +6971,15 @@ modules['story-trails']=(opts={})=>{
   return item.text||(turn===1?'What might '+who()+' do next?':'The ending is yours. You can leave it open.')
  };
  function change(k){
-  index=k;turn=0;aside=-1;mode='';route=[];sketch=[];feel=[[],[]];saved=null;
+  index=k;turn=0;aside=-1;asked=false;mode='';route=[];sketch=[];feel=[[],[]];saved=null;
   if(index>=0)shelf=+(index>=6);
  }
  if(Number.isInteger(opts.story)&&books[opts.story])change(opts.story);
  function fireside(){
-  return '<section class="tlShelf"><h2>Which story?</h2><div class="tlRack">'+range(6).map(j=>{
-   const k=shelf*6+j,s=books[k];
+  return '<section class="tlShelf"><h2>Which story?</h2><div class="tlRack n'+list().length+'">'+list().map(k=>{
+   const s=books[k];
    return b('story',picture(k)+'<span class="tlTag">'+portraits(s)+'<strong>'+s.title+'</strong></span>','tlCard',k)
-  }).join('')+'</div>'+waysButton('More stories')+'</section>'
+  }).join('')+'</div>'+(family?'':waysButton('More stories'))+'</section>'
  }
  // What the stage shows now: the story so far, and a gesture being tried out.
  function beat(){
@@ -6769,10 +7002,10 @@ modules['story-trails']=(opts={})=>{
 // Any feelings, none, or something else. The faces are the character's own.
  function wordTools(){
   const s=story();
-  return strip()+'<h2 class="tlText tlShort">How might '+s.cast[0]+' feel '+(!turn?'at the start':'now')+'?</h2>'+
+  return strip()+'<h2 class="tlText tlShort">How might '+s.cast[0]+' feel '+(!turn?'at the start':'now')+(family&&turn===2?', and why':'')+'?</h2>'+
    (turn&&feel[0].length?'<p class="tlEarlier"><b>At first</b> '+feel[0].map(j=>feeling[j]).join(', ')+'</p>':'')+
-   '<div class="tlMoods" role="group" aria-label="Possible feelings">'+feeling.map((x,j)=>b('feel',(looks[j]?portraits(s,0,'',looks[j]):icon('sparkle'))+'<span>'+x+'</span>','tlMood',j,'aria-pressed="'+values().includes(j)+'"')).join('')+'</div>'+
-   row(b('tlClose','Back to the story','primary'))
+   '<div class="tlMoods'+(family&&turn===2?' two':'')+'" role="group" aria-label="Possible feelings">'+feeling.map((x,j)=>b('feel',(looks[j]?portraits(s,0,'',looks[j]):icon('sparkle'))+'<span>'+x+'</span>','tlMood',j,'aria-pressed="'+values().includes(j)+'"')).join('')+'</div>'+
+   row(b('tlClose',family&&turn===2?(values().length?'Done':'Skip'):'Back to the story','primary'))
  }
  function stampTools(){
   return strip()+'<h2 class="tlText tlShort">What does '+who()+' do?</h2>'+
@@ -6799,7 +7032,8 @@ modules['story-trails']=(opts={})=>{
   if(open){
    const cards=free?'':range(2).map(j=>b(turn?'tlReply':'branch','<span class="tlPic">'+(acts?acts.card(index,turn,first,j):'')+'</span><span>'+choice(s,turn,j).line+'</span>','tlPick',j)).join('');
    items='<h3 class="tlTurn">What does '+who()+' do?</h3><div class="tlFork'+(free?' tlFree':'')+'">'+cards+(free?b('tlImprov',icon('cards')+'Show an answer','tlPick')+b('tlOpen','Leave it here','tlPick'):'')+'</div>';
-  }else items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+reel()+(saved?b('tlCompare',icon('cards')+'See both ways','primary'):b('tlTry',icon('tlFork')+'Try another way','primary'))+b('nextStory','Next story'+icon('back','arrow'),'soft')+'</div>';
+  }else if(family)items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+(asked?'<p class="fmLast">'+opts.last+'</p>'+row(saved?b('tlCompare','See both ways','soft'):b('tlTry','Try another way','soft'),b('nextStory','Next story','soft')):b('tlWords','How does '+s.cast[0]+' feel now?','primary'))+'</div>';
+  else items='<h3 class="tlTurn">The end, for now</h3><div class="tlLanding">'+reel()+(saved?b('tlCompare',icon('cards')+'See both ways','primary'):b('tlTry',icon('tlFork')+'Try another way','primary'))+b('nextStory','Next story'+icon('back','arrow'),'soft')+'</div>';
   return strip()+'<h2 class="tlText">'+screenText()+'</h2>'+items+
    '<div class="tlFoot">'+(open&&!free?b('tlImprov',icon('cards')+'My own idea','soft'):'')+waysButton()+'</div><p id="tlReaderNote" role="status"></p>'
  }
@@ -6807,9 +7041,9 @@ modules['story-trails']=(opts={})=>{
   if(index<0)return [['Whose stories?','shelf',sides.map((name,j)=>[j,name,range(2).map(k=>portraits(books[j*6+k])).join(''),j?'For older kids':'']),shelf]];
   const s=story();
   return [
-   turn===1?null:['Stop and wonder','tlWords',[['','How might '+s.cast[0]+' feel?','',values().map(j=>feeling[j]).join(', ')]]],
+   turn===1||family&&turn===2?null:['Stop and wonder','tlWords',[['','How might '+s.cast[0]+' feel?','',values().map(j=>feeling[j]).join(', ')]]],
    turn===2&&saved?['Once more','tlTry',[['','Try another way']]]:null,
-   ['Which story?','story',range(6).map(j=>[shelf*6+j,books[shelf*6+j].title,picture(shelf*6+j)])]
+   ['Which story?','story',list().map(k=>[k,books[k].title,picture(k)])]
   ]
  }
  function render(){
@@ -6925,11 +7159,12 @@ modules['story-trails']=(opts={})=>{
   if(c==='shelf'){shelf=j===1?1:0;change(-1)}
   else if(c==='story'&&books[j]){change(j);paper()}
   else if(index<0)return;
-  else if(c==='nextStory'){change(shelf*6+(index+1)%6);paper()}
+  else if(c==='nextStory'){const l=list();change(l[(l.indexOf(index)+1)%l.length]);paper()}
   else if(c==='view'){
    aside=aside===j?-1:j;paper()
   }else if(c==='tlHide'){aside=-1}
   else if(c==='tlClose'){
+   if(mode==='words'&&turn===2)asked=true;
    mode='';aside=-1
   }else if(c==='tlWords'||c==='tlImprov'){
    aside=-1;mode=c==='tlWords'?'words':'stamps'
@@ -6972,7 +7207,7 @@ modules['story-trails']=(opts={})=>{
   else if(mode==='words'){if(c!=='feel')tell('Possible feelings for '+story().cast[0]+'. Pick any or pass.')}
   else tell(screenText()+(turn<2?' '+who()+'’s turn.':''));
  }
- const next=()=>index<0?'.tlCard':mode?null:turn<2?'.tlPick':'.tlLanding .primary';
+ const next=()=>index<0?'.tlCard':mode?null:turn<2?'.tlPick':family&&!asked?'.tlLanding .primary':null;
  return {render,act,ways,next,onPause:stop,dispose(){stop();leave();disposed=true;change(-1)}}
 };
 
@@ -9155,31 +9390,31 @@ modules['weather-maker']=Station.create;
 // For grown-ups. Each game has one short note: what it is for, something to say, something to try,
 // what is good to know, and a way to finish. review/guide-page.py prints the same words in guide.html.
 const adultNotes={
- 'story-stage':{focus:'Letting the child tell it',
+ 'story-stage':{focus:'Storytelling',
   why:'The child decides who is who and what happens. One small move can be a whole turn.',
   say:'“You put the fox behind the tree.”',
   try:'Pick up a puppet if they ask you to. Whisper, “What should mine say?” and then say exactly that.',
   know:'The puppets can play their moves back. No voices are recorded. If a scene turns sad or scary, it can stay that way. Stay close and say what you see.',
   end:'“One more scene, and then the curtain closes.”',ref:'play'},
- 'pocket-worlds':{focus:'Following along',
+ 'pocket-worlds':{focus:'Imagination',
   why:'A small world to look into, change or build from nothing. There is no right way to look at a page.',
   say:'“You put the butterfly up high.”',
   try:'Let them lift the flaps first. On an empty page, wait for their first sticker and ask before you add one.',
   know:'Use their words for things. Until they name something, “that one” works fine.',
   end:'“One more page, and then we’ll close the book.”',ref:'play'},
- 'weather-maker':{focus:'Making any sky they like',
+ 'weather-maker':{focus:'Imagination',
   why:'All weather can go together, even sun and rain. A sky can show a feeling, or it can just be a sky.',
   say:'“You made the rain really heavy.”',
   try:'If they want company, choose two skies and make one each. Let them tell you what theirs means, if it means anything.',
   know:'A storm can stay a storm. It doesn’t have to end with sunshine.',
   end:'“Should we leave it like this, or clear it?”',ref:'play'},
- stillwater:{focus:'A pause with nothing to do',
+ stillwater:{focus:'A quiet break',
   why:'Watch the water, drop a stone, float a leaf or steer a little boat. Just sitting there counts, too.',
   say:'“The ripples went all the way to the frog.”',
   try:'Sit through one quiet moment before you say anything. If they hand you a turn, drop one stone and watch where the ripples go.',
   know:'For anyone who wants less movement, there is still water in More ways to play.',
   end:'“One more ripple, and then we’ll say goodbye to the frog.”',ref:'play'},
- 'little-rivers':{focus:'Trying things out',
+ 'little-rivers':{focus:'Problem solving',
   why:'Turn the pieces, ring the bells and send a boat. The boat will sail a short river, too, so nothing has to be finished.',
   say:'“You turned that one, and now the water comes this way.”',
   try:'Let them work it out. Count to ten before you help, and offer the hint only if they ask.',
@@ -9191,43 +9426,43 @@ const adultNotes={
   try:'Say one thing you see, then leave some quiet. If they tap the window or the cup, follow what they do.',
   know:'Moving scenery bothers some people. Hold stops the view, and Reduce motion in Settings shows still pictures. Under the clock, in More ways to play, is a story about two friends for older kids.',
   end:'“One more stop, and then we’ll get off.”',ref:'play'},
- 'copy-cat':{focus:'Remembering a short pattern',
+ 'copy-cat':{focus:'Memory',
   why:'Marmalade plays a little tune and the player plays it back. It grows by one note at a time.',
   say:'“I’ll say the shapes out loud while you play.”',
   try:'Trade places. In Make my own song, the child makes two notes and you copy them.',
   know:'Tapping on a table or pointing at the shapes works just as well. Over video, call out sun, star, heart and snow.',
   end:'“What helped you remember it?”',ref:'thinking'},
- 'stop-and-go':{focus:'Stopping, starting and switching a rule',
+ 'stop-and-go':{focus:'Impulse control',
   why:'An arrow means roll and a square means rest. Once that feels easy, the rule can switch halfway.',
   say:'“Show me a tiny go and a tiny stop.”',
   try:'Start with My own pace. Let the child call the signs while you move your hands, then trade.',
   know:'A missed sign is only a missed sign. Over video, My own pace keeps a slow connection from rushing anyone.',
   end:'“What helped you stop?”',ref:'thinking'},
- 'friend-match':{focus:'Sharing clues and taking turns',
+ 'friend-match':{focus:'Memory',
   why:'Two cards turn over at a time. When you play together, one of you turns a card and the other looks for its twin.',
   say:'“Now we know who’s in that corner.”',
   try:'Choose Together and three pairs. Let them decide when to peek.',
   know:'If only one of you can tap, the other can point or call out where to look.',
   end:'“What did we figure out together?”',ref:'thinking'},
- 'three-in-a-row':{focus:'Making a plan, and changing it',
+ 'three-in-a-row':{focus:'Planning',
   why:'The player thinks about what the other one might do next. In the puzzles, you are both on the same side.',
   say:'“Where might Bird go now?”',
   try:'Use Undo to go back and try a different plan, then see what Bird does.',
   know:'Losing can sting. Friendly Bird leaves more openings than Clever Bird. Large board numbers, in Settings, help over video.',
   end:'“Can you show me another way?”',ref:'thinking'},
- 'first-day':{focus:'Practicing a first day',
+ 'first-day':{focus:'A first day of school',
   why:'The morning comes in six small steps, from the hallway to going home. The child can look inside first, take a break or go back to any step.',
   say:'“Let’s look at the six pictures first. Where do you want to start?”',
   try:'Start with an easy picture and go one step further each time. Then act it out. Walk up to a real door, knock and wave. Use the real names of the school and the teacher.',
   know:'Being left out is a separate, harder story. Read it yourself first. If it brings up something that really happened, stop playing and give that your full attention.',
   end:'“If this kid goes back tomorrow, what should they remember?”',ref:'school'},
- 'story-trails':{focus:'Seeing both sides',
+ 'story-trails':{focus:'Feelings',
   why:'Two friends see the same moment differently. The child picks what happens, then can go back and try another way.',
   say:'“Who should I play?”',
   try:'Act it out, one friend each. Then go back and change one thing.',
   know:'No path is the right one, and meaning well doesn’t undo a hurt. The stories for older kids include a photo shared without permission. Read those first.',
   end:'“What would you want that friend to know?”',ref:'feelings'},
- 'brain-buttons':{focus:'Finding a way to slow down',
+ 'brain-buttons':{focus:'Calming down',
   why:'Pip has four short breaks to try: slow breaths, a place to imagine, a dance and the five senses.',
   say:'“I’ll do the same one as you. You tell me when to stop.”',
   try:'Practice on a calm day, so it feels familiar on a hard one. Keep the one they like and skip the rest.',
@@ -9258,7 +9493,8 @@ const kindRules=kind=>'<ul class="kindRules">'+kinds[kind][2].map(t=>'<li>'+t+'<
 function notesFor(id){
  const n=adultNotes[id],kind=kindOf[id];
  const links=(id==='first-day'?[n.ref,'relax']:[n.ref]).map(key=>typeof bundledArt!=='undefined'?noteSources[key][0]:'<a href="'+noteSources[key][1]+'" target="_blank" rel="noopener noreferrer">'+noteSources[key][0]+'</a>').join('<br>');
- return '<div class="noteBody"><h3>'+n.focus+'</h3><p>'+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+
+ if(Family.on()&&Family.words(id).part)return '<div class="noteBody"><h3>'+Family.label(id)+'</h3><div class="fmNotes">'+Family.detail(id)+'</div><p><strong>Good to know</strong> '+n.know+'</p><p><strong>To finish</strong> '+n.end+'</p></div>';
+ return '<div class="noteBody"><h3>'+(Family.label(id)||n.focus)+'</h3><p>'+n.why+'</p><p class="quote">'+n.say+'</p>'+noteTips(n)+
   '<div class="noteKind '+kinds[kind][3]+'"><h4>'+games[id][0]+' is '+{open:'open play',round:'a game with rules',practice:'practice'}[kind]+'</h4>'+kindRules(kind)+'</div>'+
   '<p class="source12">These ideas are for play and conversation. A game can’t measure how a child is doing.<br>'+links+'</p></div>'
 }
@@ -20864,15 +21100,15 @@ const SockShow=(()=>{
   const actors=start().actors.map(rest);actors[0].hat=1;actors[0].jaw=.5;actors[1].tilt=-.07;actors[1].hat=3;
   HandTheatre(g)(actors)
  }
- function create(){
+ function create(opts={}){
   const frames=book(),actors=frames.now.actors.map(rest);
   let scene=frames.now,clock=0,frameId=0,previous=0,screen,canvas,paint,resizeObserver,live=false;
-  let display=-1,playing=false,ended=false,stepped=false,showTime=0,aim=false;
+  let shut=false,display=-1,playing=false,ended=false,stepped=false,showTime=0,aim=false;
   const pointers=new Map(),tips=new Map(),tapped=new WeakMap(),gestures=[null,null];
   const visitor={y:755,wave:0,up:0,toy:-1,eye:0};
   let waveAt=-10,night=null,ring=1.5;
   let flight=null,echo=[-10,-10],dressing=[-10,-10],blinks=[2.15,3.56],pendingToss=false;
-  const editing=()=>display<0,still=()=>Play.reduced;
+  const editing=()=>display<0&&!shut,still=()=>Play.reduced;
   function cue(move,i){
    if(move==='talk')MeadowSound.note('mouth',i);
    else if(move==='hat')MeadowSound.note(scene.actors[i].hat===3?'frog':'paper');
@@ -21105,7 +21341,7 @@ const SockShow=(()=>{
    visitor.eye=actors[1].lid;visitor.toy=scene.guest;visitor.up=clamp((visitor.y-320)/300,0,1);
    paint(actors,item(),visitor);
    night?.look((736+264-actors[0].x-actors[1].x)/150,0);
-   if(!editing()){
+   if(!editing()&&!shut){
     const ratio=ended?1:clamp((display+showTime/duration())/(frames.at+1),0,1);
     el('handTrack').style.transform='scaleX('+ratio+')'
    }
@@ -21123,7 +21359,7 @@ const SockShow=(()=>{
    frameId=previous=0
   }
   function startMotion(){
-   if(!live||frameId||paused||document.hidden||(!editing()&&!playing))return;
+   if(!live||frameId||paused||document.hidden||shut||(!editing()&&!playing))return;
    if(still()&&!playing)return;
    frameId=requestAnimationFrame(tick)
   }
@@ -21187,7 +21423,9 @@ const SockShow=(()=>{
   }
   function controls(){
    const pos=editing()?frames.at:display;
-   el('hands').classList.toggle('handShow',!editing());
+   el('hands').classList.toggle('handShow',!editing());el('hands').classList.toggle('shut',shut);
+   const bow=el('handBow');if(bow){bow.hidden=!shut;el('handShut').hidden=!editing();el('handShut').disabled=!frames.at}
+   el('handWays').hidden=shut;
    for(let i=0;i<2;i++){
     const side=el('hs'+i),a=scene.actors[i];
     side.disabled=!editing();
@@ -21195,14 +21433,15 @@ const SockShow=(()=>{
    }
    screen.classList.toggle('isAiming',editing()&&aim&&!vanished(scene));
    el('handGuest').hidden=!editing()||!vanished(scene);
-   el('handHint').textContent=editing()?(vanished(scene)?'Who’s here? Tap Marmalade.':aim?'Tap a spot. The nearest puppet goes there.':'Tap a puppet to make it talk. Drag it to move.'):(ended?'The end':display?line(scene):'Toast & Jam');
+   el('handHint').textContent=editing()?(vanished(scene)?'Who’s here? Tap Marmalade.':aim?'Tap a spot. The nearest puppet goes there.':opts.family&&!frames.at?'One puppet each. Tap yours to talk.':'Tap a puppet to make it talk. Drag it to move.'):shut?'The end.':(ended?'The end':display?line(scene):'Toast & Jam');
    const n=frames.at;
    if(editing()){
     panel('handHeader',button('Undo','','undo','','Undo last move','handStep')+button('Redo','','redo','','Redo move','handStep')+
      button('Play','','play','Watch our show',n?'Play the last '+n+(n===1?' move':' moves'):'Make a move to play it back','handPrimary'));
     for(const [cmd,off] of [['Undo',!n],['Redo',n===frames.n],['Play',!n]])el('handHeader').querySelector('[data-c=hand'+cmd+']').disabled=off;
     panel('handStrip',rail(0)+button('Toss','',objects[scene.kind],'Toss','Toss the '+objects[scene.kind]+' to '+names[1-scene.owner],'handToss')+rail(1))
-   }else{
+   }else if(shut)panel('handHeader',button('Open','','','Open the curtain','Open the curtain and keep playing','handReturn'));
+   else{
     panel('handHeader',button('Step',-1,'prev','','Previous move','handStep')+
      button('Toggle','',playing?'pause':'play',ended?'Again':playing?'Pause':'Play','','handPrimary')+button('Step',1,'next','','Next move','handStep')+
      button('Return','','','Keep playing','Return to the puppets','handReturn'));
@@ -21220,8 +21459,8 @@ const SockShow=(()=>{
      '<canvas width="1000" height="500" id="handPicture" aria-hidden="true"></canvas>'+
      [0,1].map(i=>b('handActor','','handSide',i,'id="hs'+i+'" aria-describedby="handHow"')).join('')+
      b('handCat','','handGuest','','id="handGuest" hidden aria-label="Help Marmalade try on a prop"')+
-     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div></div></div><p id="handHint"></p>'+
-     '<div class="handDesk"><div id="handStrip"></div><div id="handBeats" aria-hidden="true"></div><div id="handHeader" tabindex="-1"></div></div>'+waysButton()+
+     '<div id="handMeter" aria-hidden="true"><i id="handTrack"></i></div>'+(opts.family?'<div class="fmCurtain" aria-hidden="true"><i></i><i></i></div>':'')+'</div></div><p id="handHint"></p>'+(opts.family?'<p class="fmLast" id="handBow" hidden>'+opts.last+'</p>':'')+
+     '<div class="handDesk"><div id="handStrip"></div><div id="handBeats" aria-hidden="true"></div><div id="handHeader" tabindex="-1"></div></div><div class="fmRow" id="handWays">'+(opts.family?b('handShut','Close the curtain','text moreWays','','id="handShut"'):'')+waysButton()+'</div>'+
      '<p id="handHow" class="sr">Use the left and right halves separately. Tap a sock to chatter or tap anywhere else to move. The arrow keys move a puppet. Home brings it back. The two sides can be played at the same time.</p></section>');
    screen=el('handBoard');canvas=el('handPicture');
    const ctx=canvas.getContext('2d');
@@ -21254,8 +21493,13 @@ const SockShow=(()=>{
    stepped=true;drawNow()
   }
   function act(c,v,target,event){
-   if(c==='handBack'){leaveFor('story-stage');return}
+   if(c==='handBack'){leaveFor('story-stage',{starter:''});return}
    if(!live)return;
+   if(c==='handShut'&&editing()&&frames.at){
+    MeadowSound.stop();endDrag();resetEffects();shut=true;MeadowSound.note('paper');controls();tell('The curtain closes. The end. '+opts.last);
+    if(event?.detail===0)el('handHeader').querySelector('button')?.focus();return
+   }
+   if(c==='handOpen'&&shut){shut=false;controls();drawNow();startMotion();if(event?.detail===0)el('hs0').focus();return}
    const i=+v,keys=event?.detail===0;
    if(c==='handActor'){
     if(keys&&editing())perform('talk',i);
@@ -21314,7 +21558,7 @@ const SockShow=(()=>{
     if(n.hidden!==a.hidden||n.x!==a.x||n.y!==a.y)perform('move',i,[pos])
    }
   }
-  return {render,act,key,next:'[data-c=handTalk]',
+  return {render,act,key,next:()=>opts.family?null:'[data-c=handTalk]',
    ways:()=>[
     editing()?['What do they toss?','handKind',[[0,'Wool',ic('wool')],[1,'A star',ic('star')],[2,'A boat',ic('boat')]],scene.visible||scene.kind?scene.kind:'']:null,
     editing()?['How do they move?','handAim',[[0,'I drag them'],[1,'I tap a spot']],Number(aim)]:null,
@@ -22921,7 +23165,7 @@ const TrailStage=(()=>{
 // A turn is a picture with optional preset words, symbols and puppet paths.
 // Both endings, their undo histories and all edits live only in this closure.
 modules['story-stage']=(config={})=>{
- if(config.starter==='puppets'&&typeof SockShow!=='undefined'&&typeof HandTheatre==='function')return SockShow.create();
+ if(config.starter==='puppets'&&typeof SockShow!=='undefined'&&typeof HandTheatre==='function')return SockShow.create(config);
  const A=StoryArt,copy=s=>JSON.parse(JSON.stringify(s)),clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
  const finds={treehouse:['sock','paperboat','lamp'],class:['captain','paperplane'],meadow:['kite'],stillwater:['captain','paperboat'],camp:['lantern'],beach:['ball'],street:['bike'],park:['ball'],bedroom:['teddy'],clinic:['teddy'],living:['book']};
  const excluded=new Set(['sword','scary','medicine','shadow','bones','toilet','cage','fire','bathtub','bath']);
@@ -26572,7 +26816,8 @@ modules['little-rivers']=(opts={})=>{
  const noteNames=['Low D','F sharp','A','B','High D','No bell'];
  const papers=['Mint','Honey','Coral'];
  const actions=['Turn','Swap','Bells'];
- let tray=opts.tray??0,mode=opts.bells?2:0,tone=0,color=1,captain=false,touched=false;
+ const family=!!opts.family;let round=0;
+ let tray=opts.tray??0,mode=opts.bells?2:0,tone=0,color=1,captain=false,touched=false,moved=false;
  let help=null,phase='ready',course=null,message='',m,disposed=false,marked=-1,backward=false,turn=-1;
  let frame=0,previous=0,time=0,lastNote=-1,progress=-.2,quietSail=false,moored=0;
  let blockFocus=0,pitchFocus=0,waved=false,borrowed=false;
@@ -26582,8 +26827,8 @@ modules['little-rivers']=(opts={})=>{
  const tileName=k=>'Row '+(Math.floor(k/m.w)+1)+', column '+(k%m.w+1);
  const clamp=(v,a,z)=>Math.max(a,Math.min(z,v)),part=s=>stage.querySelector(s);
  function choose(n){
-  tray=n;m=boards[n];reset();mode=0;borrowed=false;
-  if(!touched&&!n)help=R.suggestion(m);
+  tray=n;m=boards[n];moved=false;reset();mode=0;borrowed=false;
+  if(!touched&&!n&&!family)help=R.suggestion(m);
   blockFocus=help?.k??m.start;pitchFocus=tone;message=line()
  }
  function reset(){
@@ -26595,6 +26840,7 @@ modules['little-rivers']=(opts={})=>{
   if(mode===2)return 'Pick a bell. Then tap where it goes.';
   if(course.finish)return 'The water reached the wheel. Let’s sail!';
   if(mode===1)return 'Tap a piece to change its shape.';
+  if(family&&!moved)return round%2?'Trade places. Now the other one points.':'One of you points. The other one turns the piece.';
   return 'Tap the pieces. Bring the water to the wheel.'
  }
  function status(){
@@ -26670,7 +26916,7 @@ modules['little-rivers']=(opts={})=>{
   const craft=plain?color+'|'+captain:'';const hull=el('rvHull');if((hull.dataset.face||'')!==craft){hull.dataset.face=craft;hull.innerHTML=plain?A.boat(color,captain):''}
   say(part('#rvLine'),message);
   const [next,go,step,hintB]=part('.rvActions').children,ready=!!course.finish&&!there;
-  const lost=[face(next,there&&course.finish,'on','Next river',true),
+  const lost=[face(next,there&&course.finish,'on','Next river',!family),
    face(go,true,travel?'flag':reverse?'back':'play',travel?'Skip':song?(walking?'Play on':reverse?'Play back':'Play tune'):walking?'Go on':reverse?'Sail back':there||phase==='rest'?'Sail again':'Sail',ready&&!travel),
    face(step,Play.reduced&&!travel,'on','Step'),
    face(hintB,!course.finish&&!travel,'star',help?'Hide hint':'Hint')].some(Boolean);
@@ -26738,7 +26984,7 @@ modules['little-rivers']=(opts={})=>{
   const notes=course.parts.filter(p=>m.bells[p.k]!==-1).length;
   // Someone has been waiting by the garden for a lift.
   const hops=course.finish&&!backward&&!captain&&!waved;if(hops)captain=waved=true;
-  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
+  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):family?'The garden got its water! '+opts.last:hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
    (!course.parts.length?'The way in is on the left, by the red flag.':'A little pool. Turn the next piece.');
   render();
   // The boat goes on down the stream. It will be waiting at Stillwater Pond.
@@ -26823,7 +27069,7 @@ modules['little-rivers']=(opts={})=>{
   if(c==='rvStep')return step();
   let k=+v,flag='',activeTone=-1,jump=null;const ran=course.parts.length;
   if(c==='rvPick'||c==='rvNext'){
-   k=c==='rvNext'?(tray+1)%boards.length:k;if(!boards[k])return;
+   k=c==='rvNext'?family?tray%3+1:(tray+1)%boards.length:k;if(!boards[k])return;if(c==='rvNext')round++;
    choose(k);if(event?.detail===0)jump='#rv'+blockFocus
   }
   else if(c==='rvPaper'){color=k;MeadowSound.note('paper');message=papers[k]+' paper.'}
@@ -26836,7 +27082,7 @@ modules['little-rivers']=(opts={})=>{
     render();if(tone<5)strike(k);
     return
    }
-   touched=true;const before=m.cuts[k];
+   touched=moved=true;const before=m.cuts[k];
    if(mode===0)m.cuts[k]=R.rotate(before);
    else if(mode===1)m.cuts[k]=R.swap(before);
    else{m.bells[k]=tone===5?-1:tone;activeTone=m.bells[k]}
@@ -30605,6 +30851,84 @@ const Carriage=(()=>{
 modules['quiet-train']=Carriage.create;
 
 ;
+/* family.js */
+'use strict';
+// The front of the games: one page for a parent and child, and one for Dr. Mallick's sessions.
+// Every word comes from family-words.js. A game opened from the family page starts on its part for two.
+const Family=(()=>{
+ const W=FamilyWords,doors=['connect','build'];
+ // Where each game begins for a family, and the special places a session can begin.
+ const starts={
+  'story-stage':{starter:'puppets'},'story-trails':{shelf:0},'friend-match':{mode:1,count:0,theme:0},'stop-and-go':{call:true,pace:0},'little-rivers':{tray:1},
+  'three-in-a-row':{mode:2}
+ };
+ const special={
+  teams:['friend-match',{mode:2,count:1},'Friend Match','Two teams'],
+  older:['story-trails',{shelf:1},'Story Trails','For older kids'],
+  leftout:['first-day',{first:['story12','preview']},'First Day','Being left out']
+ };
+ const front=Object.keys(starts).concat('copy-cat','brain-buttons');
+ let door='connect',open={connect:W.connect.games[0],build:W.build.games[0]};
+ const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+ const on=()=>homeView==='home';
+ const words=id=>W.games[id]||{};
+ // Families start Story Stage on the puppets, so that is the picture they see.
+ const cover=id=>'<img class="cov" src="'+asset('art/film/'+(id==='story-stage'&&on()?'puppets':id)+'.webp')+'" width="576" height="336" alt="" draggable="false">';
+ const chevron='<svg class="chev" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.500 7.500 10 13l5.500-5.500"/></svg>';
+ const part=(title,text,cls='')=>text?'<div><h3 class="pt">'+safe(title)+'</h3><p class="'+cls+'">'+safe(text)+'</p></div>':'';
+ function detail(id){
+  const w=words(id);
+  return part(W.all.part,w.part)+part(W.all.say,w.say,'q1')+part(W.all.after,w.after)
+ }
+ function pane(d){
+  const D=W[d],games_=D.games.map(id=>{
+   const now=open[d]===id;
+   return '<button type="button" class="gc" data-c="fmGame" data-v="'+id+'" aria-expanded="'+now+'" aria-controls="fm-'+id+'">'+cover(id)+'<span><b>'+games[id][0]+'</b>'+safe(words(id).label)+'</span>'+chevron+'</button>'+
+    '<div class="gd" id="fm-'+id+'"'+(now?'':' hidden')+'>'+detail(id)+b('open',safe(W.all.play),'fmPlay',id,'aria-label="'+safe(W.all.play)+' '+games[id][0]+'"')+'</div>'
+  }).join('');
+  const aside=D.noteTitle||D.note?'<p class="aside"><b>'+safe(D.noteTitle||'')+'</b>'+safe(D.note||'')+'</p>':'';
+  const more=D.more?.length?'<div class="more"><h3 class="mt">'+safe(D.moreTitle||'More to play')+'</h3><ul>'+D.more.map(id=>'<li>'+b('open',cover(id)+'<span><b>'+games[id][0]+'</b>'+safe(words(id).label)+'</span>','fmMore',id)+'</li>').join('')+'</ul></div>':'';
+  return '<div class="pane '+d+'" data-door="'+d+'"'+(d===door?'':' hidden')+'><div class="gl n'+D.games.length+(aside?' noted':'')+'">'+games_+aside+'</div>'+more+'</div>'
+ }
+ function home(){
+  const f=W.foot;
+  draw('<section class="gp"><div class="in"><h1 class="ttl">'+safe(W.top.title)+'</h1><p class="sub">'+safe(W.top.sub)+'</p>'+
+   '<div class="doors" role="group" aria-label="What would you like to do?">'+doors.map(d=>b('fmDoor','<b>'+safe(W[d].name)+'</b><span>'+safe(W[d].say)+'</span>',d,d,'aria-pressed="'+(d===door)+'"')).join('')+'</div>'+
+   doors.map(pane).join('')+
+   '<div class="keep"><p>'+safe(f.note)+'</p><p><b>'+safe(f.callTitle)+'</b> '+safe(f.call)+'</p><details><summary>'+safe(f.privacyTitle)+'</summary><p>'+safe(f.privacy)+'</p></details></div></div></section>')
+ }
+ function sessions(){
+  const S=W.sessions,item=key=>{
+   const s=special[key],id=s?s[0]:key;
+   return '<li>'+b('fmStart',cover(id)+'<span><b>'+(s?s[2]:games[id][0])+'</b>'+safe(s?s[3]:words(id).label||'')+'</span>','fmMore',key)+'</li>'
+  };
+  draw('<section class="gp fmSessions"><div class="in"><h1 class="ttl">'+safe(S.title)+'</h1><p class="sub">'+safe(S.sub)+'</p>'+
+   S.groups.map(([name,list])=>'<section class="more"><h2 class="mt">'+safe(name)+'</h2><ul>'+list.map(item).join('')+'</ul></section>').join('')+
+   '<p class="fmLinks">'+b('viewHome',icon('map')+'<span>Open the Meadow map</span>','soft','map')+b('viewHome','<span>See the page for families</span>','soft','home')+'</p></div></section>')
+ }
+ const masthead=()=>'<div class="fmBar">'+img('brand/logo','fmLogo','Wavelength Psychology')+'<span>'+(on()?'Games':'For sessions')+'</span></div>';
+ function create(view){
+  const render=view==='home'?home:sessions;
+  return {render,act(c,v){
+   if(c==='fmStart'){const s=special[v];leaveFor(s?s[0]:v,s?s[1]:{});return}
+   if(c==='fmDoor'&&doors.includes(v)){
+    door=v;all('.doors button').forEach(n=>n.setAttribute('aria-pressed',n.dataset.v===v));all('.pane').forEach(n=>n.hidden=n.dataset.door!==v);
+    tell(W[v].name+'. '+W[v].games.map(id=>games[id][0]).join(', '))
+   }
+   if(c==='fmGame'){
+    // Beside each other, one game is always open. In a list, a second tap folds it away.
+    const wide=getComputedStyle(el('app').querySelector('.gl')).gridTemplateColumns.split(' ').length>1,now=open[door]===v&&!wide?'':v;
+    open[door]=now;
+    all('.pane.'+door+' .gc').forEach(n=>{const yes=n.dataset.v===now;n.setAttribute('aria-expanded',yes);n.nextElementSibling.hidden=!yes})
+   }
+  }}
+ }
+ return {on,create,masthead,front,starts,detail,words,label:id=>words(id).label||'',
+  // opts.family tells a game to start on its part for two. opts.last is the one thing to do away from the screen.
+  config:(id,given)=>on()?{...starts[id],family:true,last:safe(words(id).last||words(id).after||''),...given}:given}
+})();
+
+;
 /* sessions.js */
 'use strict';
 // Places to begin, for grown-ups: four reasons to open the Meadow, with three ideas each.
@@ -30652,7 +30976,7 @@ function tools(c,v){
  }
  if(c==='pref'){
   if(v.startsWith('game:'))game?.act(v.slice(5),'');
-  if(v==='motion')Play.reduced=!Play.reduced;
+  if(v==='motion'||v==='calm')Play.reduced=!Play.reduced;
   if(v==='still')visit.mapStill=!visit.mapStill;
   if(v==='names')visit.hideSigns=!visit.hideSigns;
   if(v==='paperMap')visit.paperMap=!visit.paperMap;
@@ -30661,7 +30985,7 @@ function tools(c,v){
   if(v==='sound')toggleSound();
   if(v==='ambience')MeadowSound.toggle();
   if(v==='reading')Narrator.toggleAuto();
-  applyPrefs();const offset=el('panel').scrollTop;tools('options');
+  applyPrefs();const offset=el('panel').scrollTop;tools(v==='calm'?'pause':'options');
   el('panel').scrollTop=offset;document.querySelector('#panel [data-v="'+v+'"]')?.focus({preventScroll:true});return;
  }
  // A page that was hidden comes back to a neutral screen. On the map there is no game to rest from.
@@ -30697,7 +31021,8 @@ function tools(c,v){
   const pick=(cmd,ic,text)=>b(cmd,icon(ic)+'<span>'+text+'</span>','restPick');
   modal('<h2>Taking a break</h2><div class="restLine" aria-hidden="true"></div>'+b('resume',icon('play')+'<span>Keep playing</span>','primary restGo')+
    (wayGroups().length?pick('ways','ways','More ways to play'):'')+pick('restart','again','Start over')+
-   pick('home',homeView==='map'?'map':'library',homeView==='map'?'Back to the map':'Back to the games')+b('grownups','For grown-ups','text'),'rest');return
+   pick('home',homeView==='map'?'map':'library',homeView==='map'?'Back to the map':'Back to the games')+
+   b('pref','<span>Hold everything still</span><i class="switch" aria-hidden="true"></i>','restPick restSwitch','calm','aria-pressed="'+Play.reduced+'"')+b('grownups','For grown-ups','text'),'rest');return
  }
  modal(head('Ideas for today')+planPage(),'sessionPlan adult');
  // The one-file edition carries its pictures inside it. Keep them out of the HTML parser.
@@ -30706,6 +31031,8 @@ function tools(c,v){
 // In an interrupted multi-file load the static opening card stays usable.
 if(typeof Play!=='undefined'&&typeof openGame==='function'&&typeof Meadow!=='undefined'&&
  typeof Narrator!=='undefined'&&typeof MeadowSound!=='undefined'&&typeof notesFor==='function'){
- homeView=document.body.dataset.entry==='index'?'map':'library';
- openGame(document.body.dataset.entry);
+ const entry=document.body.dataset.entry;
+ // The plain address is the page for families. A game's own address belongs to it when families have that game.
+ homeView=entryView={index:'home',sessions:'sessions',meadow:'map',library:'library'}[entry]||(Family.front.includes(entry)?'home':'sessions');
+ openGame(entry);
 }
