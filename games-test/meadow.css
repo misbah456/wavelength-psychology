@@ -3764,101 +3764,94 @@ button.pdPasted:hover{filter:drop-shadow(0 3px 2px #8a4d1b73)}
 
 /* family.css */
 /* The page for families, and the page for sessions. Both fit whatever width they are given. */
-body:is([data-home=home],[data-home=sessions]) #page{max-width:1200px}
-.fmBar{flex:1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:6px}
-.fmBar img{width:auto;height:36px}.fmBar span{color:var(--muted);font-size:14.5px}
-.gp{container-type:inline-size;padding-bottom:26px;color:#36435b}
-.gp .ttl{margin-top:8px;color:var(--ink);font-size:clamp(34px,8.6cqw,52px);line-height:1.04}
-.gp .sub{margin-top:9px;max-width:36em;font-size:17px;line-height:1.45;text-wrap:pretty}
+body:is([data-home=home],[data-home=sessions]) #page{max-width:none;min-height:100svh;padding:0;display:flex;flex-direction:column}
+body:is([data-home=home],[data-home=sessions]) #app{flex:1;display:flex;flex-direction:column}
+body:is([data-home=home],[data-home=sessions]) .barInner{height:auto}
+.fmBar{flex:1;display:flex;justify-content:center;padding-top:20px}.fmBar img{width:auto;height:38px}
+.gp{--pad:18px;flex:1;display:flex;flex-direction:column;container-type:inline-size;color:#36435b;text-align:center}
+.gp .in{width:min(1150px,100% - 2*var(--pad));margin-inline:auto}
 .gp ul{list-style:none;margin:0;padding:0}
-.connect{--tint:#fae3d8;--edge:#e08d74;--word:#8a3f2f}.practice{--tint:#deedea;--edge:#4f9a96;--word:#1f5a5f}.fmSessions{--tint:#ece5f4;--edge:#8f7cb8;--word:#5b4785}
-/* Two folder tabs. The one you are on is the same color as everything under it. */
-.tabRow{position:relative;margin-top:22px}
-.fmGarden{position:absolute;right:22px;bottom:-60px;width:330px;display:none;clip-path:inset(0 0 0 max(0px,calc(880px - 100vw)))}
-.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;align-items:end;gap:6px}
-.fmTab{z-index:0;justify-content:center;gap:9px;min-height:56px;padding:7px 10px 9px;margin-top:8px;border-radius:20px 20px 0 0;background:#ede6d8;color:#5a6170;font:600 19px/1.1 var(--serif);white-space:nowrap;box-shadow:inset 0 -9px 9px -9px #7a5f3a2e}
-.fmTab .bead{width:34px;height:34px;filter:saturate(.35) opacity(.75);transition:filter .2s}
-.fmTab .glyph{position:absolute;width:20px;height:20px;color:#fffdf8}
-.fmTab .bead+.glyph{position:static;margin-left:-36px;margin-right:7px}
+.gp .ttl{margin-top:16px;color:var(--ink);font-size:clamp(26px,8.9cqw,72px);font-weight:500;line-height:1.04;letter-spacing:-.022em}
+.gp .sub{max-width:19em;margin:10px auto 0;font-size:16px;line-height:1.45;text-wrap:balance}
+.gp h2{color:var(--ink);font:500 31px/1.06 var(--serif);letter-spacing:-.018em;text-wrap:balance}
+.gp .say{margin-top:8px;font-size:16px;line-height:1.45;text-wrap:balance}
+/* What color things are. --ground is the band under the games. */
+.connect{--tint:#fae3d8;--rim:#f1c9b9;--word:#8a3f2f}.practice{--tint:#deedea;--rim:#bcd9d4;--word:#1f5a5f}.expect{--tint:#f4e1b2;--rim:#e6cb8c;--word:#74501a}.fmSessions{--tint:#ece5f4;--rim:#d3c6e4;--word:#5b4785}
+.gp{--ground:#fae3d8}.gp[data-tab=practice]{--ground:#fbf0d6}
+/* Two halves of one switch. The dark one is where you are, and it slides across. */
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;width:min(100%,408px);margin:20px auto 0;padding:5px;border-radius:99px;background:#fff;box-shadow:0 0 0 1.5px var(--line)}
+.tabs::before{content:"";position:absolute;inset:5px 50% 5px 5px;border-radius:99px;background:var(--ink);transition:translate .3s cubic-bezier(.3,.7,.2,1)}
+.gp[data-tab=practice] .tabs::before{translate:100% 0}
+.fmTab{z-index:1;min-height:50px;border-radius:99px;color:#525c6d;font:600 21px/1 var(--serif);letter-spacing:-.01em;white-space:nowrap;transition:color .2s}
 .fmTab:not(:disabled):active{transform:none}
-.fmTab[aria-selected=true]{z-index:2;min-height:64px;margin-top:0;padding-bottom:12px;background:var(--tint);color:var(--ink);font-size:21px;box-shadow:inset 0 5px 0 var(--edge)}
-.fmTab[aria-selected=true] .bead{filter:none}
-/* The little curves where the open tab meets its folder. */
-.fmTab[aria-selected=true]::before,.fmTab[aria-selected=true]::after{content:"";position:absolute;bottom:0;width:18px;height:18px;pointer-events:none}
-.fmTab.connect[aria-selected=true]::after{left:100%;background:radial-gradient(circle at 100% 0,#0000 17.5px,var(--tint) 18px)}
-.fmTab.practice[aria-selected=true]::before{right:100%;background:radial-gradient(circle at 0 0,#0000 17.5px,var(--tint) 18px)}
-.pane{position:relative;z-index:1;padding:14px;border-radius:0 0 26px 26px;background:var(--tint)}
-.cards{display:grid;gap:12px}
-/* One kind of card everywhere, and all of it is the button. */
-.fc{width:100%;height:100%;display:grid;grid-template:auto 1fr/minmax(104px,37%) minmax(0,1fr);justify-content:stretch;align-items:start;gap:0 14px;padding:0 12px 12px 0;overflow:hidden;border-radius:18px;background:#fff;color:#36435b;font-weight:400;text-align:left;box-shadow:0 0 0 1px #5a3f2214,0 2px 0 #5a3f2212,0 8px 18px #5a3f220d}
-.fcArt{grid-row:1/-1;width:100%;height:calc(100% + 12px);min-height:128px;object-fit:cover;object-position:var(--at,50%) 50%;background:var(--tint)}
-.fcText{display:block;padding-top:13px}
-.fcText b{display:block;color:var(--ink);font:600 22px/1.12 var(--serif);text-wrap:balance}
-.fcText i{color:var(--word);font:500 14.5px/1.2 var(--body);letter-spacing:-.005em;white-space:nowrap}
-.fcText span{display:block;margin-top:5px;font-size:15px;line-height:1.38;text-wrap:pretty}
-.fcPlay{align-self:end;justify-self:start;display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-top:10px;padding:0 17px 0 14px;border-radius:99px;background:var(--ink);color:#fff;font-weight:600;font-size:15.5px}
-.fcPlay::before{content:"";width:0;height:0;border-style:solid;border-width:5.5px 0 5.5px 9px;border-color:#0000 #fff}
-.gp :is(button,summary,a):focus-visible{outline:3px solid #dda345;outline-offset:3px}
-@media(hover:hover){.fc{transition:translate .2s,box-shadow .2s}.fc:hover{translate:0 -3px;box-shadow:0 0 0 1px #5a3f2214,0 3px 0 #5a3f2212,0 16px 28px #5a3f221f}.fc:hover .fcPlay{background:#2c4167}.fmTab:not([aria-selected=true]):hover{background:#e6dcc9;color:var(--ink)}}
-/* How to play with your child: a note on the folder, not a card. */
-.how summary{display:grid;grid-template-columns:minmax(92px,28%) minmax(0,1fr) 24px;align-items:center;gap:14px;min-height:72px;cursor:pointer;list-style:none;border-radius:16px}
-.how summary::-webkit-details-marker{display:none}
-.how summary::after{content:"";width:9px;height:9px;margin:-5px 0 0 5px;border:solid var(--ink);border-width:0 2px 2px 0;rotate:45deg;transition:rotate .2s}
-.how details[open]>summary::after{rotate:225deg;margin-top:5px}
-.how .fcArt{height:72px;min-height:0;border-radius:14px}
-.how h2,.storiesHead h2,.group h2{color:var(--ink);letter-spacing:-.01em;font:600 24px/1.1 var(--serif);text-wrap:balance}
-.howText{padding:12px 6px 8px;font-size:16px;line-height:1.45}
-.howText>p{text-wrap:pretty}
-.tips{display:grid;gap:10px;margin-top:12px!important}
-.tips li{position:relative;padding-left:19px}.tips li::before{content:"";position:absolute;left:2px;top:.52em;width:7px;height:7px;border-radius:50%;background:var(--edge,#e08d74)}
-.tips b{color:var(--ink);font-weight:600}.tips q{display:block;width:fit-content;quotes:none;margin-top:1px;color:#3b4860;font:italic 600 19px/1.24 var(--serif);text-wrap:balance}
-.howText .src{margin-top:14px;font-size:13.5px}.howText .src a{color:inherit;font-weight:500}
-.stories{margin-top:24px!important}.storiesHead{padding:0 4px 2px}.storiesHead p{margin-top:5px;font-size:16px;line-height:1.42;text-wrap:pretty}
-.groups{display:grid;gap:16px;margin-top:20px}.group{padding:18px 14px 14px;border-radius:26px;background:var(--tint)}.group h2{padding:0 4px 12px}
-.gp .keep{margin-top:16px;font-size:14.5px;line-height:1.5}
-.gp .keep summary{display:inline-block;padding:10px 14px 10px 4px;color:var(--ink);font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:4px}.gp .keep summary::-webkit-details-marker{display:none}
-.gp .keep p{max-width:46em;padding-left:4px;text-wrap:pretty}
-.fmLinks{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+/* It takes the dark color itself once the slide has arrived. */
+.fmTab[aria-selected=true]{color:#fff;background:var(--ink);transition:color .2s,background 0s .3s}
+.pane{animation:paneIn .3s ease-out}@keyframes paneIn{from{opacity:0}}
+/* On a phone the tips are a long way down. One quiet line leads there. */
+.toHow{min-height:44px;margin:10px auto -14px;padding:0 12px;gap:9px;color:var(--word);font-size:15px;font-weight:500}
+.toHow::after{content:"";width:7px;height:7px;margin-top:-4px;border:solid currentColor;border-width:0 1.8px 1.8px 0;rotate:45deg}
+.how h2:focus{outline:none}.how{scroll-margin-top:26px}
+/* The games. */
+.fmGames{--gap:13px;--across:2;display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:30px var(--gap);max-width:calc(var(--across)*214px + (var(--across) - 1)*var(--gap));margin:26px auto 0!important}
+.fmGames>li{width:min(214px,(100% - (var(--across) - 1)*var(--gap))/var(--across) - .1px)}
+.fc{display:grid;justify-items:center;align-content:start;gap:0;width:100%;border-radius:26px;color:#36435b;font-weight:400;text-align:center}
+.disc{width:min(100%,204px);aspect-ratio:1;border-radius:50%;overflow:hidden;background:var(--tint)}
+.disc img{width:100%;height:100%;transition:scale .3s cubic-bezier(.3,.7,.2,1)}
+.fcPlay{z-index:1;display:inline-flex;align-items:center;gap:8px;min-height:36px;margin-top:-20px;padding:0 17px 0 14px;border-radius:99px;background:#fff;color:var(--ink);box-shadow:0 0 0 1.5px var(--rim);font-weight:600;font-size:15px;transition:background .18s,color .18s,box-shadow .18s}
+.fcPlay::before{content:"";border-style:solid;border-width:5px 0 5px 8px;border-color:#0000 currentColor}
+.fc b{margin-top:11px;color:var(--ink);font:600 21.5px/1.08 var(--serif);letter-spacing:-.014em}
+.fc i{margin-top:4px;color:var(--word);font:500 14px/1.25 var(--body)}
+.fcWhat{margin-top:5px;font-size:14.5px;line-height:1.42;text-wrap:balance}
+.gp :is(button,summary,a):focus-visible{outline:3px solid #dda345;outline-offset:3px;border-radius:12px}
+.gp .fmTab:focus-visible{border-radius:99px;outline-offset:2px}.gp .fc:focus-visible{outline:none}.fc:focus-visible .disc{outline:3px solid #dda345;outline-offset:4px}
+@media(hover:hover){.fc:hover .disc img{scale:1.045}.fc:hover .fcPlay{background:var(--ink);color:#fff;box-shadow:0 0 0 1.5px var(--ink)}.fmTab:not([aria-selected=true]):hover{color:var(--ink)}}
+/* The ground under the games. */
+.fmBand{position:relative;margin-top:72px;padding-top:14px;background:var(--ground)}
+.edge{position:absolute;left:0;bottom:calc(100% - 1px);width:100%;height:clamp(26px,4.6cqw,64px);fill:var(--ground)}
+.howPic{width:276px;height:auto;margin:-36px auto 18px}
+.tips{margin-top:18px!important}
+.tips li{padding:12px 0;border-top:1px solid #8a3f2f26}.tips b{display:block;color:var(--ink);font-weight:600;font-size:16px;line-height:1.35}
+.tips q{display:block;quotes:none;margin-top:3px;color:var(--word,#8a3f2f);font:italic 500 18.5px/1.25 var(--serif)}
+.src{padding-top:14px;border-top:1px solid #8a3f2f26;font-size:13.5px;line-height:1.5;text-wrap:balance}.src a{color:#5b4a48;font-weight:500}
+.expect .fmGames{margin-top:24px!important}
+.keep{flex:1;padding:22px 0 26px;background:var(--ground);font-size:14.5px;line-height:1.5}
+.keep summary{display:inline-block;padding:10px 12px;color:#5b5558;cursor:pointer;list-style:none;text-decoration:underline;text-underline-offset:4px}.keep summary::-webkit-details-marker{display:none}
+.keep p{max-width:46em;margin:4px auto 0;text-wrap:pretty}
+/* The page for sessions: the same pictures, smaller, under a heading for what they are for. */
+.fmSessions .fmGroups{display:grid;gap:30px 40px;margin-top:30px;text-align:left}
+.fmGroup{padding-top:15px;border-top:1.5px solid var(--line)}.gp .fmGroup h2{font-size:24px}
+.fmSessions .fmGames{--across:3;--gap:10px;gap:22px var(--gap);justify-content:flex-start;max-width:none;margin-top:16px!important}
+.fmSessions .fcPlay{min-height:30px;margin-top:-17px;padding:0 12px 0 10px;gap:6px;font-size:13.5px}.fmSessions .fc b{margin-top:8px;font-size:17px;line-height:1.12}.fmSessions .fc i{margin-top:3px;font-size:13.5px}
+.fmLinks{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:36px 0 10px}
+[data-home=sessions] #foot{width:min(1150px,100% - 36px);margin-inline:auto;justify-content:center}[data-home=sessions] .bottomWord{display:none}
 @container (min-width:620px){
- .tabs{grid-template-columns:repeat(2,minmax(0,236px))}.fmGarden{display:block}
- .fmTab{font-size:23px}.fmTab[aria-selected=true]{font-size:26px}
- .pane{padding:20px;border-radius:0 28px 28px 28px}.pane.practice{border-top-left-radius:28px}
- .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
- .fc{grid-template:auto auto 1fr/minmax(0,1fr);gap:0;padding:0 0 16px;border-radius:22px}
- .fcArt{grid-row:auto;height:auto;min-height:0;aspect-ratio:12/7}.fcText{padding:14px 17px 0}.fcText b{font-size:25px}.fcText i{font-size:15.5px}.fcText span{font-size:16px}
- .fcPlay{margin:14px 17px 0;min-height:40px;font-size:16.5px;padding:0 20px 0 17px}
- .how{grid-column:1/-1}.how summary{grid-template-columns:minmax(0,220px) minmax(0,1fr) 24px}.how .fcArt{height:auto}.how h2{font-size:28px}
- .how .tips{grid-template-columns:1fr 1fr;gap:12px 26px}
- .storiesHead{grid-column:1/-1;padding:4px 4px 0}.storiesHead h2,.group h2{font-size:28px}.group{padding:20px}
- .stories{margin-top:32px!important}
+ .toHow{display:none}
+ .gp .ttl{margin-top:22px}.gp .sub{max-width:none;margin-top:13px;font-size:18px}
+ .tabs{margin-top:26px}.fmTab{min-height:54px;font-size:23.5px}
+ .pane .fmGames{--across:var(--three)}.fmGames{--gap:18px;gap:40px var(--gap);margin-top:40px!important}
+ .tips{text-align:left}
+ .fcPlay{min-height:38px;margin-top:-21px;padding:0 19px 0 16px;font-size:15.5px}.fc b{margin-top:13px;font-size:25px}.fc i{font-size:14.5px}.fcWhat{margin-top:7px;padding-inline:4px;font-size:15.5px}
+ .fmBand{margin-top:104px}.gp h2{font-size:40px}.gp .say{font-size:17.5px}
+ .tips li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.22fr);align-items:baseline;gap:0 26px;padding:13px 0}.tips b{font-size:16.5px}.tips q{margin-top:0;font-size:20.5px}
+ .howPic{width:330px}.expect .fmGames{margin-top:32px!important}
 }
-@container (min-width:620px) and (max-width:899.9px){
- .lone2>li:last-child{grid-column:1/-1}.lone2>li:last-child .fc{grid-template:1fr auto/calc(50% - 9px) minmax(0,1fr);padding:0 0 16px}
- .lone2>li:last-child .fcArt{grid-row:1/-1;height:calc(100% + 16px);aspect-ratio:2/1}.lone2>li:last-child .fcText{padding-top:20px}
+@container (min-width:700px){
+ .fmSessions .fmGroups{grid-template-columns:repeat(6,minmax(0,1fr));gap:38px 20px;margin-top:44px}.fmGroup{grid-column:span var(--n)}
+ .fmSessions .fmGames{--across:var(--n);gap:26px var(--gap);margin-top:20px!important}.fmSessions .fc b{font-size:clamp(15.5px,1.85cqw,20px)}
+ /* Every group shares the same six columns, so every circle is the same size. */
+ @supports(grid-template-columns:subgrid){.fmGroup,.fmSessions .fmGames{display:grid;grid-template-columns:subgrid;column-gap:normal;align-content:start}.fmGroup>*{grid-column:1/-1}.fmSessions .fmGames>li{width:auto}}
 }
+@container (min-width:760px){.pane .fmGames{--across:var(--four)}}
 @container (min-width:900px){
- .cards{grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}.pane{padding:24px}
- /* The words sit where the first card would, so the shelf is full. */
- .stories{margin-top:20px!important}.storiesHead{grid-column:auto;align-self:center;padding:0 22px 14px 8px}.storiesHead h2{font-size:34px}.storiesHead p{margin-top:10px;font-size:18px}
- .fmSessions .cards{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.fmSessions .fcText b{font-size:20px}.fmSessions .fcText i{display:block;margin-top:3px;white-space:normal}
- .how{grid-column:1;grid-row:1/span 2;display:flex}.how details{display:flex;flex-direction:column}
- .how summary{display:block;pointer-events:none;cursor:default}.how summary::after{content:none}
- .how .fcArt{border-radius:20px;aspect-ratio:1.42}.how h2{margin-top:18px;padding-inline:4px;font-size:31px}
- .how .howText{padding:9px 4px 0;font-size:16.5px}.how .tips{grid-template-columns:1fr;gap:14px;margin-top:17px!important}.how .tips q{font-size:21px}
- .howText .src{margin-top:18px}
- /* Five games and the note make two full shelves. */
- .short .how{grid-row:auto}.short .how summary{display:grid;grid-template-columns:112px minmax(0,1fr);gap:15px;min-height:0}.short .how .fcArt{aspect-ratio:1.36;border-radius:17px}
- .short .how h2{margin:0;padding:0;font-size:25px}.short .how .howText{padding:12px 2px 0 4px;font-size:16px;line-height:1.4}.short .how .tips{gap:8px;margin-top:11px!important}.short .how .tips q{font-size:18px;line-height:1.26}.short .how .src{margin-top:12px;font-size:13px}
- .lone3>li:last-child{grid-column:1/-1}.lone3>li:last-child .fc{grid-template:1fr/calc((100% - 40px)/3) minmax(0,1fr) auto;align-items:center;gap:0 8px;padding:0 34px 0 0}
- .lone3>li:last-child .fcArt{height:100%;aspect-ratio:2/1}.lone3>li:last-child .fcText{padding:0 17px}.lone3>li:last-child .fcPlay{align-self:center;margin:0}
+ .how .in{padding-inline:9px;text-align:left;display:grid;grid-template-columns:384px minmax(0,1fr);grid-template-rows:auto auto 1fr auto;column-gap:52px}
+ .how .in>*{grid-column:2}.how .howPic{grid-area:1/1/5/2;align-self:center;width:calc(100% + 10px);max-width:none;margin:-34px 0 0 -5px}
+ .tips{margin-top:20px!important}
 }
-/* Sessions on a wide screen: short shelves share a row, and every row is filled. */
-@container (min-width:1060px){
- .fmSessions .groups{display:flex;flex-wrap:wrap;gap:16px}.fmSessions .group{flex:var(--n) 1 calc(var(--n)*160px + 28px);padding:18px 14px 14px}.fmSessions .group h2{font-size:24px;padding-bottom:11px}
- .fmSessions .cards{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:12px}.fmSessions .fc{border-radius:17px;padding-bottom:14px}.fmSessions .fcText{padding:12px 13px 0}.fmSessions .fcText b{font-size:19.5px}.fmSessions .fcText i{font-size:14.5px}.fmSessions .fcPlay{min-height:35px;margin:11px 13px 0;font-size:15px;padding:0 15px 0 12px}
-}
-@media(prefers-reduced-motion:reduce){.fc,.fmTab .bead,.how summary::after{transition:none}}
-.noteBody .tips{margin:10px 0 0;padding:0;border-radius:0;background:none;list-style:none}.noteBody h3 small{color:var(--muted);font:500 .62em/1.2 var(--body)}
+@container (min-width:1060px){.pane .fmGames{--across:var(--five)}}
+@media(prefers-reduced-motion:reduce){.fc *,.tabs::before,.fmTab,.fmTab[aria-selected=true]{transition:none}.pane{animation:none}}
+@media(forced-colors:active){.fmTab[aria-selected=true]{outline:2px solid;outline-offset:-3px}}
+/* The same tips inside a game's note for grown-ups. */
+.noteBody .tips{--word:#8a3f2f;margin:12px 0 4px!important;padding:0;background:none;border-radius:0;list-style:none}.noteBody .tips li{margin:0;padding:11px 0;border-color:var(--line)}.noteBody h3 small{color:var(--muted);font:500 .62em/1.2 var(--body)}
 /* Inside the games, when a parent and child opened them together. The page says low stim,
    so the paintings behind a game are paler here. For sessions they keep their full color. */
 .together :is(.lawnPaint>*,.picnic>.cloth,.bandHills,.bandSet>.livingArt,.ppWorld>.ppBg,.ppWorld>.livingArt){filter:saturate(.58) contrast(.8) brightness(1.1)}

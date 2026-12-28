@@ -592,7 +592,7 @@ const FamilyWords={
   },
   "remember-when": {
    "skill": "family stories",
-   "what": "One of you tells about something that really happened. The other one makes the picture."
+   "what": "One of you tells a true story. The other one makes the picture."
   },
   "same-question": {
    "skill": "conversation",
@@ -32412,7 +32412,7 @@ modules['quiet-train']=Carriage.create;
 // The front of the games: one page for a parent and child, and one for Dr. Mallick's sessions.
 // Every word comes from family-words.js. A game opened from the family page starts on its part for two.
 const Family=(()=>{
- const W=FamilyWords,tabs=['connect','practice'],bead={connect:'leap',practice:'hum'};
+ const W=FamilyWords,tabs=['connect','practice'];
  // Where each game begins for a family, and the special places a session can begin.
  const starts={
   'story-stage':{starter:'puppets'},'story-trails':{shelf:0},'friend-match':{mode:1,count:0,theme:0},'stop-and-go':{call:true,pace:0},'little-rivers':{tray:1},
@@ -32423,8 +32423,6 @@ const Family=(()=>{
   older:['story-trails',{shelf:1},'for older kids','older'],
   leftout:['first-day',{first:['story12','preview']},'being left out','leftout']
  };
- // On a phone the picture is narrow. This says which part of it to show, from the left.
- const focus={'story-stage':16,'story-trails':38,'remember-when':21,'same-question':10,'weather-maker':41,'friend-match':50,'stop-and-go':13,'lead-the-fish':25,'build-it':18,'little-rivers':3,'a-haircut':38,'a-checkup':28,'fire-drill':20,'a-new-plan':46,'quiet-train':16,stillwater:14,'pocket-worlds':44,'three-in-a-row':50,older:25,leftout:26};
  const front=[...W.connect.games,...W.practice.games,...W.practice.stories||[]];
  let tab='connect';
  // games/#practice opens on the second tab.
@@ -32432,60 +32430,56 @@ const Family=(()=>{
  const safe=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
  const on=()=>homeView==='home';
  const words=id=>W.games[id]||{};
- const picture=id=>'<img class="fcArt" src="'+asset('art/cover/'+id+'.webp')+'" width="840" height="490" alt="" draggable="false" style="--at:'+(focus[id]??50)+'%">';
- // One kind of card everywhere. The whole card opens the game, and Play sits on it.
- const card=(cmd,key,name,skill,what,art=key)=>'<li>'+b(cmd,picture(art)+'<span class="fcText"><b>'+safe(name)+(skill?' <i>('+safe(skill)+')</i>':'')+'</b>'+(what?'<span>'+safe(what)+'</span>':'')+'</span><span class="fcPlay">'+safe(W.all.play)+'</span>','fc',key)+'</li>';
- const cards=list=>list.map(id=>card('open',id,games[id][0],words(id).skill,words(id).what)).join('');
- const tips=()=>'<ul class="tips">'+W.help.tips.map(([tip,example])=>'<li><b>'+safe(tip)+'</b>'+(example?example.split(/\s+(?=“)/).map(line=>'<q>'+safe(line)+'</q>').join(''):'')+'</li>').join('')+'</ul>';
- // How to play with your child. Beside the cards it is simply there. On a phone it folds.
- const roomy=()=>innerWidth>=700,cdc='https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html';
+ const picture=id=>'<img src="'+asset('art/round/'+id+'.webp')+'" width="480" height="480" alt="" draggable="false">';
+ // One kind of game everywhere: its round picture, Play, its name, the skill, and what it is. All of it is the button.
+ const card=(cmd,key,name,skill,what,art=key)=>'<li>'+b(cmd,'<span class="disc">'+picture(art)+'</span><span class="fcPlay">'+safe(W.all.play)+'</span><b>'+safe(name)+'</b>'+(skill?'<i>('+safe(skill)+')</i>':'')+(what?'<span class="fcWhat">'+safe(what)+'</span>':''),'fc',key)+'</li>';
+ // How many go side by side when m would fit, so the rows come out even: five go 5, or 3 and 2. Seven go 4 and 3.
+ const side=(n,m)=>Math.ceil(n/Math.ceil(n/m));
+ const row=list=>'<ul class="fmGames" style="--three:'+side(list.length,3)+';--four:'+side(list.length,4)+';--five:'+side(list.length,5)+'">'+list.map(id=>card('open',id,games[id][0],words(id).skill,words(id).what)).join('')+'</ul>';
+ const tips=()=>'<ul class="tips">'+W.help.tips.map(([tip,example])=>'<li><b>'+safe(tip)+'</b>'+(example?'<span>'+example.split(/\s+(?=“)/).map(line=>'<q>'+safe(line)+'</q>').join(' ')+'</span>':'')+'</li>').join('')+'</ul>';
+ // The colored ground under the games, with the same soft wave along its top as the website.
+ const ground=(kind,inner)=>'<section class="fmBand '+kind+'"><svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34C170 78 330 74 520 40S840-6 1030 14s290 44 410 12v55H0z"/></svg><div class="in">'+inner+'</div></section>';
+ const cdc='https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html';
  function help(){
   const H=W.help;
-  return '<li class="how"><details'+(roomy()?' open':'')+'><summary>'+picture('together')+'<h2>'+safe(H.title)+'</h2></summary><div class="howText">'+(H.line?'<p>'+safe(H.line)+'</p>':'')+tips()+
-   (H.source?'<p class="src">'+(typeof bundledArt==='undefined'?'<a href="'+cdc+'" target="_blank" rel="noopener noreferrer">'+safe(H.source)+'</a>':safe(H.source))+'</p>':'')+'</div></details></li>'
+  return ground('how','<img class="howPic" src="'+asset('art/round/together.webp')+'" width="780" height="541" alt="" draggable="false"><h2 id="how" tabindex="-1">'+safe(H.title)+'</h2>'+(H.line?'<p class="say">'+safe(H.line)+'</p>':'')+tips()+
+   (H.source?'<p class="src">'+(typeof bundledArt==='undefined'?'<a href="'+cdc+'" target="_blank" rel="noopener noreferrer">'+safe(H.source)+'</a>':safe(H.source))+'</p>':''))
  }
- const glyph={
-  connect:'<circle cx="17" cy="16" r="6"/><circle cx="32" cy="19" r="4.800"/><path d="M6 38c0-9 4-14 11-14 5 0 8 2.500 9.500 7M24 38c0-6 3-9.500 8-9.500s9 3.500 9 9.500"/>',
-  practice:'<path d="M7 40V31h11.500v-8.500H30V14h11v26Z"/>'
- };
- const tabButton=d=>b('fmTab',img('brand/bead-'+bead[d],'bead')+'<svg class="glyph" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+glyph[d]+'</svg><span>'+safe(W[d].name)+'</span>','fmTab '+d,d,'role="tab" id="tab-'+d+'" aria-controls="pane-'+d+'" aria-selected="'+(d===tab)+'" tabindex="'+(d===tab?0:-1)+'"');
+ const tabButton=d=>b('fmTab',safe(W[d].name),'fmTab '+d,d,'role="tab" id="tab-'+d+'" aria-controls="pane-'+d+'" aria-selected="'+(d===tab)+'" tabindex="'+(d===tab?0:-1)+'"');
  function pane(d){
-  // A card left alone at the end of a shelf lies down and fills it. short: the note takes one place, so both shelves are full.
-  const D=W[d],n=D.games.length,short=d==='connect'&&n%3===2,lone=(two,three)=>(two%2?' lone2':'')+(three%3===1?' lone3':'');
-  const stories=D.stories?.length?'<ul class="cards stories'+lone(D.stories.length,D.stories.length+1)+'"><li class="storiesHead"><h2>'+safe(D.storiesTitle||'')+'</h2><p>'+safe(D.storiesLine||'')+'</p></li>'+cards(D.stories)+'</ul>':'';
-  return '<div class="pane '+d+'" role="tabpanel" id="pane-'+d+'" aria-labelledby="tab-'+d+'"'+(d===tab?'':' hidden')+'><ul class="cards'+(d==='connect'?' withHow'+(short?' short':'')+lone(n,short?n+1:n+2):lone(n,n))+'">'+(d==='connect'?help():'')+cards(D.games)+'</ul>'+stories+'</div>'
+  const D=W[d];
+  return '<div class="pane '+d+'" role="tabpanel" id="pane-'+d+'" aria-labelledby="tab-'+d+'"'+(d===tab?'':' hidden')+'><div class="in">'+(d==='connect'?b('fmHow',safe(W.help.title),'toHow'):'')+row(D.games)+'</div>'+
+   (d==='connect'?help():D.stories?.length?ground('expect','<h2>'+safe(D.storiesTitle||'')+'</h2><p class="say">'+safe(D.storiesLine||'')+'</p>'+row(D.stories)):'')+'</div>'
  }
  function home(){
   const f=W.foot;
-  draw('<section class="gp"><div class="in"><h1 class="ttl">'+safe(W.top.title)+'</h1><p class="sub">'+safe(W.top.sub)+'</p>'+
-   '<div class="tabRow">'+img('brand/garden-s','fmGarden')+'<div class="tabs" role="tablist" aria-label="Games">'+tabs.map(tabButton).join('')+'</div></div>'+tabs.map(pane).join('')+
-   '<div class="keep"><details><summary>'+safe(f.privacyTitle)+'</summary><p>'+safe(f.privacy)+'</p></details></div></div></section>')
+  draw('<section class="gp" data-tab="'+tab+'"><div class="in"><h1 class="ttl">'+safe(W.top.title)+'</h1><p class="sub">'+safe(W.top.sub)+'</p>'+
+   '<div class="tabs" role="tablist" aria-label="Games">'+tabs.map(tabButton).join('')+'</div></div>'+tabs.map(pane).join('')+
+   '<div class="keep"><details class="in"><summary>'+safe(f.privacyTitle)+'</summary><p>'+safe(f.privacy)+'</p></details></div></section>')
  }
  function sessions(){
   const S=W.sessions,item=key=>{const s=special[key];return s?card('fmStart',key,games[s[0]][0],s[2],'',s[3]):card('fmStart',key,games[key][0],words(key).skill,'')};
-  draw('<section class="gp fmSessions"><div class="in"><h1 class="ttl">'+safe(S.title)+'</h1><p class="sub">'+safe(S.sub)+'</p><div class="groups">'+
-   S.groups.map(([name,list])=>'<section class="group" style="--n:'+list.length+'"><h2>'+safe(name)+'</h2><ul class="cards">'+list.map(item).join('')+'</ul></section>').join('')+
+  draw('<section class="gp fmSessions"><div class="in"><h1 class="ttl">'+safe(S.title)+'</h1><p class="sub">'+safe(S.sub)+'</p><div class="fmGroups">'+
+   S.groups.map(([name,list])=>'<section class="fmGroup" style="--n:'+Math.min(6,list.length)+'"><h2>'+safe(name)+'</h2><ul class="fmGames">'+list.map(item).join('')+'</ul></section>').join('')+
    '</div><p class="fmLinks">'+b('viewHome',icon('map')+'<span>Open the Meadow map</span>','soft','map')+b('viewHome','<span>See the page for families</span>','soft','home')+'</p></div></section>')
  }
- const masthead=()=>'<div class="fmBar">'+img('brand/logo','fmLogo','Wavelength Psychology')+(on()?'':'<span>For sessions</span>')+'</div>';
+ const masthead=()=>'<div class="fmBar">'+img('brand/logo','fmLogo','Wavelength Psychology')+'</div>';
  // For the grown-up who pauses: what it is and what is good to know. Playing along gets the four tips, too.
  const heading=(id,other='')=>{const skill=words(id).skill||other.toLowerCase();return '<h3>'+safe(games[id][0])+(skill?' <small>('+safe(skill)+')</small>':'')+'</h3>'};
  const notes=(id,know)=>'<div class="noteBody">'+heading(id)+'<p>'+safe(words(id).what||games[id][1])+'</p>'+(know?'<p><strong>Good to know</strong> '+know+'</p>':'')+
   (W.connect.games.includes(id)?'<div class="fmNotes"><h3>'+safe(W.help.title)+'</h3>'+tips()+'</div>':'')+'</div>';
  function show(d,focus){
-  tab=d;
+  tab=d;document.querySelector('.gp').dataset.tab=d;
   all('.fmTab').forEach(n=>{const yes=n.dataset.v===d;n.setAttribute('aria-selected',yes);n.tabIndex=yes?0:-1;if(yes&&focus)n.focus({preventScroll:true})});
   all('.pane').forEach(n=>n.hidden=n.id!=='pane-'+d);
   try{history.replaceState(history.state,'',d==='practice'?'#practice':location.pathname+location.search)}catch{}
  }
  function create(view){
-  // A window that grows past phone size gets the whole note, with nothing to unfold.
-  const wide=matchMedia('(min-width:700px)'),unfold=()=>{const d=document.querySelector('.how details');if(d&&wide.matches)d.open=true};
-  wide.addEventListener?.('change',unfold);
-  return {render:view==='home'?home:sessions,dispose(){wide.removeEventListener?.('change',unfold)},
+  return {render:view==='home'?home:sessions,dispose(){},
    act(c,v){
     if(c==='fmStart'){const s=special[v];originButton='.fc[data-v="'+v+'"]';leaveFor(s?s[0]:v,s?s[1]:{});return}
-    if(c==='fmTab'&&tabs.includes(v))show(v)
+    if(c==='fmTab'&&tabs.includes(v))show(v);
+    if(c==='fmHow'){const n=el('how');n.focus({preventScroll:true});n.closest('.how').scrollIntoView({behavior:document.body.classList.contains('low')?'instant':'smooth'})}
    },
    key(e){
     if(!document.activeElement?.classList.contains('fmTab'))return;
