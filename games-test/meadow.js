@@ -171,19 +171,19 @@ const games={
  'first-day':['First Day','Find Room 12 and meet the class.','schoolArt','Jay','house'],
  'stillwater':['Stillwater Pond','Float a boat or watch the fish.','stillwaterArt','Fern-Rest','pond'],
  'brain-buttons':['Brain Buttons','Try four ways to take a break.','pond','Pip-Breathe','wind'],
- 'stop-and-go':['Stop and Go','Roll along with Fern or build a trail.','hill','Fern-Wave','flag'],
+ 'stop-and-go':['Stop and Go','Red light, green light. Freeze on Stop and move on Go.','hill','Fern-Wave','flag'],
  'copy-cat':['Copy Cat','Echo a tune or make your own.','dusk','Marmalade-Leap','music'],
  'friend-match':['Friend Match','Find a pair and peek inside its story.','dusk','Mira','cards'],
  'three-in-a-row':['Three in a Row','Play a round or solve a team puzzle.','pond','Skye-Hello','grid'],
  'story-trails':['Story Trails','Take turns choosing what happens.','camp','Noor','sparkle'],
  'weather-maker':['Weather Maker','Mix a sky for any kind of day.','dusk','Skye-Sing','sun'],
- 'little-rivers':['Little Rivers','Turn the river. Let a boat play your tune.','riverArt','Fern-Wave','boat'],
+ 'little-rivers':['Little Rivers','Turn the river and give Froggy a boat ride.','riverArt','Fern-Wave','boat'],
  'pocket-worlds':['Pocket Worlds','Pull the tab. Who took the door?','hill','Fern-Rest','star'],
  'quiet-train':['Quiet Train','Take a window seat or call a swallow.','hill','valley/swallow','wind'],
- 'lead-the-fish':['Lead the Fish','Lay down arrows to lead the fish home.','pond','Fern-Wave','pond'],
+ 'lead-the-fish':['Lead the Fish','Make a path of arrows to help the fish get home.','pond','Fern-Wave','pond'],
  'remember-when':['Remember When','Tell about a time, and make the picture.','camp','Noor','cards'],
  'same-question':['Same Question','You both answer the same small question in secret. Then you see both answers in one picture.','camp','Noor','cards'],
- 'build-it':['Build It','One of you describes a picture made of shapes. The other one builds it.','hill','Mira','star'],
+ 'build-it':['Build It','Describe a secret picture so someone else can build it.','hill','Mira','star'],
  'a-haircut':['A Haircut','What happens in the big chair.','hill','Mira','star'],
  'a-checkup':['A Checkup','What the nurse and the doctor do.','hill','Mira','star'],
  'fire-drill':['Fire Drill','A loud alarm, a line and a walk outside.','hill','Mira','star'],
@@ -611,20 +611,20 @@ const FamilyWords={
    "what": "Listen to a short tune, then play it back."
   },
   "stop-and-go": {
-   "skill": "shifting attention",
-   "what": "Go on the arrow and stop on the square. Then the signs switch."
+   "skill": "attention",
+   "what": "Red light, green light. Freeze on Stop and move on Go."
   },
   "lead-the-fish": {
    "skill": "planning",
-   "what": "One of you lays out the arrows. The other one swims the fish."
+   "what": "Make a path of arrows to help the fish get home."
   },
   "build-it": {
    "skill": "shapes and space",
-   "what": "One of you describes a picture made of shapes. The other one builds it."
+   "what": "Describe a secret picture so someone else can build it."
   },
   "little-rivers": {
    "skill": "problem solving",
-   "what": "Turn the pieces until the river reaches the mill."
+   "what": "Help Froggy get a boat ride by turning pieces of the river."
   },
   "brain-buttons": {
    "skill": "calming down",
@@ -683,7 +683,7 @@ const FamilyWords={
  },
  "help": {
   "title": "How to play with your child",
-  "line": "Try to play together for at least 5 to 10 minutes every day.",
+  "line": "Try to play together for 5 to 15 minutes every day.",
   "tips": [
    [
     "Follow your child’s lead.",
@@ -6222,7 +6222,7 @@ const Road=(()=>{
   const pow2=x=>{x=min(1,x);return x*x};
 
   // -------- the camera
-  const FRAME={start:[730,1080,.52],play:[900,1210,.366],timed:[900,1560,.30],swap:[860,1210,.366],build:[760,1300,.33],end:[1040,1420,.47]};
+  const FRAME={start:[730,1080,.52],play:[900,1210,.366],timed:[900,1560,.30],swap:[860,1210,.366],build:[760,1300,.33],end:[1040,1420,.47],call:[1500,1560,.5]};
   function aim(snap){
    if(!W)return;const r=room||{l:0,t:0,r:W,b:H},[tall,wide,k]=FRAME[frame],w=r.r-r.l,h=r.b-r.t,low=clamp(h*.16,34,86),trip=['play','timed','swap'].includes(frame);
    // Skye's perch and Marmalade's tail reach past the back of the wagon. Step back a little, so they and the next sign fit in one picture.
@@ -6554,7 +6554,7 @@ const Road=(()=>{
     if(!to&&roll)set('hold',me.x+980);wakeUp()},
    bring(k){visits=[k]},
    // Someone is calling out loud. Go keeps rolling for a good while, and stop is a real stop.
-   free(roll){if(roll){set('hold',me.x+(still()?700:9000));if(!still())body.w-=.34}else{set('rest',me.x+max(90,me.v*me.v/4600));me.leave=1e9;me.after=null}wakeUp()},
+   free(roll){if(roll){set('hold',me.x+(still()?700:60000));if(!still())body.w-=.34}else{set('rest',me.x+max(90,me.v*me.v/4600));me.leave=1e9;me.after=null}wakeUp()},
    halt(){if(me.how!=='rest')set('hold',me.x+max(120,me.v*me.v/1800));wakeUp()},
    hour(v,quick){todTo=v;swift=quick?1:0;wakeUp()},
    finish(){arch=me.x+max(ahead()+520,1250);set('hold',arch);me.done=true;wakeUp()},
@@ -6588,21 +6588,26 @@ modules['stop-and-go']=opts=>{
  let mode=fairChoice(opts.mode,3),pace=fairChoice(opts.pace,3),stage=opts.builder?'build':'start';
  let pos=0,rule=Number(mode===1),sign=1,signals=[],msg='',steps=0,count=10;
  let plan=[],edits=[],custom=false,rolled=false,rests=0;
- // One of you calls the signs and the other one moves in the room. Nothing here can be right or wrong.
- // Halfway through each turn the signs trade meanings, so the one moving has to shift.
- const CALLS=8;let calling=!!opts.call,calls=0,caller=0,said=-1;
- const enough=()=>calls===(rule?CALLS:CALLS/2);
+ // Around the room. Somebody taps the signs, and everybody else moves on Go and freezes on Stop. Go always means go.
+ // Nothing is counted or marked wrong, and it's over when somebody makes it across.
+ let calling=!!opts.call,calls=0,said=-1,line='';
+ const calledOut=[['Stop! Freeze like a statue.','Stop! If you wiggle, take one step back.','Stop! Not even a finger.','Stop! Can you stay on one foot?'],
+  ['Go! Walk this way.','Go! Tiny steps.','Go! Giant steps.','Go! On your tiptoes.','Go! Slow like a turtle.']],told=[0,0];
  const goes=k=>!!k!==!!rule;
  const half=()=>Math.ceil(count/2),duration=()=>pace===1?2800:1580;
  // How long an answer has the road to itself. Resting is the point, so it is not rushed.
  const lasts=go=>go?1000:Play.reduced?[2000,1900,1800][pace]:[3400,2400,1800][pace];
  const shape=s=>'<i aria-hidden="true" class="'+(s?'goArrow':'stopSquare')+'"></i>';
- const title=s=>s?'Arrow':'Square';
+ const title=s=>s?'Arrow':'Square',word=go=>go?'Go':'Stop';
+ // With the plain rule a sign goes by what it means. When the rule can turn around, it goes by its shape.
+ const name=s=>mode?title(s):word(s);
  const riders=[['marmalade','Marmalade','Marmalade-Hello'],['skye','Skye','Skye-Hello'],['pip','Pip','Pip-Hello']],aboard=new Set();
  const waiting=()=>riders.find(r=>!aboard.has(r[0]));
 
+ const how=()=>calling?'call':custom||['build','pass'].includes(stage)?'trail':'ride';
+
  function ticket(){
-  if(calling)return ['call','flip'].includes(stage)?dots(CALLS,calls):'';
+  if(calling)return '';
   if(stage==='start')return '<span class="whoRides">Who’s coming?</span>'+riders.map(([k,n,art],i)=>b('invite',img(art),'riderPick',i,'aria-pressed="'+aboard.has(k)+'" aria-label="'+n+' rides with Fern"')).join('');
   if(stage==='build'||stage==='pass'){const n=stage==='build'?plan.length:count;return icon('flag')+'<b>'+n+(n===1?' sign':' signs')+'</b>'}
   return dots(count,pos)
@@ -6612,57 +6617,55 @@ modules['stop-and-go']=opts=>{
   return scene('hill','<div class="roadStill" style="background-image:url('+asset('art/road/still.webp')+')"></div>'+(typeof Road==='undefined'||!Road.able()?img('Fern-Wave','roadFern'):'')+
    b('rideWheel','','fairWheel','','id="fairWheel" aria-label="'+wheelWords()+'"')+'<div class="journey">'+ticket()+'</div>','trail')
  }
- function ruleLine(){
-  return (pace?'Tap on the ':'Roll on the ')+(rule?'square':'arrow')+'. '+(pace?'Wait':'Rest')+' on the '+(rule?'arrow.':'square.')
- }
- function legend(){
-  const badge=s=>shape(s)+title(s);
-  const roll='<span>'+badge(!rule)+' <b>'+(pace?'Tap':'Roll')+'</b></span>';
-  const rest='<span>'+badge(rule)+' <b>'+(pace?'Wait':'Rest')+'</b></span>';
-  return '<div class="trailLegend">'+rest+roll+'</div>';
- }
- const deck=(name,...a)=>'<div class="deck '+name+'">'+a.join('')+'</div>';
+ const ruleLine=()=>(pace?'Tap on the ':'Go on the ')+(rule?'square':'arrow')+'. '+(pace?'Hands off on the ':'Stop on the ')+(rule?'arrow.':'square.');
+ // What each sign means right now, Stop first, the way the two buttons lie.
+ const means=k=>'<b>'+shape(k)+(pace?goes(k)?'Tap':'Hands off':word(goes(k)))+'</b>';
+ const legend=()=>'<div class="trailLegend"><span>'+means(rule)+'</span><span>'+means(1-rule)+'</span></div>';
+ const deck=(cl,...a)=>'<div class="deck '+cl+'">'+a.join('')+'</div>';
  function build(){
   const tiles=range(10).map(i=>i<plan.length?
    b('editSign',shape(plan[i]),'trailPiece '+(plan[i]?'green':'red'),i,
-    'aria-label="Sign '+(i+1)+', '+title(plan[i])+'. Change to '+title(!plan[i])+'"'):
+    'aria-label="Sign '+(i+1)+', '+name(plan[i])+'. Change to '+name(!plan[i])+'"'):
    '<span class="trailSpace" aria-hidden="true">'+(i+1)+'</span>').join('');
-  const add=k=>b('addSign',shape(k)+title(k),'trailAdd '+(k?'green':'red'),k,plan.length===10?'disabled':'');
+  const add=k=>b('addSign',shape(k)+name(k),'trailAdd '+(k?'green':'red'),k,plan.length===10?'disabled':'');
   return deck('making','<h2>Make a trail</h2>',
-    hint(plan.length<2?'Pick 2 to 10 signs.':mode===2?'The rule swaps after sign '+Math.ceil(plan.length/2)+'.':'Tap a sign to change it.'),
-    row(add(1),add(0)),'<div class="trailStrip" role="group" aria-label="Your trail">'+tiles+'</div>',
+    hint(plan.length<2?'Pick 2 to 10 signs.':mode===2?'The signs switch after number '+Math.ceil(plan.length/2)+'.':'Tap a sign to change it.'),
+    row(add(0),add(1)),'<div class="trailStrip" role="group" aria-label="Your trail">'+tiles+'</div>',
     row(b('newTrail','Back','soft','','aria-label="Back to the start"'),b('undoTrail','Undo','soft','',edits.length?'':'disabled'),b('playTrail','Play it','primary','',plan.length<2?'disabled':'')))
  }
+ // The same two pictures every time: one foot up on Stop, and walking on Go.
+ const kid=go=>'<svg class="callKid" viewBox="-40 -110 80 118" aria-hidden="true">'+StoryArt.person({...StoryArt.pieces.leo.person,pose:go?'walk':'tiptoe',feel:go?'laugh':'surprised'})+'</svg>';
  function callPanel(){
-  const badge=k=>'<span>'+shape(k)+title(k)+' <b>'+(goes(k)?'Go':'Stop')+'</b></span>',signs='<div class="trailLegend">'+badge(1)+badge(0)+'</div>';
-  if(stage==='start')return deck('card','<h2>One calls, one moves</h2>',hint('Tap a sign and call it out. The other one stands up and does it.'),signs,b('callStart','Start','primary big'),waysButton());
-  if(stage==='flip')return deck('news','<h2>Now the signs switch.</h2>',signs,b('callStart','Ready','primary big'));
-  if(stage==='trade')return deck('news','<h2>Trade places</h2>',hint('Now the other one calls. The signs are back to the start.'),signs,b('callStart','Ready','primary big'));
-  if(stage==='done')return deck('news','<h2>You both had a turn.</h2>',b('callAgain','Play again','primary big'),waysButton());
-  const key=k=>b('call',shape(k)+'<span>'+title(k)+'</span>','callKey '+(k?'green':'red')+(said===k?' acted':''),k,'aria-label="'+title(k)+'"');
-  return deck('keys callKeys','<div class="riderKeys">'+key(1)+key(0)+'</div>','<p class="feedback">'+(said<0?'Pick a sign and call it out.':goes(said)?'Go! Tiny steps, giant steps, or a wiggle?':'Stop! Freeze like a statue.')+'</p>')+
-   (said<0?'':'<div class="callSign '+(said?'green':'red')+'" aria-hidden="true">'+shape(said)+'</div>')
+  if(stage==='start')return deck('card callCard','<h2>Freeze on Stop. <br>Move on Go.</h2>','<div class="callHow">'+[0,1].map(k=>'<span>'+kid(k)+'<b>'+shape(k)+word(k)+'</b></span>').join('')+'</div>',
+   hint('Pick someone to tap the signs. Everyone else starts across the room.'),b('callStart','Start','primary big'),waysButton());
+  if(stage==='done')return deck('news','<h2>You made it!</h2>',hint('Who wants to tap the signs now?'),b('callStart','Play again','primary big'),waysButton());
+  const key=k=>b('call',shape(k)+'<span>'+word(k)+'</span>','callKey '+(k?'green':'red')+(said===k?' acted':''),k);
+  return deck('keys callKeys','<div class="riderKeys">'+key(0)+key(1)+'</div>','<p class="feedback">'+(said<0?'Everybody ready? Tap Go.':line)+'</p>',
+   b('callDone','Made it across?','text','',calls?'':'disabled'))+
+   (said<0?'':'<div class="callSign '+(said?'green':'red')+'" aria-hidden="true">'+shape(said)+'<b>'+word(said)+'</b></div>')
  }
  function panel(){
   if(calling)return callPanel();
   if(stage==='build')return build();
-  if(stage==='pass')return deck('card','<h2>Your trail is ready</h2>',legend(),b('go','Go!','primary big'),b('makeTrail','Change the signs','text moreWays'));
-  if(stage==='start')return deck('card','<h2>Ready to roll?</h2>',legend(),b('go','Go!','primary big'),waysButton());
-  if(stage==='swap')return deck('news','<h2>Switch the rule!</h2>',legend(),b('resumeRide','I’m ready','primary big'));
-  if(stage==='done')return deck('news','<h2>Fern made it!</h2>',hint(custom?'Trade places and make a trail for each other.':mode===2?'You tried both rules.':rests&&road?'Everybody you stopped for is here!':'You reached the flag together.'),
+  if(stage==='pass')return deck('card','<h2>Your trail is ready</h2>',legend(),b('go','Start','primary big'),b('makeTrail','Change the signs','text moreWays'));
+  if(stage==='start')return deck('card','<h2>Help Fern roll</h2>',hint(mode===1?'Today the signs mean the opposite.':mode===2?'Halfway there, the signs switch.':pace?'When you see Go, tap.':'Tap Go or Stop to match each sign.'),legend(),b('go','Start','primary big'),waysButton());
+  if(stage==='swap')return deck('news','<h2>Now the signs switch</h2>',legend(),b('resumeRide','I’m ready','primary big'));
+  if(stage==='done')return deck('news','<h2>Fern made it!</h2>',hint(custom?'You made that whole trail.':mode===2?'You did it both ways.':rests&&road?'Everybody you stopped for is here!':'You reached the flag together.'),
     b('go','Roll again','primary big'),waysButton());
   const live=stage==='sign',cl='sign '+(sign?'green':'red')+(live?'':' still');
   const aria='aria-label="'+title(sign)+' sign"',off=' aria-disabled="'+!live+'"';
   const cue=pace?b('drive',shape(sign),cl,'sign',aria+off):
     '<span class="'+cl+' pushCue" role="img" '+aria+'>'+shape(sign)+'</span>';
   const which=v=>!live&&rolled===v?' acted':'';
+  // With the plain rule each button wears its own sign. When the rule can turn around, what the signs mean is written above.
+  const plain=!mode&&!pace,on=(k,art)=>plain?shape(k)+'<span>'+word(k)+'</span>':img(art)+word(k),look=k=>(plain?'callKey '+(k?'green ':'red '):'')+(k?'rollKey':'restKey')+which(!!k);
   const actions='<div class="riderKeys">'+(pace?
     b('drive',img('Fern-Wave')+'Tap','rollKey'+which(true),'tap',off+' aria-keyshortcuts="ArrowRight"')+b('untimed','No timer','soft'):
-    b('stay',img('Fern-Rest')+'Rest','restKey'+which(false),'',off+' aria-keyshortcuts="ArrowLeft"')+
-    b('drive',img('Fern-Wave')+'Roll','rollKey'+which(true),'tap',off+' aria-keyshortcuts="ArrowRight"'))+'</div>';
-  return deck('keys','<div class="ruleRow">'+legend()+'</div>',
+    b('stay',on(0,'Fern-Rest'),look(0),'',off+' aria-keyshortcuts="ArrowLeft"')+
+    b('drive',on(1,'Fern-Wave'),look(1),'tap',off+' aria-keyshortcuts="ArrowRight"'))+'</div>';
+  return deck(plain?'keys callKeys':'keys',plain?'':'<div class="ruleRow">'+legend()+'</div>',
    pace?'<div class="meter">'+(live?'<i style="animation-duration:'+duration()+'ms"></i>':'')+'</div>':'',
-   actions,'<p class="feedback">'+(live?(pace?'To wait, hands off!':'Rest or roll?'):msg)+'</p>')+'<div class="signBox">'+cue+'</div>';
+   actions,'<p class="feedback">'+(live?(pace?'On Stop, hands off!':'Stop or go?'):msg)+'</p>')+'<div class="signBox">'+cue+'</div>';
  }
 
  // ---- the world behind the buttons. Without it the page keeps a still picture and plays the same.
@@ -6686,7 +6689,7 @@ modules['stop-and-go']=opts=>{
  function look(){
   if(!road||!host)return;
   const s=host.getBoundingClientRect(),d=host.parentElement.querySelector('.deck').getBoundingClientRect(),j=host.querySelector('.journey').getBoundingClientRect(),beside=d.left-s.left>s.width*.36&&d.height>150;
-  road.view(stage==='build'?'build':stage==='done'?'end':stage==='swap'?'swap':stage==='start'||stage==='pass'?'start':pace?'timed':'play',
+  road.view(stage==='build'?'build':stage==='done'?'end':stage==='swap'?'swap':stage==='start'||stage==='pass'?'start':calling&&s.height>s.width?'call':pace&&!calling?'timed':'play',
    {l:0,t:Math.max(0,Math.min(j.bottom-s.top+4,s.height*.2)),r:beside?d.left-s.left:s.width,b:beside?s.height:d.top-s.top});
  }
  // The painted wheel is far away in the picture. Its button stays on top of it.
@@ -6713,7 +6716,7 @@ modules['stop-and-go']=opts=>{
  }
  function next(){
   if(pos===count){stage='done';road?.finish();update();bravo('At the flag!');return}
-  if(mode===2&&pos===half()&&!rule){stage='swap';rule=1;road?.halt();update();tell('Rule swap. '+ruleLine());return}
+  if(mode===2&&pos===half()&&!rule){stage='swap';rule=1;road?.halt();update();tell('Now the signs switch. '+ruleLine());return}
   sign=signals[pos];stage='sign';update();road?.sign(sign,pace?duration():0,count-pos);tell((pos+1)+' of '+count+'. '+title(sign));note(sign?3:0,.16);
   if(pace)wait(()=>choose(false),duration());
  }
@@ -6722,7 +6725,7 @@ modules['stop-and-go']=opts=>{
   clearTasks();const shouldTap=!!sign!==!!rule,correct=shouldTap===tapped;stage='response';
   rolled=tapped;if(!tapped)rests++;
   if(correct){steps++;msg=tapped?'Rolling!':'A little rest.';fairSound('wood',pos)}
-  else msg=title(sign)+' means '+(pace?(shouldTap?'Tap.':'Wait.'):(shouldTap?'Roll.':'Rest.'))+(mode===2&&pos===half()-1||pos===count-1?'':' Try the next one.');
+  else msg='The '+title(sign).toLowerCase()+' means '+(shouldTap?'go.':'stop.')+(mode===2&&pos===half()-1||pos===count-1?'':' Try the next one.');
   pos++;
   const then=pos===count||mode===2&&pos===half()&&!rule?null:signals[pos];
   road?.move(tapped,then,lasts(tapped));update();tell(msg);wait(next,lasts(tapped));
@@ -6735,28 +6738,22 @@ modules['stop-and-go']=opts=>{
  }
  function act(c,v){
   if(c==='howPlay'){
-   if(calling===(v==='call'))return;
-   fairSettle();clearTasks();calling=v==='call';stage='start';pos=calls=caller=0;said=-1;rule=calling?0:Number(mode===1);custom=false;count=10;road?.begin(count,sky(),false);render();return
+   if(v===how())return;
+   fairSettle();clearTasks();calling=v==='call';stage='start';pos=calls=0;said=-1;rule=calling?0:Number(mode===1);custom=false;count=10;road?.begin(count,sky(),false);
+   if(v==='trail')act('makeTrail');else render();return
   }
   if(calling){
-   if(c==='callStart'&&['start','trade','flip'].includes(stage)){
-    fairSettle();said=-1;if(stage==='trade')caller=1;
-    if(stage!=='flip'){calls=rule=0;road?.begin(60,sky(),false)}
-    stage='call';render();tell('Pick a sign and call it out.');return
+   if(c==='callStart'&&['start','done'].includes(stage)){
+    // A road long enough that nobody runs out of it.
+    fairSettle();said=-1;calls=rule=0;stage='call';road?.begin(400,sky(),false);render();tell('Everybody ready? Tap Go.')
    }
-   if(c==='callAgain'&&stage==='done'){rule=caller=calls=0;said=-1;stage='start';road?.begin(60,sky(),false);render();tell('Arrow means go. Square means stop.');return}
-   if(c==='call'&&stage==='call'&&!enough()){
-    const k=+v;said=k;calls++;clearTasks();road?.free(goes(k));note(goes(k)?3:0,.16);update();tell(title(k)+'. '+(goes(k)?'Go!':'Stop.'));
-    // The last call gets its moment before the page changes.
-    if(enough())wait(()=>{
-     road?.halt();
-     if(!rule){stage='flip';rule=1;tell('Now the signs switch. Arrow means stop. Square means go.')}
-     else{rule=0;stage=caller?'done':'trade';tell(caller?'You both had a turn.':'Trade places. Now the other one calls. Arrow means go again.')}
-     update()
-    },2200);
-    return
+   if(c==='call'&&stage==='call'){
+    const k=+v;said=k;calls++;line=calledOut[k][told[k]++%calledOut[k].length];
+    road?.free(!!k);note(k?3:0,.16);update();tell(line)
    }
-   if(c==='rideWheel'){road?.spin();return}
+   if(c==='callDone'&&stage==='call'){stage='done';said=-1;road?.finish();update();bravo('You made it! Who wants to tap the signs now?')}
+   if(c==='rideWheel')road?.spin();
+   return
   }
   if((c==='rideWheel'||c==='invite')&&['start','done','build','pass'].includes(stage)){
    if(c==='invite'){const at=document.activeElement?.matches?.('.riderPick:focus-visible');invite(+v);if(at)document.querySelector('.riderPick[data-v="'+v+'"]')?.focus()}
@@ -6787,13 +6784,13 @@ modules['stop-and-go']=opts=>{
     if(c==='addSign')plan.push(+v);else plan[+v]=1-plan[+v];
     last=c==='addSign'?+v:plan[+v];note(last?3:0,.18)
    }
-   road?.show(last);update();tell(plan.length+' signs. '+plan.map(title).join(', '));return
+   road?.show(last);update();tell(plan.length+' signs. '+plan.map(name).join(', '));return
   }
   if(c==='untimed'&&pace){
    pace=0;
    if(stage==='sign'){clearTasks();road?.sign(sign,0,count-pos)}
    if(stage==='response')preserve(document.querySelector('.roadGame .controls'),panel());else update();
-   look();tell('No timer. Rest or roll?');return
+   look();tell('No timer. Stop or go?');return
   }
   if(c==='playTrail'&&stage==='build'&&plan.length>=2){
    stage='pass';count=plan.length;road?.show();render();tell('Your trail is ready. '+ruleLine());return
@@ -6811,15 +6808,15 @@ modules['stop-and-go']=opts=>{
  return {
   render,act,hasWork:()=>!!plan.length,
   next(){
-   if(calling)return {start:'[data-c=callStart]',flip:'[data-c=callStart]',trade:'[data-c=callStart]',done:'[data-c=callAgain]'}[stage]||null;
+   if(calling)return stage==='call'?said<0?'[data-c=call][data-v="1"]':null:'[data-c=callStart]';
    if(stage==='sign')return pace?null:'[data-c='+(!!sign!==!!rule?'drive':'stay')+']';
    return {start:'[data-c=go]',pass:'[data-c=go]',swap:'[data-c=resumeRide]',build:plan.length>1?'[data-c=playTrail]':'[data-c=addSign]'}[stage]
   },
-  ways:()=>calling?[['How do you want to play?','howPlay',[['call','One calls, one moves'],['ride','Help Fern roll']],'call']]:[
-   opts.family?['How do you want to play?','howPlay',[['call','One calls, one moves'],['ride','Help Fern roll']],'ride']:['With someone in the room','howPlay',[['call','One calls, one moves',icon('flag')]]],
-   ['Which rule?','rules',[[0,'Arrow means roll'],[1,'Arrow means rest'],[2,'Switch halfway']],mode],
-   ['How fast?','pace',[[0,'My own pace'],[1,'Steady'],[2,'Quick']],pace],
-   stage==='build'?null:['Or make your own trail','makeTrail',[['','Pick the signs',icon('flag')]]]
+  ways:()=>[
+   ['How do you want to play?','howPlay',[['call','Around the room','','Tap the signs while everyone else moves.'],['ride','Help Fern roll','','Tap Go or Stop to match each sign.'],['trail','Make a trail','','Pick the signs yourself.']],how()],
+   // Signs that mean the opposite are for sessions.
+   calling||opts.family?null:['Which rule?','rules',[[0,'The arrow means go'],[1,'The arrow means stop'],[2,'Switch halfway']],mode],
+   calling?null:['How fast?','pace',[[0,'My own pace'],[1,'Steady'],[2,'Quick']],pace]
   ],
   key(e){
    if(calling){if(stage==='call'&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){e.preventDefault();act('call',e.key==='ArrowRight'?1:0)}return}
@@ -9490,11 +9487,11 @@ const adultNotes={
   know:'For anyone who wants less movement, there is still water in More ways to play.',
   end:'“One more ripple, and then we’ll say goodbye to the frog.”',ref:'play'},
  'little-rivers':{focus:'Problem solving',
-  why:'Turn the pieces, ring the bells and send a boat. The boat will sail a short river, too, so nothing has to be finished.',
+  why:'Froggy would like a boat ride. Turning the pieces makes a river that reaches him, and then the boat can come. It will sail a short river, too, so nothing has to be finished.',
   say:'“You turned that one, and now the water comes this way.”',
   try:'Let them work it out. Count to ten before you help, and offer the hint only if they ask.',
   know:'Bells, new shapes and three more rivers are in More ways to play.',
-  end:'“One more boat, and then we’ll leave the river running.”',ref:'play'},
+  end:'“One more ride for Froggy, and then we’ll leave the river running.”',ref:'play'},
  'quiet-train':{focus:'Sitting side by side',
   why:'The train goes around in a loop, so there is nowhere to get to. Watching together can be the whole visit.',
   say:'“I’ll sit here with you and watch the fields go by.”',
@@ -9507,12 +9504,12 @@ const adultNotes={
   try:'Trade places. In Make my own song, the child makes two notes and you copy them.',
   know:'Tapping on a table or pointing at the shapes works just as well. Over video, call out sun, star, heart and snow.',
   end:'“What helped you remember it?”',ref:'thinking'},
- 'stop-and-go':{focus:'Shifting attention',
-  why:'One of you calls the signs and the other one moves. An arrow means go and a square means stop. Halfway through, the signs switch.',
+ 'stop-and-go':{focus:'Attention',
+  why:'It’s Red Light, Green Light. Somebody taps the signs, and everybody else moves on Go and freezes on Stop.',
   say:'“Show me a tiny go.”',
-  try:'Let the child call first. If there isn’t room to stand up, use your hands. Helping Fern roll is in More ways to play, for one person or over video.',
-  know:'Mixing up the signs after they switch is part of the game. If it gets frustrating, play a round without the switch in Help Fern roll.',
-  end:'“Was it harder after the signs switched?”',ref:'thinking'},
+  try:'Let the child run the signs, too. If there isn’t room to stand up, use your hands. Help Fern roll, in More ways to play, is for one person or over video.',
+  know:'Wiggling on Stop is part of the game. A step back is plenty. In Help Fern roll, a sign can also mean the opposite, or switch halfway.',
+  end:'“One more Go, and then we’ll freeze for good.”',ref:'thinking'},
  'friend-match':{focus:'Memory',
   why:'Two cards turn over at a time. When you play together, one of you turns a card and the other looks for its twin.',
   say:'“Now we know who’s in that corner.”',
@@ -9544,10 +9541,10 @@ const adultNotes={
   know:'Watching counts. Skip a breath, a movement or a body question that feels uncomfortable. In Settings, Pip can read out loud.',
   end:'“Which one would you like to keep?”',ref:'relax'},
  'lead-the-fish':{focus:'Planning',
-  why:'One of you lays out the arrows. The other one swims the fish along them. If it bumps into a rock, change that arrow and go again.',
+  why:'The arrows make a path on the water, and then the fish swims it exactly as it’s laid. If it bumps into a rock, it waits right there for a new plan.',
   say:'“You turned before the rock.”',
-  try:'Trade jobs after each pond. You can also build a pond for each other.',
-  know:'There are eight ponds, and they get longer. A plan can be tried one step at a time.',
+  try:'Let them send the fish off, even if the path won’t work. Finding out is part of it.',
+  know:'There are eight ponds, and they get longer. You can press Swim after one arrow or after ten. For older kids, Picture the path in More ways to play keeps the path off the water.',
   end:'“One more pond, and then the fish can rest.”',ref:'thinking'},
  'remember-when':{focus:'Family stories',
   why:'One of you tells about something that really happened. The other one makes the picture and asks what else there was.',
@@ -9562,9 +9559,9 @@ const adultNotes={
   know:'There’s no right answer, and it’s fine when you both pick the same thing. More ways to play has questions without pictures for older kids.',
   end:'“Which picture was the funniest?”',ref:'questions'},
  'build-it':{focus:'Shapes and space',
-  why:'One of you looks at a picture made of paper shapes and says how to build it. The other one builds it. Then you put the two side by side.',
+  why:'The picture is a secret. Whoever gets to look says how to build it, and somebody else builds it without seeing. Then you put the two side by side.',
   say:'“The red triangle goes on top of the yellow square.”',
-  try:'Trade places after each picture. With a younger child, you can both look at the picture while you build.',
+  try:'The picture starts face down, so there’s time to turn around. With a younger child, try “Let everyone see it.”',
   know:'There are twelve pictures, from three pieces to eight. It’s fine to look again.',
   end:'“Do you want to make one for me to build?”',ref:'shapes'},
  'a-haircut':{focus:'Touch and sounds',
@@ -26752,7 +26749,7 @@ const RiverWorld=(()=>{
   let m=null,path=null,id=-1,water=null,tiles=[],props=[],garden=[],view=null,bloom=0;
   const s={t:3,wheel:0,spin:0,rip:[],bits:[],glad:0,color:1};
   const boat={d:-.2,x:-.2,y:.5,to:-.2,go:0,back:false,face:1,turn:1,z:0,zv:0,roll:0,rv:0,pop:1,power:0,bump:0,bv:0};
-  const frog={on:false,want:false,p:1,from:[0,0],to:[0,0],home:[0,0],squash:0,sv:0,blink:0,joy:0};
+  const frog={on:false,want:false,p:1,from:[0,0],to:[0,0],home:[0,0],squash:0,sv:0,blink:0,joy:0,hail:0};
   const still=()=>Play.reduced,R=RiverCourse;
   const row=k=>Math.floor(k/m.w)+.5,rand=(a=1,b=0)=>b+(a-b)*Math.random();
   function piece(k){
@@ -26764,7 +26761,7 @@ const RiverWorld=(()=>{
    const same=water&&id===next.id&&m===next.m;path=next.path;
    if(!same){
     const other=id!==next.id||!water;id=next.id;m=next.m;
-    if(other){water=R.water(m);tiles=m.cuts.map((_,k)=>piece(k));s.bits=[];s.rip=[];bloom=0;s.glad=0;boat.pop=1;boat.d=boat.to=-.2;frog.on=frog.want=next.captain;frog.p=1;size();place()}
+    if(other){water=R.water(m);tiles=m.cuts.map((_,k)=>piece(k));s.bits=[];s.rip=[];bloom=0;s.glad=0;boat.pop=1;boat.d=boat.to=-.2;frog.on=frog.want=next.captain;frog.p=1;frog.hail=next.captain?0:1.5;size();place()}
    }
    m.cuts.forEach((t,k)=>{const c=water.cells[k];if(R.ports[t].every(d=>d===R.side(c,0)||d===R.side(c,1)))return;turn(k,t,next.way||1)});
    s.color=next.color;s.bells=m.bells;s.mark=next.marked;s.ritual=next.mode===2;
@@ -26861,7 +26858,9 @@ const RiverWorld=(()=>{
     if(frog.dive&&a<.42&&frog.p>=.42){const q=frog.in?bank():[boat.x,boat.y];splash(q[0]-(frog.in?.1:-.2),frog.in?row(m.end)+.05:q[1]+.1,9)}
     if(frog.p>=1){frog.on=frog.want;frog.sv=-3;if(frog.want){boat.zv=1.25;boat.rv+=2.2;splash(boat.x,boat.y+.08,8,.9)}}
    }
-   frog.sv+=(-frog.squash*210-12*frog.sv)*dt;frog.squash+=frog.sv*dt;frog.joy=Math.max(0,frog.joy-dt)
+   frog.sv+=(-frog.squash*210-12*frog.sv)*dt;frog.squash+=frog.sv*dt;frog.joy=Math.max(0,frog.joy-dt);
+   // A moment after a river opens he hops twice where he stands, so it's easy to see who is waiting.
+   if(frog.hail>0){frog.hail-=dt;if(frog.hail<=0&&!frog.on&&!frog.want)frog.joy=1.05}
   }
   // ---- the picture
   const pile=[];let used=0;
@@ -27108,27 +27107,28 @@ const RiverWorld=(()=>{
 ;
 /* rivers.js */
 'use strict';
-// Turn the meadow until the water runs from the pond to the garden, then send
-// a boat after it. Tapping a piece turns it, and that is the whole game. Bells and
-// changed pieces are other ways to play. All four rivers stay as they are for this
-// one visit. Nothing is written down.
+// Froggy waits at the end of every river and would like a boat ride. Turn the pieces
+// until the water reaches him, send the boat, and then take him for the ride. Tapping
+// a piece turns it, and that is the whole game. Bells and changed pieces are other ways
+// to play. A river stays as it is until Next river comes around to it again. Nothing is written down.
 modules['little-rivers']=(opts={})=>{
  const R=RiverCourse,A=RiverArt;
  const noteNames=['Low D','F sharp','A','B','High D','No bell'];
  const papers=['Mint','Honey','Coral'];
  const actions=['Turn','Swap','Bells'];
- const family=!!opts.family;let round=0;
+ const family=!!opts.family;
  let tray=opts.tray??0,mode=opts.bells?2:0,tone=0,color=1,captain=false,touched=false,moved=false;
  let help=null,phase='ready',course=null,message='',m,disposed=false,marked=-1,backward=false,turn=-1;
  let frame=0,previous=0,time=0,lastNote=-1,progress=-.2,quietSail=false,moored=0;
- let blockFocus=0,pitchFocus=0,waved=false,borrowed=false;
+ let blockFocus=0,pitchFocus=0,rode=false,borrowed=false;
  let stage=null,world=null,plain=false,slow=0;
  const boards=R.routes.map((_,id)=>R.create(id)),cards=[];
  const instrument=k=>A.svg('-26 -26 52 52',k===5?'<path d="M-14-14L14 14M14-14L-14 14" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>':A.bell(k),'rvChime');
  const tileName=k=>'Row '+(Math.floor(k/m.w)+1)+', column '+(k%m.w+1);
  const clamp=(v,a,z)=>Math.max(a,Math.min(z,v)),part=s=>stage.querySelector(s);
  function choose(n){
-  tray=n;m=boards[n];moved=false;reset();mode=0;borrowed=false;
+  // Somebody is waiting at the end of each river, every time.
+  tray=n;m=boards[n];moved=captain=rode=false;reset();mode=0;borrowed=false;
   if(!touched&&!n&&!family)help=R.suggestion(m);
   blockFocus=help?.k??m.start;pitchFocus=tone;message=line()
  }
@@ -27139,10 +27139,9 @@ modules['little-rivers']=(opts={})=>{
  }
  function line(){
   if(mode===2)return 'Pick a bell. Then tap where it goes.';
-  if(course.finish)return 'The water reached the wheel. Let’s sail!';
+  if(course.finish)return captain?'The river is ready. Sail again!':'The river is ready. Press Sail!';
   if(mode===1)return 'Tap a piece to change its shape.';
-  if(family&&!moved)return round%2?'Trade places. Now the other one points.':'One of you points. The other one turns the piece.';
-  return 'Tap the pieces. Bring the water to the wheel.'
+  return moved?'Bring the river all the way to '+(captain?'the wheel.':'Froggy.'):'Help Froggy get a boat ride. Tap the pieces to make a river.'
  }
  function status(){
   return course.finish?'The current reaches the mill.':
@@ -27217,8 +27216,8 @@ modules['little-rivers']=(opts={})=>{
   const craft=plain?color+'|'+captain:'';const hull=el('rvHull');if((hull.dataset.face||'')!==craft){hull.dataset.face=craft;hull.innerHTML=plain?A.boat(color,captain):''}
   say(part('#rvLine'),message);
   const [next,go,step,hintB]=part('.rvActions').children,ready=!!course.finish&&!there;
-  const lost=[face(next,there&&course.finish,'on','Next river',!family),
-   face(go,true,travel?'flag':reverse?'back':'play',travel?'Skip':song?(walking?'Play on':reverse?'Play back':'Play tune'):walking?'Go on':reverse?'Sail back':there||phase==='rest'?'Sail again':'Sail',ready&&!travel),
+  const lost=[face(next,there&&course.finish,'on','Next river',rode),
+   face(go,true,travel?'flag':reverse?'back':'play',travel?'Skip':song?(walking?'Play on':reverse?'Play back':'Play tune'):walking?'Go on':reverse?'Sail back':there||phase==='rest'?'Sail again':'Sail',ready&&!travel||reverse&&!rode),
    face(step,Play.reduced&&!travel,'on','Step'),
    face(hintB,!course.finish&&!travel,'star',help?'Hide hint':'Hint')].some(Boolean);
   go.classList.toggle('ready',ready&&phase==='ready');
@@ -27283,10 +27282,10 @@ modules['little-rivers']=(opts={})=>{
   phase=course.finish?'arrived':'rest';quietSail=false;
   marked=-1;progress=backward?-.2:course.finish?course.length-.04:Math.max(-.2,course.length-.29);
   const notes=course.parts.filter(p=>m.bells[p.k]!==-1).length;
-  // Someone has been waiting by the garden for a lift.
-  const hops=course.finish&&!backward&&!captain&&!waved;if(hops)captain=waved=true;
-  message=course.finish?(backward?(captain?'Captain likes to look behind.':'Back by the flag.'):hops?'Captain was waiting for a ride. In he hops!':'The wheel is turning. The garden got its water!'):
-   (!course.parts.length?'The way in is on the left, by the red flag.':'A little pool. Turn the next piece.');
+  const hops=course.finish&&!backward&&!captain;if(hops)captain=true;
+  const first=backward&&!rode;if(backward)rode=true;
+  message=course.finish?(backward?(first?'Froggy got his boat ride!':'Back by the flag again.'):hops?'Froggy hops in! Now give him a ride.':'The wheel is turning, and the garden got its water.'):
+   (!course.parts.length?'The river starts on the left, by the red flag.':'The boat is stuck. Turn the next piece.');
   render();
   // The boat goes on down the stream. It will be waiting at Stillwater Pond.
   if(course.finish&&!backward){world?.arrive();visit.boat=color}
@@ -27348,7 +27347,7 @@ modules['little-rivers']=(opts={})=>{
   quietSail=Play.reduced&&mode===2;moored=progress;
   marked=-1;phase='sailing';
   if(Play.reduced&&!quietSail)return finish(true);
-  message=backward?'From the mill to the flag…':'Following the water…';render();
+  message=backward?'Froggy rides the river you made.':captain?'Off they go.':'Here comes the boat.';render();
   if(!quietSail)MeadowSound.note('water');
   tell(message);
   frame=requestAnimationFrame(tick)
@@ -27370,7 +27369,9 @@ modules['little-rivers']=(opts={})=>{
   if(c==='rvStep')return step();
   let k=+v,flag='',activeTone=-1,jump=null;const ran=course.parts.length;
   if(c==='rvPick'||c==='rvNext'){
-   k=c==='rvNext'?family?tray%3+1:(tray+1)%boards.length:k;if(!boards[k])return;if(c==='rvNext')round++;
+   k=c==='rvNext'?family?tray%3+1:(tray+1)%boards.length:k;if(!boards[k])return;
+   // Around again, there is a river to make again. Its bells stay where they were put.
+   if(c==='rvNext'&&R.trace(boards[k]).finish)boards[k].cuts=R.create(k).cuts;
    choose(k);if(event?.detail===0)jump='#rv'+blockFocus
   }
   else if(c==='rvPaper'){color=k;MeadowSound.note('paper');message=papers[k]+' paper.'}
@@ -28144,9 +28145,9 @@ const MeadowField=(()=>{
 ;
 /* lead-fish.js */
 'use strict';
-/* Lead the Fish. One of you lays down arrows. The other one swims the fish and does exactly what the arrows
-   say, even when they say to swim into a rock. Then you fix that one arrow and keep going.
-   Only the fish moves, and only when somebody moves it. Nothing is timed, scored or saved. */
+/* Lead the Fish. Every arrow lands on the water, so together they make a path. Swim sends the fish along it,
+   exactly as it is laid, even into a rock. Then the fish waits right there for more arrows.
+   Only the fish moves, and only when somebody sends it. Nothing is timed, scored or saved. */
 const Ponds=(()=>{
  const {C,E,R,Pt,L,G}=StoryArt.kit;
  // F is the fish, H is home under the big leaf, R is a rock, s is a little fish who wants to come along.
@@ -28168,6 +28169,8 @@ const Ponds=(()=>{
  }
  // Where one arrow leads. -1 is the bank.
  function ahead(p,k,d){const x=k%p.n+steps[d][0],y=Math.floor(k/p.n)+steps[d][1];return x<0||y<0||x>=p.n||y>=p.n?-1:y*p.n+x}
+ // The square under a point of the drawing. -1 is the bank.
+ function over(p,x,y){const c=side/p.n,a=Math.floor((x-edge)/c),z=Math.floor((y-edge)/c);return a<0||z<0||a>=p.n||z>=p.n?-1:z*p.n+a}
  // The shortest way home from here with everybody along, or null when a rock has closed the pond.
  function solve(p,from=p.start,left=p.little){
   const key=(k,l)=>k+'|'+l.join(),seen=new Set([key(from,left)]),line=[[from,left,[]]];
@@ -28214,191 +28217,235 @@ const Ponds=(()=>{
    Array.from({length:p.n*p.n},(_,k)=>{const [x,y]=at(p,k);return R(x-c/2+4,y-c/2+4,c-8,c-8,c*.2,'#ffffff','opacity=".3"')}).join('')+
    reeds(38,560,.82)+reeds(566,86,.74,-1)+lily(560,556,19,70)+lily(40,58,15,200)
  }
- const rocks=p=>[...p.rocks].map(k=>{const [x,y]=at(p,k);return rock(x,y,cell(p)/100,k)}).join('');
+ const rocks=p=>[...p.rocks].map(k=>{const [x,y]=at(p,k);return '<g class="lfRock" data-rock="'+k+'">'+rock(x,y,cell(p)/100,k)+'</g>'}).join('');
  const place=(p,k,size=1)=>{const [x,y]=at(p,k);return 'transform:translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+(cell(p)/100*size).toFixed(3)+')'};
- // A small picture of a whole pond, for covers and for choosing one.
- function still(p,turn=0,trail=[]){
-  const c=cell(p),[x,y]=at(p,p.start),[hx,hy]=at(p,p.home);
-  return pond(p)+trail.map(([k,d])=>{const [tx,ty]=at(p,k);return G(tick,'transform="translate('+tx+' '+ty+') rotate('+(d*90)+') scale('+c/100+')"')}).join('')+rocks(p)+
-   p.little.map(k=>{const [a,b]=at(p,k);return G(fish(1),'transform="translate('+a+' '+b+') scale('+c/100*.62+')"')}).join('')+
-   G(fish(),'transform="translate('+x+' '+y+') rotate('+turn+') scale('+c/100+')"')+home(hx,hy,c/100)
+ // The arrows on the water. way is every square they lead through, starting under the fish.
+ // A leaf or a little fish on the way gets a ring, because it would hide an arrow.
+ function path(p,way,turns,{rings=[],bad=false,fresh=false}={}){
+  const c=cell(p)/100,dots=way.map(k=>at(p,k).map(v=>v.toFixed(1)).join(' '));
+  return way.length<2?'':L('M'+dots.join('L'),bad?'#f3c9bb':'#fff',32*c,bad?'':'opacity=".7"')+
+   way.slice(1).map((k,i)=>{const [x,y]=at(p,k),end=k===p.home;
+    return G(end||rings.includes(k)?C(0,0,end?55:39,'none','stroke="#fff" stroke-width="7"'):L('M-13 8 0-7 13 8',bad?'#b4452f':'#24666b',8),'transform="translate('+x+' '+y+') rotate('+turns[i]*90+') scale('+c+')"'+(fresh&&i===way.length-2?' class="lfFresh"':''))}).join('')
  }
- const tick=L('M-13 9 0-6 13 9','#5f8f96',7);
- return {maps,read,solve,ahead,names,at,cell,pond,rocks,fish,home,place,still,tick}
+ return {maps,read,solve,ahead,names,at,cell,pond,rocks,fish,home,place,over,path}
 })();
-Play.icons.lfBack='<path fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" d="M15 9 6 18l9 9M7 18h21a11 11 0 0 1 0 22h-9"/>';
 Play.icons.lfUp='<path fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="M24 41V9M10 23 24 8l14 15"/>';
 modules['lead-the-fish']=(opts={})=>{
- const P=Ponds,most=12,last=P.maps.length-1;
- // two: one of you lays arrows and the other one swims. Otherwise the fish swims by itself.
- let two=opts.self?0:1,path=0,k=opts.pond||0,p=null,custom=false,stage='plan',news='';
- let plan=[],bad=false,at=0,turn=0,left=[],along=[],been=[],moving=false,disposed=false;
- let draft={n:5,rocks:new Set(),little:[],start:20,home:4},tool='rock';
- const q=s=>document.querySelector('.lfGame '+s);
- const arrow=(d,cls='')=>'<svg class="lfArrow '+cls+'" viewBox="0 0 48 48" style="rotate:'+d*90+'deg" aria-hidden="true">'+Play.icons.lfUp+'</svg>';
- const guide=()=>path||!custom&&k<2;
+ const P=Ponds,last=P.maps.length-1,most=12,cap=s=>s.replace(/^./,c=>c.toUpperCase());
+ const empty=()=>({n:5,rocks:new Set(),little:[],start:20,home:4});
+ // see: the arrows lie on the water. Without it they wait in a row, and the path is only in your head.
+ let see=opts.picture?0:1,k=opts.pond||0,p=null,custom=false,stage='plan',news=null,swims=0;
+ let plan=[],at=0,turn=0,left=[],along=[],been=[],moving=false,bump=false,disposed=false,drag=null;
+ let draft=empty(),tool='rock';
+ const q=s=>document.querySelector('.fishGame '+s);
+ const arrow=d=>'<svg class="lfArrow" viewBox="0 0 48 48" style="rotate:'+d*90+'deg" aria-hidden="true">'+Play.icons.lfUp+'</svg>';
+ // Each pond brings one new thing, and one line says what it is.
+ const lines=[
+  ['Help the fish get home.','Tap the arrows to make a path to the big leaf.'],
+  ['Help the fish get home.','This path has a turn in it.'],
+  ['Go around the rock.','There’s more than one way.'],
+  ['Pick up the little fish, too.','Swim over it, and it comes along.']];
  function open(n,own){
   custom=!!own;if(!own)k=n;
   p=own?{...own,rocks:new Set(own.rocks),little:[...own.little]}:P.read(P.maps[k]);
   begin()
  }
- function begin(){
-  clearTasks();moving=false;plan=[];bad=false;at=p.start;left=[...p.little];along=[];been=[];stage='plan';news='';
-  turn=[-90,0,90,180][P.solve(p)?.[0]??1];render()
+ function settleIn(){
+  plan=[];at=p.start;left=[...p.little];along=[];been=[];
+  // The fish looks at home.
+  const [x,y]=P.at(p,at),[a,z]=P.at(p,p.home);turn=Math.round(Math.atan2(z-y,a-x)*180/Math.PI)
  }
+ function begin(){clearTasks();moving=bump=false;drag=null;stage='plan';news=null;settleIn();render()}
+ // Every square the arrows lead through, starting under the fish. An arrow at the bank leads nowhere.
+ function path(){const way=[at];for(const d of plan){const to=P.ahead(p,way[way.length-1],d);if(to<0)break;way.push(to)}return way}
+ const end=()=>{const way=path();return way[way.length-1]};
+ const ready=()=>{const way=path();return way.length>1&&way.length===plan.length+1&&end()===p.home&&!way.some(x=>p.rocks.has(x))&&left.every(x=>way.includes(x))};
+ /* ---- the picture ---- */
  const swimmer=(id,where,size,little,spin)=>'<g class="lfFish" data-fish="'+id+'" style="'+P.place(p,where,size)+'"><g class="lfTurn" style="rotate:'+spin+'deg">'+P.fish(little)+'</g></g>';
  function water(){
   const [hx,hy]=P.at(p,p.home);
-  return '<svg class="lfWater" viewBox="0 0 600 600" aria-hidden="true">'+P.pond(p)+'<g class="lfTrail"></g>'+P.rocks(p)+p.little.map((x,i)=>swimmer(i+1,x,.62,1,i%2?200:-20)).join('')+swimmer(0,at,1,0,turn)+P.home(hx,hy,P.cell(p)/100)+'</svg>'
+  return '<svg class="lfWater" viewBox="0 0 600 600" role="img" aria-label="'+picture()+'">'+P.pond(p)+P.rocks(p)+'<g class="lfTrail"></g>'+p.little.map((x,i)=>swimmer(i+1,x,.62,1,i%2?200:-20)).join('')+swimmer(0,at,1,0,turn)+P.home(hx,hy,P.cell(p)/100)+'</svg>'
+ }
+ const square=x=>'row '+(Math.floor(x/p.n)+1)+', column '+(x%p.n+1);
+ function picture(){
+  const each=(name,l)=>l.length?' '+name+(l.length>1?'s in ':' in ')+l.map(square).join('; ')+'.':'';
+  return 'A pond, '+p.n+' by '+p.n+'. The fish is in '+square(at)+'. Home is in '+square(p.home)+'.'+each('Rock',[...p.rocks])+(left.length?' Little fish in '+left.map(square).join('; ')+'.':'')
  }
  function what(x){return x===at?'the fish':x===p.home?'home':p.rocks.has(x)?'a rock':left.includes(x)?'a little fish':'water'}
- function squares(){
-  return '<div class="lfGrid" style="--n:'+p.n+'">'+range(p.n*p.n).map(x=>b(stage==='build'?'fPut':'fStep','','lfSquare',x,'aria-label="Row '+(Math.floor(x/p.n)+1)+', column '+(x%p.n+1)+', '+what(x)+'"')).join('')+'</div>'
- }
+ const squares=()=>'<div class="lfGrid" style="--n:'+p.n+'">'+range(p.n*p.n).map(x=>b('fPut','','lfSquare',x,'aria-label="'+cap(square(x))+', '+what(x)+'"')).join('')+'</div>';
+ /* ---- the words ---- */
  const line=(big,small='')=>'<div class="lfSay"><h2>'+big+'</h2>'+(small?'<p class="hint">'+small+'</p>':'')+'</div>';
  function words(){
   if(news)return news;
-  if(stage==='swim')return two?['Read each arrow out loud.','The other one taps where the fish goes.']:['Here it goes.'];
+  if(stage==='swim')return ['Here it goes.'];
   if(stage==='home')return [p.little.length?'Everyone’s home!':'Home!',!custom&&k===last?'That was the last pond. You can make your own.':''];
-  if(custom)return ['Hand it over.','Someone else leads the fish home.'];
-  if(!k)return ['Lead the fish home.',two?'Lay down arrows. Then the other one swims it.':'Lay down arrows. Home is under the big leaf.'];
-  return [two?'Trade places.':'Lead the fish home.',p.little.length?'Pick up the little fish on the way.':two?'Now the other one lays the arrows.':'']
+  const many=p.little.length,own=custom?['Your pond is ready.','Who can help the fish get home?']:
+   !see&&!swims?['Picture the path in your head.','Put the arrows in a row, then press Swim.']:
+   lines[k]||[many?'Pick up '+(many>2?'all the':many>1?'both':'the')+' little fish, too.':'Help the fish get home.'];
+  // The first time a path is finished, the next step gets the line to itself.
+  return see&&!swims&&ready()?[own[0],'Now press Swim.']:own
  }
- const strip=()=>'<ol class="lfStrip'+(plan.length>6?' long':'')+'" aria-label="Your arrows">'+(plan.length?plan.map((d,i)=>'<li>'+b('fPick',arrow(d),'lfChip'+(i===0&&stage==='swim'?' now':'')+(i===0&&bad?' bad':''),i,'aria-label="Arrow '+(i+1)+', '+P.names[d]+(stage==='swim'?'':'. Take it out')+'"'+(stage==='swim'?' disabled':''))+'</li>').join(''):'<li class="lfNone">Your arrows go here.</li>')+'</ol>';
+ const strip=()=>'<ol class="lfStrip'+(plan.length>6?' long':'')+'" aria-label="Your arrows">'+(plan.length?plan.map((d,i)=>'<li class="lfChip'+(i||stage!=='swim'?'':bump?' bad':' now')+'" aria-label="'+cap(P.names[d])+'">'+arrow(d)+'</li>').join(''):'<li class="lfNone">Your arrows go here.</li>')+'</ol>';
+ const mate='<svg class="lfMate" viewBox="-64 -30 104 60" aria-hidden="true">'+P.fish()+'</svg>';
+ function deck(){
+  const busy=stage==='swim',off=busy?'aria-disabled="true"':'';
+  return '<div class="lfDeck'+(busy?' busy':'')+'"><div class="lfPad" role="group" aria-label="Arrows">'+
+   [0,3,2,1].map(d=>b('fArrow',arrow(d),'lfKey lfTo'+d,d,'aria-label="'+cap(P.names[d])+'" '+off+(!see&&plan.length>=most&&!busy?' disabled':''))).join('')+'</div><div class="lfSend">'+
+   b('fGo',mate+'<span>Swim</span>','primary lfSwim','',off||(plan.length?'':'disabled'))+b('fBack','Undo','text','','aria-label="Undo the last arrow"'+(plan.length&&!busy?'':' disabled'))+'</div></div>'
+ }
  function panel(){
   const foot='<div class="lfFoot"><span>'+(custom||stage==='build'?'Your own pond':'Pond '+(k+1)+' of '+P.maps.length)+'</span>'+waysButton()+'</div>';
-  if(stage==='build')return line(news?news[0]:'Make a pond for someone to solve.','Pick one, then tap a square.')+
-   '<div class="lfTools" role="group" aria-label="What to put in">'+[['rock','Rock',G2('rock')],['little','Little fish',G2('little')],['fish','Fish',G2('fish')],['home','Home',G2('home')]].map(([id,name,art])=>b('fTool',art+'<span>'+name+'</span>','lfTool',id,'aria-pressed="'+(tool===id)+'"')).join('')+'</div>'+
+  if(stage==='build')return line(news?news[0]:'Make your own pond.','Pick one, then tap the water to put it there.')+
+   '<div class="lfTools" role="group" aria-label="What to put in">'+[['rock','Rock'],['little','Little fish'],['fish','Fish'],['home','Home']].map(([id,name])=>b('fTool',sample(id)+'<span>'+name+'</span>','lfTool',id,'aria-pressed="'+(tool===id)+'"')).join('')+'</div>'+
    row(b('fUse','Play it','primary'),b('fWipe','Clear','text'))+foot;
-  const say=words();
-  if(stage==='home')return line(...say)+row(custom?b('fEdit','Change this pond','primary'):k===last?b('fBuild','Make a pond','primary'):b('fNext','Next pond','primary'),b('fAgain','Play this one again','text'))+foot;
-  if(stage==='swim')return line(...say)+strip()+(two?'<div class="lfNow">'+arrow(plan[0]??1)+'<strong>'+(P.names[plan[0]]||'').replace(/^./,c=>c.toUpperCase())+'</strong></div>'+row(b('fStop','Change the arrows','text')):'<div class="lfNow quiet"></div>')+foot;
-  return line(...say)+strip()+'<div class="lfKeys" role="group" aria-label="Arrows">'+[3,0,2,1].map(d=>b('fArrow',arrow(d),'lfKey',d,'aria-label="'+P.names[d].replace(/^./,c=>c.toUpperCase())+'"'+(plan.length>=most&&!bad?' disabled':''))).join('')+b('fBack',icon('lfBack'),'lfKey lfUndo','','aria-label="Take back the last arrow"'+(plan.length?'':' disabled'))+'</div>'+
-   row(b('fGo',two?'Ready':'Go','primary',''  ,plan.length&&!bad?'':'disabled'))+foot
+  if(stage==='home')return line(...words())+'<div class="lfDeck lfDone">'+row(custom?b('fEdit','Change this pond','primary'):k===last?b('fBuild','Make a pond','primary'):b('fNext','Next pond','primary'),
+   !custom&&k===last?b('fPond','Start over','text',0):b('fAgain','Play it again','text'))+'</div>'+foot;
+  return line(...words())+(see?'':strip())+deck()+foot
  }
  // The little drawings on the builder's buttons.
- function G2(id){
+ function sample(id){
   const inner=id==='rock'?P.rocks({n:1,rocks:new Set([0])}):id==='home'?P.home(300,300,4.5):'<g transform="translate('+(id==='fish'?330:320)+' 300) scale('+(id==='fish'?5.4:3.9)+')">'+P.fish(id==='little')+'</g>';
   return '<svg viewBox="'+(id==='rock'?'40 40 520 520':'30 30 540 540')+'" aria-hidden="true">'+inner+'</svg>'
  }
  function render(){
   if(disposed)return;
-  draw('<section class="lfGame" data-stage="'+stage+'"><div class="lfPond">'+water()+squares()+'</div><div class="lfPanel" tabindex="-1"></div></section>');
+  draw('<section class="lfGame fishGame"><div class="lfPond">'+water()+(stage==='build'?squares():'')+'</div><div class="lfPanel" tabindex="-1"></div></section>');
+  const pond=q('.lfPond');
+  if(pond&&stage!=='build'){pond.addEventListener('pointerdown',down);pond.addEventListener('pointermove',move);pond.addEventListener('pointerup',up);pond.addEventListener('pointercancel',()=>{drag=null})}
   update()
  }
- function update(){
-  const game=q('.lfPanel')?.closest('.lfGame')||document.querySelector('.lfGame');if(!game)return;
-  game.dataset.stage=stage;
+ function update(fresh){
+  const game=document.querySelector('.fishGame');if(!game)return;
+  game.dataset.stage=stage;game.dataset.way=see?'see':'picture';
   preserve(game.querySelector('.lfPanel'),panel());
-  // Squares are for the person who swims, and for making a pond. The rest of the time the pond is only a picture.
-  const grid=game.querySelector('.lfGrid'),live=stage==='build'||stage==='swim'&&two;
-  grid.toggleAttribute('inert',!live);
-  const near=stage==='swim'&&two?range(4).map(d=>P.ahead(p,at,d)):[];
-  [...grid.children].forEach((n,x)=>{n.classList.toggle('near',near.includes(x));n.tabIndex=stage==='swim'&&!near.includes(x)?-1:0;n.setAttribute('aria-label',n.getAttribute('aria-label').replace(/[^,]*$/,' '+what(x)))});
-  trail()
+  game.querySelector('.lfWater').setAttribute('aria-label',picture());trail(fresh)
  }
- // On the first two ponds, and whenever somebody asks for it, the water shows where the arrows lead.
- function trail(){
-  const g=q('.lfTrail');if(!g)return;
-  let x=at,out='';
-  if(guide()&&stage!=='build'&&stage!=='home')for(const d of plan){
-   const to=P.ahead(p,x,d);if(to<0||p.rocks.has(to))break;
-   const [tx,ty]=P.at(p,to);out+='<g transform="translate('+tx+' '+ty+') rotate('+d*90+') scale('+P.cell(p)/100+')">'+P.tick+'</g>';x=to
-  }
-  g.innerHTML=out
+ function trail(fresh){
+  const g=q('.lfTrail');if(g)g.innerHTML=see&&['plan','swim'].includes(stage)&&plan.length?P.path(p,path(),plan,{rings:left,bad:bump,fresh}):''
  }
  function float(id,where,size,spin){
-  const g=document.querySelector('.lfGame [data-fish="'+id+'"]');if(!g)return;
+  const g=q('[data-fish="'+id+'"]');if(!g)return;
   if(!Play.reduced){g.classList.remove('go');g.getBoundingClientRect();g.classList.add('go')}
   g.setAttribute('style',P.place(p,where,size));if(spin!==undefined)g.firstElementChild.style.rotate=spin+'deg'
  }
  function tuck(id,dx,dy,size,spin){
-  const g=document.querySelector('.lfGame [data-fish="'+id+'"]'),[x,y]=P.at(p,p.home),c=P.cell(p);if(!g)return;
+  const g=q('[data-fish="'+id+'"]'),[x,y]=P.at(p,p.home),c=P.cell(p);if(!g)return;
   g.style.transform='translate('+(x+dx*c).toFixed(1)+'px,'+(y+dy*c).toFixed(1)+'px) scale('+(c/100*size).toFixed(3)+')';g.firstElementChild.style.rotate=spin+'deg'
  }
  function face(d){const want=[-90,0,90,180][d];turn+=((want-turn+540)%360+360)%360-180}
+ // The arrows are where to look next.
+ function nudge(){const n=q('.lfPad');if(!n)return;n.classList.remove('nudge');n.getBoundingClientRect();n.classList.add('nudge')}
  const drop=(n,v)=>{if(typeof MeadowSound!=='undefined')note(n,v)};
+ /* ---- laying the path ---- */
+ function lay(d){
+  if(stage!=='plan'||moving)return;
+  if(see&&P.ahead(p,end(),d)<0){news=['That’s the edge of the pond.','Pick a different arrow.'];update();tell(news.join(' '));return}
+  if(plan.length>=(see?30:most)){news=['That’s a long path!','Press Swim to see where it goes.'];update();tell(news.join(' '));return}
+  plan.push(d);news=null;
+  // The fish turns to the first arrow, ready to go.
+  if(see&&plan.length===1){face(d);float(0,at,1,turn)}
+  drop(2+d%3,.1);update(true);tell(cap(P.names[d])+'. '+(see&&ready()?'The path goes all the way home.':plan.length+(plan.length===1?' arrow.':' arrows.')))
+ }
+ // Drawing with a finger. The next square over is one more arrow. A square already on the path cuts it back to there.
+ function reach(x){
+  const way=path(),i=way.lastIndexOf(x);
+  if(i>=0){if(i<plan.length){plan.length=i;news=null;drop(1,.08);update()}return true}
+  const d=range(4).find(d=>P.ahead(p,way[way.length-1],d)===x);
+  if(d===undefined)return false;
+  lay(d);return true
+ }
+ const spot=e=>{const r=q('.lfWater').getBoundingClientRect(),u=600/r.width;return P.over(p,(e.clientX-r.left)*u,(e.clientY-r.top)*u)};
+ // A quick finger skips squares. Go through them one at a time, around a rock where there is a choice.
+ function between(a,z){
+  const way=[];
+  while(a!==z){
+   const x=z%p.n-a%p.n,y=Math.floor(z/p.n)-Math.floor(a/p.n),over=a+Math.sign(x),down=a+Math.sign(y)*p.n;
+   a=!y||x&&(Math.abs(x)>=Math.abs(y)?!p.rocks.has(over)||p.rocks.has(down):p.rocks.has(down)&&!p.rocks.has(over))?over:down;way.push(a)
+  }
+  return way
+ }
+ function down(e){
+  if(disposed||e.button>0||stage!=='plan'||moving||drag)return;
+  const x=spot(e);if(x<0)return;
+  if(!see){nudge();return}
+  drag={id:e.pointerId,from:x,last:x,far:false};
+  try{e.currentTarget.setPointerCapture(e.pointerId)}catch{}
+  if(x!==at&&x!==end()&&!reach(x))nudge()
+ }
+ function move(e){
+  if(!drag||e.pointerId!==drag.id||stage!=='plan')return;
+  const x=spot(e);if(x<0||x===drag.last)return;
+  // From the fish, a drag draws a new path.
+  if(!drag.far&&drag.from===at)plan=[];
+  drag.far=true;between(drag.last,x).forEach(reach);drag.last=x
+ }
+ function up(e){
+  if(!drag||e.pointerId!==drag.id)return;
+  const d=drag;drag=null;
+  // A tap on the fish sends it off, if there is somewhere to go.
+  if(d.from===at&&!d.far&&stage==='plan'){if(plan.length)act('fGo');else{float(0,at,1,turn);nudge()}}
+ }
+ /* ---- swimming ---- */
  // One step, exactly as the arrow says.
  function swim(){
-  const d=plan[0],to=P.ahead(p,at,d);
-  if(d===undefined)return;
+  const d=plan[0];if(d===undefined)return;
+  const to=P.ahead(p,at,d);
   face(d);moving=true;
   if(to<0||p.rocks.has(to)){
-   // Bump. The fish goes nowhere and that one arrow waits to be changed.
-   const [x,y]=P.at(p,at),reach=P.cell(p)*.2,g=q('[data-fish="0"]');
-   float(0,at,1,turn);
-   if(g&&!Play.reduced){g.style.transform='translate('+(x+[0,1,0,-1][d]*reach).toFixed(1)+'px,'+(y+[-1,0,1,0][d]*reach).toFixed(1)+'px) scale('+(P.cell(p)/100).toFixed(3)+')'}
+   // Bump. The fish goes nowhere, and the rest of the path washes away.
+   const [x,y]=P.at(p,at),far=P.cell(p)*.2,g=q('[data-fish="0"]');
+   plan=[d];bump=true;update();float(0,at,1,turn);
+   if(g&&!Play.reduced){g.style.transform='translate('+(x+[0,1,0,-1][d]*far).toFixed(1)+'px,'+(y+[-1,0,1,0][d]*far).toFixed(1)+'px) scale('+(P.cell(p)/100).toFixed(3)+')';q('[data-rock="'+to+'"]')?.classList.add('hit')}
    drop(0,.3);
-   wait(()=>{float(0,at,1,turn);moving=false;bad=true;stage='plan';news=['Bump!',(to<0?'That’s the edge of the pond.':'There’s a rock in the way.')+' Pick a different arrow.'];update();tell(news.join(' '))},Play.reduced?60:420);
+   wait(()=>{float(0,at,1,turn);moving=bump=false;plan=[];stage='plan';news=['Bump!',(to<0?'That’s the edge of the pond.':'There’s a rock.')+' Try another way from here.'];q('.hit')?.classList.remove('hit');update();tell(news.join(' '))},640);
    return
   }
-  been.push([at,turn]);at=to;plan.shift();
+  been.push([at,turn]);at=to;
   const got=left.indexOf(to);
   float(0,at,1,turn);drop(1+Math.min(4,been.length%5),.22);
   // The little ones swim along behind, each one square back.
   along.forEach((id,i)=>{const spot=been[been.length-1-i];if(spot)float(id,spot[0],.62,spot[1])});
   if(got>=0){along.push(p.little.indexOf(to)+1);left.splice(got,1)}
-  wait(settle,Play.reduced?80:two?430:640)
+  // The arrow is used up once the fish is on it.
+  wait(()=>{plan.shift();arrive()},Play.reduced?420:560)
  }
- function settle(){
+ function arrive(){
   moving=false;
   if(at===p.home&&!left.length){
    // Everybody tucks in under the leaf and looks out.
-   turn=90+Math.round((turn-90)/360)*360;tuck(0,0,.34,1,turn);along.forEach((id,i)=>tuck(id,i%2?-.3:.3,.33,.62,90+(i%2?24:-24)));plan=[];stage='home';news='';update();
+   turn=90+Math.round((turn-90)/360)*360;tuck(0,0,.34,1,turn);along.forEach((id,i)=>tuck(id,i%2?-.3:.3,.33,.62,90+(i%2?24:-24)));plan=[];stage='home';news=null;update();
    if(Play.sound){note(1,.4);wait(()=>note(3,.5),170);wait(()=>note(5,.7),340)}
    tell(words().join(' '));return
   }
   if(!plan.length){
-   stage='plan';news=at===p.home?['The little fish is still out there.','Add more arrows to go and get it.']:['Not home yet.','Add more arrows from here.'];update();tell(news.join(' '));return
+   stage='plan';news=at===p.home?['A little fish is still out there.','Add more arrows to go and get it.']:['Not home yet.','Add more arrows from here.'];update();tell(news.join(' '));return
   }
-  update();
-  const to=P.ahead(p,at,plan[0]);
-  if(!two)swim();
-  else if(to<0)wait(swim,500);
-  else tell(P.names[plan[0]])
+  update();swim()
  }
  function act(c,v){
-  if(c==='fArrow'){
-   if(stage!=='plan'||moving)return;
-   if(bad){plan[0]=+v;bad=false;news=''}else if(plan.length<most){plan.push(+v);if(news)news=''}
-   drop(2+(+v%3),.1);update();tell(P.names[+v]+'. '+plan.length+(plan.length===1?' arrow.':' arrows.'));return
-  }
-  if(c==='fPick'||c==='fBack'){
-   if(stage!=='plan'||moving||!plan.length)return;
-   const i=c==='fBack'?plan.length-1:+v;plan.splice(i,1);if(i===0)bad=false;news='';update();return
-  }
+  if(c==='fArrow')return lay(+v);
+  if(c==='fBack'){if(stage!=='plan'||!plan.length)return;plan.pop();news=null;drop(1,.08);update();tell(plan.length?plan.length+(plan.length===1?' arrow.':' arrows.'):'No arrows.');return}
   if(c==='fGo'){
-   if(stage!=='plan'||moving||!plan.length||bad)return;
-   stage='swim';news='';update();
-   if(!two)return wait(swim,Play.reduced?60:380);
-   tell(words().join(' ')+' '+P.names[plan[0]]);
-   if(P.ahead(p,at,plan[0])<0)wait(swim,600);
-   return
+   if(stage!=='plan'||moving||!plan.length)return;
+   stage='swim';news=null;swims++;drag=null;update();tell('Here it goes.');wait(swim,Play.reduced?60:300);return
   }
-  if(c==='fStep'){
-   if(stage!=='swim'||!two||moving)return;
-   const to=P.ahead(p,at,plan[0]);
-   if(+v===to)return swim();
-   if(+v===at)return;
-   const chip=q('.lfNow');chip?.classList.remove('shake');void chip?.offsetWidth;chip?.classList.add('shake');
-   tell('The arrow says '+P.names[plan[0]]+'.');return
-  }
-  if(c==='fStop'){if(moving)return;clearTasks();stage='plan';news='';update();return}
   if(c==='fNext')return open(Math.min(last,k+1));
   if(c==='fAgain')return begin();
   if(c==='fPond')return open(+v);
-  if(c==='fWho'){two=+v;clearTasks();moving=false;if(stage==='swim')stage='plan';float(0,at,1,turn);update();return}
-  if(c==='fPath'){path=+v;trail();return}
-  if(c==='fBuild'||c==='fEdit'){clearTasks();moving=false;p=draft;stage='build';news='';at=draft.start;left=[...draft.little];along=[];been=[];plan=[];turn=0;render();return}
-  if(c==='fTool'){tool=v;update();return}
-  if(c==='fWipe'){draft={n:5,rocks:new Set(),little:[],start:20,home:4};act('fBuild');return}
+  if(c==='fWay'){
+   if(v==='make'){if(stage!=='build')act('fBuild');return}
+   see=+(v==='see');swims=0;return open(k)
+  }
+  if(c==='fBuild'||c==='fEdit'){clearTasks();moving=bump=false;p=draft;stage='build';news=null;settleIn();render();return}
+  if(c==='fTool'){tool=v;news=null;update();return}
+  if(c==='fWipe'){draft=empty();act('fBuild');return}
   if(c==='fPut'){
    const x=+v,free=x!==draft.start&&x!==draft.home,out=()=>{draft.rocks.delete(x);draft.little=draft.little.filter(z=>z!==x)};
    if(tool==='rock'&&free){const had=draft.rocks.has(x);out();if(!had)draft.rocks.add(x)}
    if(tool==='little'&&free){const had=draft.little.includes(x);out();if(!had)draft.little=[...draft.little,x].slice(-3)}
    if(tool==='fish'&&x!==draft.home){out();draft.start=x}
    if(tool==='home'&&x!==draft.start){out();draft.home=x}
-   news='';at=draft.start;left=[...draft.little];p=draft;drop(2,.1);
+   news=null;p=draft;settleIn();drop(2,.1);
    const here=document.activeElement?.dataset?.v;render();
    if(here===v)document.querySelector('.lfSquare[data-v="'+v+'"]')?.focus({preventScroll:true});return
   }
@@ -28408,35 +28455,32 @@ modules['lead-the-fish']=(opts={})=>{
   }
  }
  function key(e){
-  const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key);
+  const d=['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(e.key),n=document.activeElement;
   if(stage==='build'){
-   const from=+document.activeElement?.dataset?.v;
-   if(d>=0&&document.activeElement?.classList.contains('lfSquare')){e.preventDefault();const to=P.ahead(p,from,d);if(to>=0)document.querySelector('.lfSquare[data-v="'+to+'"]')?.focus()}
+   if(d>=0&&n?.classList.contains('lfSquare')){e.preventDefault();const to=P.ahead(p,+n.dataset.v,d);if(to>=0)document.querySelector('.lfSquare[data-v="'+to+'"]')?.focus()}
    return
   }
-  if(d>=0){e.preventDefault();if(stage==='plan')act('fArrow',d);else if(stage==='swim'&&two&&!moving){const to=P.ahead(p,at,d);act('fStep',to<0?at:to)}return}
+  if(d>=0){e.preventDefault();lay(d);return}
   if(e.key==='Backspace'){e.preventDefault();act('fBack')}
+  // With nothing else picked, Enter does the next thing.
+  if(e.key==='Enter'&&!n?.closest?.('button,a')){e.preventDefault();if(stage==='plan')act('fGo');else if(stage==='home')q('.primary')?.click()}
  }
  function next(){
   if(stage==='home')return '.lfPanel .primary';
-  if(stage==='swim'&&two)return '.lfSquare[data-v="'+P.ahead(p,at,plan[0])+'"]';
-  if(stage!=='plan'||bad)return null;
-  let x=at,rest=left;for(const d of plan){const to=P.ahead(p,x,d);if(to<0||p.rocks.has(to))return null;x=to;rest=rest.filter(z=>z!==to)}
-  if(x===p.home&&!rest.length)return '[data-c=fGo]';
+  if(stage!=='plan')return null;
+  if(ready())return '[data-c=fGo]';
   // Only the first pond shows which arrow. After that, working it out is the game.
-  const way=P.solve(p,x,rest);return !k&&!custom&&way?'[data-c=fArrow][data-v="'+way[0]+'"]':null
+  if(k||custom||!see||path().some(x=>p.rocks.has(x)))return null;
+  const way=P.solve(p,end(),left.filter(x=>!path().includes(x)));return way?.length?'[data-c=fArrow][data-v="'+way[0]+'"]':null
  }
- const small=m=>'<svg class="lfMini" viewBox="0 0 600 600" aria-hidden="true">'+P.still(P.read(m))+'</svg>';
- p=P.read(P.maps[k]);at=p.start;left=[...p.little];turn=[-90,0,90,180][P.solve(p)[0]];
+ p=P.read(P.maps[k]);settleIn();
  return {render,act,key,next,
   hasWork:()=>stage==='build'&&(draft.rocks.size>0||draft.little.length>0)||custom,
   ways:()=>[
-   ['How do you want to play?','fWho',[[1,'One lays arrows, one swims'],[0,'The fish swims by itself']],two],
-   ['Where the arrows lead','fPath',[[0,'Work it out'],[1,'Show it on the water']],path],
-   ['Your own','fBuild',[['','Make a pond']]],
-   ['Which pond?','fPond',P.maps.map((m,i)=>[i,'Pond '+(i+1),small(m)])]
+   ['How do you want to play?','fWay',[['see','See the path','','Your arrows show on the water.'],['picture','Picture the path','','Your arrows wait in a row. Good for older kids.'],['make','Make a pond','','You decide where the rocks go.']],custom||stage==='build'?'make':see?'see':'picture'],
+   ['Which pond?','fPond',P.maps.map((m,i)=>[i,i+1])]
   ],
-  onPause(){},onResume(){},dispose(){disposed=true;clearTasks()}}
+  onPause(){drag=null},onResume(){},dispose(){disposed=true;clearTasks()}}
 };
 
 ;
@@ -29098,10 +29142,9 @@ modules['same-question']=(opts={})=>{
 ;
 /* build-it.js */
 'use strict';
-/* Build It. One of you looks at a picture made of paper shapes and says how to build it. The other one builds it.
-   Then both pictures lie side by side, and you trade places.
-   You can also build while you both look, or make a picture of your own for the other one.
-   Nothing is timed or counted, and a picture you made clears when you leave. */
+/* Build It. A picture made of paper shapes starts out face down, so whoever is building can turn around first.
+   Somebody looks at it, hides it again and says how to build it. Then both pictures lie side by side.
+   Everyone can also look the whole time, or make a secret picture of their own. */
 const PaperShapes=(()=>{
  const {C,E,R,Pt,L,G}=StoryArt.kit,{cloud,bush,leafy,wood,sea,clay,corn,dusk,stone}=Calm.kit;
  const N=8,U=50,SIZE=N*U,range=n=>Array.from({length:n},(_,i)=>i);
@@ -29194,14 +29237,16 @@ const PaperShapes=(()=>{
  /* ---- drawing whole pictures ---- */
  const mat=R(0,0,SIZE,SIZE,26,'#fffdf8')+range(7).map(y=>range(7).map(x=>C((x+1)*U,(y+1)*U,2.3,'#d9cfbb')).join('')).join('');
  const picture=list=>order(list).map(piece).join('');
+ // The back of a picture: the same waves as the other cards that lie face down.
+ const back=R(0,0,SIZE,SIZE,26,'#a7c6c8')+R(18,18,SIZE-36,SIZE-36,16,'none','stroke="#fff" stroke-width="4" opacity=".55"')+[118,200,282].map(y=>L('M88 '+(y+10)+'q56-52 112 0t112 0','#fff',17,'opacity=".8"')).join('');
  const placed=(id,list)=>{const [back,front='']=scenes[id]();return back+'<g class="biThing">'+picture(list)+'</g>'+front};
  // A piece by itself. A big one looks bigger than a small one in the tray, too, but the small ones stay easy to see.
  const alone=p=>'<svg viewBox="-154 -154 308 308" aria-hidden="true">'+G(G(shade(p),'transform="translate(0 5)"')+shape(p),'transform="scale('+((6/Math.max(p.w,p.h))**.42).toFixed(2)+')"')+'</svg>';
- return {N,U,SIZE,inks,papers,turned,area,order,read,cut,shape,shade,piece,named,label,same,align,scenes,pictures,box,mat,picture,placed,alone}
+ return {N,U,SIZE,inks,papers,turned,area,order,read,cut,shape,shade,piece,named,label,same,align,scenes,pictures,box,mat,back,picture,placed,alone}
 })();
 modules['build-it']=(opts={})=>{
  const S=PaperShapes,{N,U}=S,count=S.pictures.length;
- let mode=opts.both?'copy':'tell',at=opts.picture||0,stage='look',made=null,open=false,disposed=false,ids=0;
+ let mode=opts.both?'copy':'tell',at=opts.picture||0,stage='turn',made=null,open=false,again=false,disposed=false,ids=0;
  let set=[],on=[],sel=-1,drag=null,lifted=0,todo=at;
  const q=s=>document.querySelector('.biGame '+s),clamp=(v,a,z)=>Math.max(a,Math.min(z,v));
  const goal=()=>made||S.pictures[at].list,playing=()=>stage==='build'||stage==='make';
@@ -29213,7 +29258,7 @@ modules['build-it']=(opts={})=>{
  const laid=()=>on.map((o,i)=>o&&where(i)).filter(Boolean),left=()=>on.filter(o=>!o).length;
  const paper=()=>{if(typeof MeadowSound!=='undefined')MeadowSound.note('paper')};
  function begin(k){
-  clearTasks();at=todo=clamp(k,0,count-1);made=null;deal(goal());stage=open?'build':'look';render();top()
+  clearTasks();at=todo=clamp(k,0,count-1);made=null;again=false;deal(goal());stage=open?'build':'turn';render();top()
  }
  function deal(list,see=mode==='copy'){set=S.order(list).map(p=>({...p,r:0,id:++ids}));on=set.map(()=>null);sel=-1;open=see}
  function create(){clearTasks();made=null;set=[];on=[];sel=-1;open=false;stage='make';render();top()}
@@ -29221,8 +29266,8 @@ modules['build-it']=(opts={})=>{
  function render(){
   if(disposed)return;
   if(stage==='compare'){draw(comparing());return}
-  const shown=stage==='look'||stage==='peek';
-  draw('<section class="lfGame biGame" data-stage="'+stage+'">'+S.papers+'<div class="biBoard"><svg class="biMat" viewBox="0 0 400 400" '+(shown?'role="img" aria-label="'+goal().map(S.label).join(', ')+'"':'aria-label="The board"')+'>'+S.mat+(shown?S.picture(goal()):'<g class="biGhost"></g><g class="biPieces"></g>')+'</svg></div><div class="lfPanel" tabindex="-1">'+panel()+'</div></section>');
+  const shown=stage==='look',facing=stage==='turn';
+  draw('<section class="lfGame biGame" data-stage="'+stage+'">'+S.papers+'<div class="biBoard"><svg class="biMat" viewBox="0 0 400 400" '+(shown?'role="img" aria-label="'+goal().map(S.label).join(', ')+'"':facing?'role="img" aria-label="A picture, face down"':'aria-label="The board"')+'>'+(facing?S.back:S.mat)+(shown?S.picture(goal()):facing?'':'<g class="biGhost"></g><g class="biPieces"></g>')+'</svg></div><div class="lfPanel" tabindex="-1">'+panel()+'</div></section>');
   const root=document.querySelector('.biGame');if(!root)return;
   root.addEventListener('pointerdown',down);root.addEventListener('pointermove',move);root.addEventListener('pointerup',up);root.addEventListener('pointercancel',cancel);
   // A screen reader presses a piece without a pointer.
@@ -29255,13 +29300,13 @@ modules['build-it']=(opts={})=>{
   })
  }
  const say=(big,small='')=>'<div class="lfSay"><h2>'+big+'</h2>'+(small?'<p class="hint">'+small+'</p>':'')+'</div>';
- const wavy='<svg viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" fill="#a7c6c8"/><path d="M20 34q15-14 30 0t30 0M20 52q15-14 30 0t30 0M20 70q15-14 30 0t30 0" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/></svg>';
+ const wavy='<svg viewBox="0 0 400 400" aria-hidden="true">'+S.back+'</svg>';
  function panel(){
   const own=made||stage==='make',foot='<div class="lfFoot"><span>'+(own?'Your own picture':'Picture '+(at+1)+' of '+count)+'</span>'+waysButton()+'</div>';
-  if(stage==='look')return say(at?'Trade places.':'One of you looks at this.',at?'The one who was building looks now. The other one turns around.':'The other one turns around.')+row(b('bHide','Hide the picture','primary'))+foot;
-  if(stage==='peek')return say(open?'Take a good look.':'Only the one who’s telling looks.')+row(b('bHide',open?'Back to building':'Hide the picture','primary'))+foot;
+  if(stage==='turn')return (again?say('Turn around again first.','Then whoever’s telling can look.'):at?say('Here’s another secret picture.','Someone new gets to look. Everyone else turns around.'):say('This picture is a secret.','Pick who gets to look. Everyone else turns around.'))+row(b('bShow','Show the picture','primary'))+foot;
+  if(stage==='look')return (open?say('Take a good look.'):say('Only you can see this.','Hide it, and then say how to build it.'))+row(b('bHide',open?'Back to building':'Hide the picture','primary'))+foot;
   const hands=row(b('bTurn',icon('biTurn')+'<span>Turn</span>','soft','',sel<0?'disabled':''),b('bBack',stage==='make'?'Take it off':'Put it back','text','',sel<0?'disabled':''));
-  if(stage==='make')return say('Make a picture.','Don’t let the other one see.')+
+  if(stage==='make')return say('Make a secret picture.','Don’t let anyone see it yet.')+
    '<div class="biShelf all"><div class="biTray" role="group" aria-label="Pieces" style="--k:4">'+S.box.map((p,i)=>b('bAdd',S.alone(p),'biCell',i,'aria-label="'+S.label(p)+'"'+(set.length>=N?' disabled':''))).join('')+'</div></div>'+
    '<div class="biHands">'+hands+b('bDone','Hide it','primary','',set.length>1?'':'disabled')+'</div>'+foot;
   const card='<div class="biCard">'+b('bPeek',(open?'<svg viewBox="0 0 400 400" aria-hidden="true">'+S.mat+S.picture(goal())+'</svg>':wavy)+'<span>'+(open?'See it bigger':'Look again')+'</span>','biPeek')+'</div>';
@@ -29375,7 +29420,9 @@ modules['build-it']=(opts={})=>{
   }else if(c==='bTurn')turn(sel);
   else if(c==='bBack')back(sel);
   else if(c==='bHide'){paper();stage='build';sel=-1;render();top();tell(open?'Build this picture.':'The picture is hidden. Say how to build it.')}
-  else if(c==='bPeek'){paper();stage='peek';render();top()}
+  // A picture that's a secret goes back face down first, so there is time to turn around.
+  else if(c==='bPeek'){paper();again=true;stage=open?'look':'turn';render();top();if(!open)tell('The picture is face down. Turn around again first.')}
+  else if(c==='bShow'){if(stage!=='turn')return;paper();stage='look';render();top();tell('Only you can see this. '+goal().map(S.label).join(', ')+'.')}
   else if(c==='bCheck'){
    if(stage!=='build'||left())return;
    stage='compare';sel=-1;render();top();const ok=S.same(goal(),laid());tell(ok?'The same!':'Look at both. What’s different?');if(ok&&!made)todo=(at+1)%count;
@@ -29387,11 +29434,11 @@ modules['build-it']=(opts={})=>{
   else if(c==='bDone'){if(set.length<2)return;paper();made=laid().map(({W,H,...p})=>p);deal(made,false);stage='build';render();top();tell('The picture is hidden. Say how to build it.')}
   else if(c==='bMode'){if(v==='make')create();else{mode=v;begin(at)}}
  }
- deal(goal());stage=open?'build':'look';
+ deal(goal());stage=open?'build':'turn';
  return {render,act,key,
-  next:()=>stage==='look'||stage==='peek'?'[data-c=bHide]':stage==='build'&&!left()?'[data-c=bCheck]':stage==='compare'?document.querySelector('.biCompare.ok')?'.biCompare .primary':null:null,
+  next:()=>stage==='turn'?'[data-c=bShow]':stage==='look'?'[data-c=bHide]':stage==='build'&&!left()?'[data-c=bCheck]':stage==='compare'?document.querySelector('.biCompare.ok')?'.biCompare .primary':null:null,
   hasWork:()=>!!made||stage==='make'&&set.length>1,
-  ways:()=>[['How do you want to play?','bMode',[['tell','One of you looks','','They say how to build it.'],['copy','You both look','','Good for younger kids.'],['make','Make your own','','The other one builds it.']],made||stage==='make'?'make':mode]],
+  ways:()=>[['How do you want to play?','bMode',[['tell','Keep the picture secret','','Say how to build it.'],['copy','Let everyone see it','','Good for younger kids.'],['make','Make your own picture','','Somebody else builds it.']],made||stage==='make'?'make':mode]],
   onPause(){cancel()},onResume(){},dispose(){disposed=true;drag=null;clearTasks()}}
 };
 Play.icons.biTurn='<path fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round" d="M38 25a14.500 14.500 0 1 1-5-11M34 5v10H24"/>';

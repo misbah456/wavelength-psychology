@@ -42,7 +42,7 @@ footer button.text::after{content:"";position:absolute;inset:-5px -6px}
 .tileLabel{padding:16px 14px 17px;display:grid;align-items:center;flex:1;grid-template-columns:1fr auto;gap:4px 0}
 .tileLabel strong{font-size:clamp(17px,1.55vw,22px);font-weight:700;letter-spacing:-.04em;line-height:1.22}
 .tileLabel small{grid-column:1/-1;font-size:clamp(13px,1.03vw,15px);line-height:1.35;color:var(--muted);font-weight:500;align-self:start}
-.arrow{transform:rotate(180deg);width:20px;height:20px;color:var(--teal)}
+.arrow{transform:rotate(180deg);width:20px;height:20px;color:var(--teal)}.primary .arrow{color:inherit}
 .hill{background-image:url(art/hill.webp)}.pond{background-image:url(art/pond.webp)}.dusk{background-image:url(art/dusk.webp)}.camp{background-image:url(art/camp.webp)}
 .cover,.scene,.land{position:relative;isolation:isolate;overflow:hidden;background-size:cover;background-position:center;background-color:#e5efe7}
 .cover{width:100%;aspect-ratio:1.62;display:block}
@@ -85,7 +85,8 @@ body[data-game]:not([data-game=""]) #page{max-width:1190px}
 #panel.waysPanel{width:min(560px,100%)}.waysPanel>.row .primary{min-width:168px;min-height:54px;font-size:19px}
 .way h3{font:650 15px/1.3 var(--body);color:var(--muted);margin:0 0 8px}
 .wayPicks{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:9px}.wayPicks.n4{grid-template-columns:repeat(4,minmax(0,1fr))}.wayPicks.n6{grid-template-columns:repeat(3,minmax(0,1fr))}
-@media(max-width:480px){.wayPicks.n4{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.wayPicks.n4{grid-template-columns:1fr 1fr}.wayPicks:has(small){grid-template-columns:minmax(0,1fr)}.wayPicks:has(small) .wayPick{justify-content:flex-start;text-align:left;padding:11px 18px}}
+.wayPicks.n8{grid-template-columns:repeat(8,minmax(0,1fr))}.wayPicks.n8 .wayPick{padding-inline:0}@media(max-width:480px){.wayPicks.n8{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .wayPick{min-height:56px;border-radius:18px;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);padding:9px 12px;font-size:16px;text-align:center}
 .wayPick.pictured{flex-direction:column;gap:7px;padding:12px 10px}
 .wayPick strong{font-weight:650}.wayPick small{display:block;color:var(--muted);font-weight:500;font-size:13.5px;line-height:1.3;margin-top:2px}
@@ -100,6 +101,7 @@ body[data-game]:not([data-game=""]) #page{max-width:1190px}
  #panel.waysPanel{width:min(800px,100%);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:12px 22px;padding:14px 20px 16px}
  .waysPanel>:is(.panelHeading,.row),.waysPanel:not(:has(.n6))>.way:last-of-type:nth-of-type(odd){grid-column:1/-1}
  .waysPanel>.way:has(.n6){grid-row:span 2}.waysPanel>.row{margin-top:0}.waysPanel>.row .primary{min-height:46px}.wayPick{min-height:46px;padding:5px 9px}.wayPick.pictured{padding:7px 7px;gap:3px;font-size:14.5px;line-height:1.15}.wayArt{height:34px}.wayArt svg{width:29px;height:29px}.wayArt :is(img,friend-art){width:38px;height:38px}
+ .wayPicks:has(small){grid-template-columns:minmax(0,1fr);gap:7px}.wayPicks:has(small) .wayPick{justify-content:flex-start;text-align:left;padding:5px 14px;font-size:15px;line-height:1.2}.wayPick small{font-size:12.5px;margin-top:1px}.wayPicks.n8{grid-template-columns:repeat(4,minmax(0,1fr))}
  .waysPanel .way h3{margin-bottom:5px}.wayArt :is(.tlArt,.pkCover,.stArt,img[src*=valley]){width:min(84px,100%)}
 }
 .paused{overflow:hidden}.paused *,.paused *:after,.paused *:before{animation-play-state:paused!important}
@@ -940,7 +942,6 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 .roadGame .trailLegend{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--ink);font-size:16px}
 .roadGame .trailLegend span{display:flex;align-items:center;gap:8px;padding:6px 14px;border:0;background:#f3ead4;border-radius:16px;font-size:15px;line-height:1.2;white-space:nowrap}
 .roadGame .card .trailLegend span,.roadGame .news .trailLegend span{font-size:17px;padding:10px 16px}
-.roadGame .trailLegend b{font-size:1.12em}
 .roadGame .trailLegend .goArrow{width:23px}
 .roadGame .trailLegend .stopSquare{width:18px;margin:0}
 
@@ -3865,23 +3866,33 @@ body:is([data-home=home],[data-home=sessions]) .barInner{height:auto}
 .fmRow{display:flex;justify-content:center;align-items:center;gap:22px;flex-wrap:wrap}
 .restSwitch{justify-content:space-between}.restSwitch>span:first-child{flex:1;text-align:left}
 .fmNotes{margin-top:22px}
-/* Stop and Go for two: the caller's two big signs, and the one that was called. */
+/* Stop and Go around the room: two big buttons, and a sign you can read from across it. */
 .roadGame .journey:empty{display:none}
-.roadGame .callKeys .callKey{min-height:92px;display:flex;align-items:center;justify-content:center;gap:16px;border:0;color:#fff;font-size:27px;font-weight:700;box-shadow:0 5px 0 #0003}
+.roadGame .callKeys{width:min(94%,600px);gap:7px}
+.roadGame .callKeys .callKey{min-height:92px;display:flex;align-items:center;justify-content:center;gap:16px;border:0;color:#fff;font-size:30px;font-weight:700;box-shadow:0 5px 0 #0003}
 .roadGame .callKeys .callKey.green{background:#157455}.roadGame .callKeys .callKey.red{background:#bd4a38}
-.callKey .goArrow{width:44px}.callKey .stopSquare{width:36px}
+.callKey .goArrow{width:40px}.callKey .stopSquare{width:32px}
 .roadGame .callKeys .callKey.acted{transform:translateY(4px);box-shadow:0 1px 0 #0003,inset 0 0 0 4px #fff8e7}
-.callSign{position:absolute;left:50%;top:clamp(56px,9.5%,86px);translate:-50% 0;width:clamp(92px,17svh,168px);aspect-ratio:1;border-radius:50%;border:6px solid #fff8e7;display:grid;place-items:center;box-shadow:0 5px 12px #39291940}
-.callSign.green{background:#157455}.callSign.red{background:#bd4a38}
+.roadGame .callKeys .text{min-height:36px;transition:opacity .3s}.roadGame .callKeys .text:disabled{opacity:0}.callKeys:has(.text:disabled) .feedback{translate:0 20px}
+.callSign{position:absolute;left:50%;top:clamp(10px,3svh,34px);translate:-50% 0;width:min(31svh,40vw,300px);aspect-ratio:1;border-radius:50%;border:clamp(6px,1.1svh,10px) solid #fff8e7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5%;color:#fff;box-shadow:0 5px 12px #39291940;animation:callPop .24s ease-out}
+.callSign.green{background:#157455}.callSign.red{background:#bd4a38}.callSign .goArrow{width:39%}.callSign .stopSquare{width:30%;margin-block:4%}
+.callSign b{font:750 min(7.4svh,9.6vw,72px)/1 var(--body)}
+@keyframes callPop{from{scale:.86}60%{scale:1.03}}.low .callSign{animation:none}
+.callHow{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}
+.callHow span{display:flex;align-items:center;justify-content:center;gap:12px;background:#f3ead4;border-radius:20px;padding:10px 8px 8px}
+.callKid{height:96px;width:auto}
+.callHow b,.roadGame .trailLegend b{display:flex;align-items:center;gap:8px;font-size:21px}
+.callHow .goArrow,.callHow .stopSquare{background:#157455;width:26px}.callHow .stopSquare{background:#bd4a38;width:21px}
+@media(max-aspect-ratio:1/1) and (min-width:700px){.callHow{gap:18px}.callHow span{gap:22px;padding:18px 12px 14px}.callKid{height:150px}.callHow b,.roadGame .trailLegend b{font-size:27px}.callHow .goArrow{width:34px}.callHow .stopSquare{width:28px}.roadGame .callKeys{width:min(92%,680px);gap:12px}.roadGame .callKeys .callKey{min-height:120px;font-size:40px;gap:22px}.callKey .goArrow{width:54px}.callKey .stopSquare{width:44px}.roadGame .callKeys .text{font-size:20px;min-height:44px}}
+@media(hover:hover){.roadGame .callKeys .riderKeys .callKey.green:hover{background:#13694d}.roadGame .callKeys .riderKeys .callKey.red:hover{background:#ad4231}}
 /* Story Trails with five stories: the last ones sit in the middle. */
 .tlRack.n5{grid-template-columns:repeat(6,minmax(0,1fr))}.tlRack.n5>*{grid-column:span 2}.tlRack.n5>:nth-child(4){grid-column:2/span 2}
 .tlLanding>.row,.tlLanding>.primary:only-child{grid-column:1/-1}.tlLanding>.primary:only-child{justify-self:center;padding-inline:26px}
 @media(max-aspect-ratio:1/1){.tlRack.n5{grid-template-columns:repeat(4,minmax(0,1fr))}.tlRack.n5>:nth-child(4){grid-column:span 2}.tlRack.n5>:nth-child(5){grid-column:2/span 2}}
-@media(min-aspect-ratio:1/1) and (max-height:540px){.callSign{left:36%;top:18%;width:96px}.roadGame .callKeys .callKey{min-height:60px;font-size:20px;gap:10px}.callKey .goArrow{width:32px}.callKey .stopSquare{width:26px}}
+@media(min-aspect-ratio:1/1) and (max-height:540px){.callSign{left:calc(100% - 332px);top:12px;width:min(46svh,176px)}.callSign b{font-size:min(11svh,42px)}.roadGame .callKeys .callKey{min-height:62px;font-size:24px;gap:10px}.callKey .goArrow{width:30px}.callKey .stopSquare{width:24px}.callKid{height:64px}.callHow{gap:8px}.callHow span{padding:6px 6px 4px;gap:8px}.callHow b{font-size:18px}.roadGame .callCard h2 br{display:none}.roadGame .callCard{width:352px}.roadGame .callCard h2{font-size:21px}}
 #hands .fmRow{margin-block:-4px -2px;gap:4px 22px}#hands .fmRow .moreWays{min-height:36px}
 @media(max-height:540px) and (min-aspect-ratio:1/1){#hands .fmRow{grid-area:ways;gap:2px 14px}#hands .fmRow .moreWays{min-height:30px;font-size:14px!important}}
-.roadGame .callKeys{width:min(94%,600px)}
-@media(min-aspect-ratio:1/1) and (min-height:541px){.roadGame .callKeys{display:flex;flex-direction:column;gap:10px;padding:18px 20px 14px}}
+@media(min-aspect-ratio:1/1) and (min-height:541px){.callSign{left:67%}.roadGame .callKeys{display:flex;flex-direction:column;gap:8px;padding:18px 20px 10px}}
 @media(min-aspect-ratio:1/1) and (max-height:540px){.roadGame .callKeys{width:214px}}
 /* On a phone, the nine faces need the room more than the line before them does. */
 @media(max-width:480px) and (max-height:760px){.tlLines:has(.tlMoods.two) .tlHead{display:none}}
@@ -3899,58 +3910,67 @@ body:is([data-home=home],[data-home=sessions]) .barInner{height:auto}
 @keyframes lfTail{20%{transform:rotate(15deg)}50%{transform:rotate(-13deg)}78%{transform:rotate(7deg)}}
 /* The squares cover the same 476 of 600 as the drawing does. */
 .lfGrid{position:absolute;inset:10.33%;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr)}
-.lfSquare{border-radius:20%;margin:3px;min-width:0}
-.lfSquare:not(:disabled):active{transform:none}
-.lfSquare.near{box-shadow:inset 0 0 0 3px #ffffffd9}
-[data-stage=build] .lfSquare{box-shadow:inset 0 0 0 2px #ffffffb3}
-@media(hover:hover){[data-stage=swim] .lfSquare.near:hover,[data-stage=build] .lfSquare:hover{background:#ffffff66}}
+.lfSquare{border-radius:20%;margin:3px;min-width:0;box-shadow:inset 0 0 0 2px #ffffffb3}.lfSquare:not(:disabled):active{transform:none}
+@media(hover:hover){.lfSquare:hover{background:#ffffff66}}
+/* The arrows lie on the water. The newest one drops in. */
+.fishGame[data-stage=plan] .lfPond{touch-action:none;cursor:pointer}
+.lfFresh>*{animation:lfDrop .2s ease-out backwards}@keyframes lfDrop{from{opacity:0;scale:1.6}}
+.lfRock{transform-box:fill-box;transform-origin:50% 80%}.lfRock.hit{animation:lfHit .5s ease-out}@keyframes lfHit{20%{rotate:-7deg}50%{rotate:5deg}75%{rotate:-2deg}}
+.low :is(.lfFresh>*,.lfRock.hit){animation:none}
 .lfPanel{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:16px;text-align:center;min-width:0;outline:none}
 .lfSay{display:grid;align-content:center;gap:5px;min-height:86px}.lfSay h2{font-size:clamp(23px,2.1vw,30px)}.lfSay .hint{margin:auto;font-size:17px;max-width:none}
-.lfStrip{list-style:none;margin:0;padding:12px;min-height:76px;display:grid;grid-template-columns:repeat(6,minmax(0,56px));justify-content:center;align-content:center;gap:8px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
-.lfNone{grid-column:1/-1;color:var(--muted);font-size:16px;align-self:center}
-.lfChip{width:100%;aspect-ratio:1;border-radius:14px;background:var(--pale);color:var(--deep)}
-.lfChip:disabled{opacity:1}.lfChip .lfArrow{width:56%;height:56%}
-.lfChip.now{background:var(--ink);color:#fff}
-.lfChip.bad{background:var(--t-leap);color:var(--leap);box-shadow:inset 0 0 0 3px #d98c77}
-.lfKeys{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
-.lfKey{min-height:68px;border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 0 0 1.5px var(--line),0 4px 0 #e6dfd1}
+/* Four arrows where a hand expects them, and one button that sends the fish. */
+.fishGame{--key:80px;--tall:70px}
+.lfDeck{display:grid;grid-template-columns:auto minmax(0,150px);align-items:center;justify-content:center;gap:26px;min-height:calc(var(--tall)*2 + 9px)}
+.lfDeck.lfDone{grid-template-columns:minmax(0,1fr)}
+.lfPad{display:grid;grid-template-columns:repeat(3,var(--key));grid-auto-rows:var(--tall);gap:9px}
+.lfTo0{grid-area:1/2}.lfTo3{grid-area:2/1}.lfTo2{grid-area:2/2}.lfTo1{grid-area:2/3}
+.lfKey{border-radius:20px;background:#fff;color:var(--ink);box-shadow:0 0 0 1.5px var(--line),0 4px 0 #e6dfd1;transition:opacity .2s,transform .16s,box-shadow .18s}
 .lfKey:not(:disabled):active{transform:translateY(3px);box-shadow:0 0 0 1.5px var(--line),0 1px 0 #e6dfd1}
-.lfKey .lfArrow{width:36px;height:36px}.lfUndo{background:none;box-shadow:none;color:var(--deep)}.lfUndo .ic{width:28px;height:28px}
+.lfKey .lfArrow{width:36px;height:36px}
+.nudge .lfKey{animation:lfNudge .5s ease-out}@keyframes lfNudge{35%{transform:translateY(-6px);background:#fdf0cf}}.low .nudge .lfKey{animation:none;outline:3px solid var(--gold)}
+.lfSend{display:grid;gap:3px;justify-items:center}
+.fishGame .lfSend .lfSwim{width:100%;min-width:0;min-height:calc(var(--tall)*1.36);flex-direction:column;gap:5px;padding:8px 10px 10px;border-radius:26px;font-size:20px}
+.lfMate{width:66px;height:38px;overflow:visible}
+.busy :is(.lfKey,.lfSwim){opacity:.4}.busy .lfSwim{box-shadow:none}
+/* When the path is only in your head, the arrows wait in a row. */
+.lfStrip{list-style:none;margin:0;padding:10px 12px;min-height:72px;display:grid;grid-template-columns:repeat(6,minmax(0,52px));justify-content:center;align-content:center;gap:8px;border-radius:22px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--line)}
+.lfStrip.long{grid-template-columns:repeat(12,minmax(0,40px));gap:3px;padding-inline:8px}
+.lfNone{grid-column:1/-1;color:var(--muted);font-size:16px;align-self:center}
+.lfChip{display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:var(--pale);color:var(--deep)}.lfChip .lfArrow{width:56%;height:56%}
+.long .lfChip{border-radius:8px}.long .lfChip .lfArrow{width:74%;height:74%}
+.lfChip.now{background:var(--ink);color:#fff}.lfChip.bad{background:var(--t-leap);color:var(--leap);box-shadow:inset 0 0 0 3px #d98c77}
 .lfPanel .row{gap:6px 16px}.lfPanel .primary{min-width:190px;min-height:58px;font-size:19px}
 .lfPanel .primary:disabled{opacity:.34;box-shadow:none}
-.lfNow{display:flex;align-items:center;justify-content:center;gap:16px;min-height:84px;color:var(--ink)}
-.lfNow .lfArrow{width:66px;height:66px;padding:13px;border-radius:50%;background:var(--gold);color:var(--ink);box-sizing:border-box}
-.lfNow strong{font-size:31px;font-weight:700;letter-spacing:-.02em}
-.lfNow.shake{animation:lfShake .4s}.low .lfNow.shake{animation:none;outline:3px solid var(--gold);border-radius:20px}
-@keyframes lfShake{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}85%{transform:translateX(-2px)}}
 .lfFoot{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--muted);font-size:15px;min-height:44px}.lfFoot:has(.text:only-child){justify-content:center}
 .lfTools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
 .lfTool{flex-direction:column;gap:4px;padding:9px 2px 10px;border-radius:18px;background:#fff;color:var(--ink);font-size:15px;line-height:1.1;box-shadow:inset 0 0 0 1.5px var(--line)}
 .lfTool svg{width:52px;height:52px}.lfTool[aria-pressed=true]{background:var(--t-hum);box-shadow:inset 0 0 0 3px var(--teal)}
-.lfMini{width:84px;height:84px;border-radius:14px}
 @media(max-aspect-ratio:1/1){
  .lfGame{--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 318px),760px);grid-template-columns:minmax(0,1fr);justify-items:center;align-items:start;gap:8px;padding-top:0}
  .lfPanel{width:min(100%,560px);gap:8px;justify-content:flex-start}
  .lfSay{min-height:52px;gap:2px}.lfSay h2{font-size:21px}.lfSay .hint{font-size:15.5px;line-height:1.3}
- .lfStrip{min-height:62px;padding:8px;gap:6px;grid-template-columns:repeat(6,minmax(0,46px));border-radius:18px}.lfStrip.long{grid-template-columns:repeat(12,minmax(0,40px));gap:3px;padding-inline:6px}.long .lfChip{border-radius:8px}.long .lfChip .lfArrow{width:74%;height:74%}
- .lfKeys{gap:7px}.lfKey{min-height:56px;border-radius:17px}.lfKey .lfArrow{width:31px;height:31px}
+ .fishGame{--key:min(66px,18vw);--tall:58px;--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 268px),760px)}.fishGame[data-way=picture]{--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 334px),760px)}.fishGame[data-stage=build]{--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 284px),760px)}
+ .lfDeck{gap:16px;grid-template-columns:auto minmax(0,138px)}.lfPad{gap:8px}.lfKey{border-radius:17px}.lfKey .lfArrow{width:31px;height:31px}.lfMate{width:58px;height:33px}.fishGame .lfSend .lfSwim{border-radius:22px;font-size:19px}
+ .lfStrip{min-height:56px;padding:6px 8px;gap:6px;grid-template-columns:repeat(6,minmax(0,42px));border-radius:18px}.lfStrip.long{padding-inline:6px}
  .lfPanel .primary{min-height:50px;font-size:18px}
- .lfNow{min-height:56px}.lfNow .lfArrow{width:54px;height:54px;padding:11px}.lfNow strong{font-size:26px}
  .lfFoot{min-height:36px;font-size:14px}
  .lfTool{padding:6px 2px 8px;font-size:13.5px}.lfTool svg{width:42px;height:42px}
 }
 @media(max-aspect-ratio:1/1) and (min-width:700px) and (min-height:900px){
  .lfGame{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 436px));gap:18px}
  .lfPanel{gap:14px}.lfSay{min-height:70px}.lfSay h2{font-size:29px}.lfSay .hint{font-size:20px}
- .lfStrip{min-height:80px;grid-template-columns:repeat(6,minmax(0,60px))}.lfStrip.long{grid-template-columns:repeat(12,minmax(0,40px))}
- .lfKey{min-height:76px}.lfKey .lfArrow{width:42px;height:42px}.lfPanel .primary{min-height:66px;font-size:23px}.lfNow{min-height:90px}.lfNow .lfArrow{width:80px;height:80px;padding:16px}.lfNow strong{font-size:36px}.lfFoot{font-size:18px}.lfFoot .moreWays{font-size:18px!important}.lfTool{font-size:18px}.lfTool svg{width:64px;height:64px}
+ .fishGame{--key:98px;--tall:84px;--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 392px))}.fishGame[data-way=picture]{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 486px))}.fishGame[data-stage=build]{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 410px))}
+ .lfDeck{gap:30px;grid-template-columns:auto minmax(0,190px)}.lfPad{gap:10px}.lfMate{width:88px;height:50px}.fishGame .lfSend .lfSwim{font-size:25px;border-radius:30px}
+ .lfStrip{min-height:76px;grid-template-columns:repeat(6,minmax(0,56px))}
+ .lfKey .lfArrow{width:44px;height:44px}.lfPanel .primary{min-height:66px;font-size:23px}.lfFoot{font-size:18px}.lfFoot .moreWays{font-size:18px!important}.lfTool{font-size:18px}.lfTool svg{width:64px;height:64px}
 }
 @media(max-height:540px) and (min-aspect-ratio:1/1){
  .lfGame{--pond:min(calc(100svh - var(--bar-h) - 14px),46vw);gap:16px;grid-template-columns:var(--pond) minmax(0,1fr)}
  .lfPanel{gap:7px}.lfSay{min-height:42px;gap:0}.lfSay h2{font-size:19px}.lfSay .hint{font-size:14.5px;line-height:1.25}
- .lfStrip{min-height:48px;padding:5px;gap:4px;border-radius:15px;grid-template-columns:repeat(12,minmax(0,38px))}.lfChip{border-radius:9px}.lfChip .lfArrow{width:66%;height:66%}
- .lfKeys{gap:6px}.lfKey{min-height:48px;border-radius:15px}.lfKey .lfArrow{width:27px;height:27px}
- .lfPanel .primary{min-height:44px;font-size:17px;padding-block:6px}.lfNow{min-height:48px;gap:10px}.lfNow .lfArrow{width:46px;height:46px;padding:9px}.lfNow strong{font-size:22px}
+ .fishGame{--key:62px;--tall:52px}.lfDeck{gap:16px;grid-template-columns:auto minmax(0,130px)}.lfPad{gap:7px}.lfKey{border-radius:15px}.lfKey .lfArrow{width:28px;height:28px}.lfMate{width:50px;height:28px}.fishGame .lfSend .lfSwim{border-radius:20px;font-size:18px;gap:2px;padding:4px 8px 6px}.lfSend .text{min-height:34px}
+ .lfStrip{min-height:44px;padding:4px 6px;gap:4px;border-radius:15px;grid-template-columns:repeat(12,minmax(0,34px))}.lfChip{border-radius:9px}.lfChip .lfArrow{width:66%;height:66%}
+ .lfPanel .primary{min-height:44px;font-size:17px;padding-block:6px}
  .lfFoot{min-height:32px;font-size:13.5px}.lfTool{padding:4px 2px 6px;font-size:13px}.lfTool svg{width:34px;height:34px}
 }
 
@@ -4079,7 +4099,7 @@ body:is([data-game="remember-when"],[data-game="same-question"]) .barInner h1{wh
  .sqPicks{gap:14px}.sqPicks .rwTile{font-size:21px;padding-top:12px}.sqPicks .rwTile svg{height:104px}.sqSmall{font-size:22px}.sqTold h2{font-size:40px}.sqCount{min-height:190px;font-size:84px}.sqCount .on{font-size:150px}.sqFaces{gap:12px!important}.sqFaces .rwHead{padding:7px!important}.sqFaces .rwHead svg{width:min(100%,88px)}.sqFive{gap:18px;width:min(100%,(100svh - var(--bar-h) - 300px)*.98)}.sqGame .primary,.sqEnd .primary{min-height:68px;font-size:23px;padding-inline:34px}
  .sqGame:is([data-stage=ask],[data-stage=who]){--pic:min(100%,(100svh - var(--bar-h))*.56)!important}.sqGame:is([data-deck=talk],[data-stage=ready],[data-stage=count],[data-stage=shown]){--pic:min(100%,(100svh - var(--bar-h))*.72)!important}
 }
-@media(max-aspect-ratio:1/1) and (min-width:700px) and (max-height:1010px){.sqGame:is([data-stage=ask],[data-stage=who]){--pic:min(100%,(100svh - var(--bar-h))*.46)!important;gap:16px!important}.sqGame .psPanel{gap:14px}.sqAsk{font-size:32px}.sqPicks .rwTile svg{height:84px}.sqFace{width:60px;height:60px}.sqFaces .rwHead svg{width:min(100%,74px)}.biGame{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 500px))}.biGame .lfPanel{gap:13px}.biGame:is([data-stage=look],[data-stage=peek]){--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 290px))}.biCompare{--two:min(calc((100vw - 92px)/2),440px)}}
+@media(max-aspect-ratio:1/1) and (min-width:700px) and (max-height:1010px){.sqGame:is([data-stage=ask],[data-stage=who]){--pic:min(100%,(100svh - var(--bar-h))*.46)!important;gap:16px!important}.sqGame .psPanel{gap:14px}.sqAsk{font-size:32px}.sqPicks .rwTile svg{height:84px}.sqFace{width:60px;height:60px}.sqFaces .rwHead svg{width:min(100%,74px)}.biGame{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 500px))}.biGame .lfPanel{gap:13px}.biGame:is([data-stage=turn],[data-stage=look]){--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 290px))}.biCompare{--two:min(calc((100vw - 92px)/2),440px)}}
 @media(max-height:540px) and (min-aspect-ratio:1/1){
  .sqGame{--pic:min(calc((100svh - var(--bar-h) - 20px)*1.5),46vw)!important}.sqGame .psPanel{gap:6px}.sqTurn{padding:3px 12px 3px 3px;gap:8px}.sqTurn p{font-size:14px}.sqFace{width:30px;height:30px}.sqAsk{font-size:17px;line-height:1.12}.sqAsk.big{padding-block:6px;font-size:24px}
  .sqPicks{gap:6px}.sqPicks .rwTile{padding-top:3px;font-size:13px}.sqPicks .rwTile span{padding:1px 2px 4px}.sqPicks .rwTile svg{height:clamp(28px,9.4svh,50px)}.sqSmall{font-size:14px}.sqTold h2{font-size:21px}.sqCount{min-height:80px;font-size:36px}.sqCount .on{font-size:66px}
@@ -4091,6 +4111,8 @@ body:is([data-game="remember-when"],[data-game="same-question"]) .barInner h1{wh
 .biBoard{position:relative;width:var(--pond);height:var(--pond)}.holding .biBoard{z-index:3}
 .biBoard::before{content:"";position:absolute;inset:0;border-radius:6.5%;box-shadow:0 1px 2px #3b2f1f22,0 9px 24px #3b2f1f17}.biMat{position:relative;display:block;width:100%;height:100%;overflow:visible;touch-action:none}
 .biPiece{cursor:grab;outline:none;touch-action:none;transition:transform .16s ease-out}.biPiece.held{cursor:grabbing;transition:none}.holding .biMat{cursor:grabbing}
+/* The picture turns over, the way a card would. */
+[data-stage=look] .biMat{animation:biOver .32s ease-out}@keyframes biOver{from{transform:perspective(1200px) rotateY(88deg)}}.low [data-stage=look] .biMat{animation:none}
 .biTurn{transition:rotate .2s ease-out}.low :is(.biPiece,.biTurn){transition:none}
 .biRing{opacity:0}.biPiece.on .biRing{opacity:1}
 .biGame .lfPanel{gap:15px}
@@ -4113,13 +4135,13 @@ body:is([data-game="remember-when"],[data-game="same-question"]) .barInner h1{wh
 @keyframes biMeet{from{opacity:0;transform:translateX(var(--from,-26px))}}@keyframes biHop{40%{transform:translateY(-15px)}70%{transform:translateY(0)}84%{transform:translateY(-5px)}}
 .low :is(.biPic,.biSign,.biThing){animation:none!important}
 @media(max-aspect-ratio:1/1){
- .biGame{--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 325px),760px);gap:12px}.biGame:is([data-stage=look],[data-stage=peek]){--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 214px),760px);gap:16px}
+ .biGame{--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 325px),760px);gap:12px}.biGame:is([data-stage=turn],[data-stage=look]){--pond:min(calc(100vw - 32px),calc(100svh - var(--bar-h) - 214px),760px);gap:16px}
  .biGame .lfPanel{gap:9px}.biShelf{grid-template-columns:86px minmax(0,1fr);gap:9px;padding:9px;border-radius:20px}.biTray{gap:6px}.biShelf.all .biTray{--k:6!important}.biCell{border-radius:12px}.biPeek{font-size:13px;gap:5px}.biPeek svg{border-radius:12px}
  .biHands{gap:8px}.biHands .soft{min-height:48px;padding-inline:12px 15px;font-size:16px}.biHands .soft .ic{width:22px;height:22px}.biHands .text{padding-inline:7px;font-size:15px}.biGame .biHands .primary{padding-inline:20px}
  .biCompare{--two:min(calc((100vw - 42px)/2),380px);align-content:start;padding-top:clamp(8px,7svh,70px);min-height:0}.biPair{gap:10px}.biPic figcaption{font-size:15.5px}.biSign{width:54px;height:54px;margin:-27px 0 0 -27px;font-size:30px;box-shadow:0 0 0 5px var(--paper)}.biCompare .soft{min-height:50px;font-size:18px}
 }
 @media(max-aspect-ratio:1/1) and (min-width:700px) and (min-height:900px){
- .biGame{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 520px))}.biGame:is([data-stage=look],[data-stage=peek]){--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 290px))}.biCompare{--two:min(calc((100vw - 92px)/2),440px)}.biGame .lfPanel{width:min(100%,640px);gap:18px}.biShelf{grid-template-columns:138px minmax(0,1fr);gap:18px;padding:16px;border-radius:28px}.biTray{gap:10px}.biCell{border-radius:18px}.biPeek{font-size:18px}
+ .biGame{--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 520px))}.biGame:is([data-stage=turn],[data-stage=look]){--pond:min(calc(100vw - 80px),calc(100svh - var(--bar-h) - 290px))}.biCompare{--two:min(calc((100vw - 92px)/2),440px)}.biGame .lfPanel{width:min(100%,640px);gap:18px}.biShelf{grid-template-columns:138px minmax(0,1fr);gap:18px;padding:16px;border-radius:28px}.biTray{gap:10px}.biCell{border-radius:18px}.biPeek{font-size:18px}
  .biHands .soft{min-height:64px;font-size:21px;padding-inline:20px 26px}.biHands .soft .ic{width:30px;height:30px}.biHands .text{font-size:19px}.biCompare .soft{min-height:66px;font-size:22px}.biPic figcaption{font-size:21px}.biSign{width:84px;height:84px;margin:-42px 0 0 -42px;font-size:48px}
 }
 @media(max-height:540px) and (min-aspect-ratio:1/1){
