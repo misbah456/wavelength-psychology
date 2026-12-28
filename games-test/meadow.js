@@ -26421,13 +26421,19 @@ const RiverArt=(()=>{
   const style='transform="rotate('+rotation+' 60 60)"';
   return svg('0 0 120 120','<g '+style+'>'+field(k,straight)+channel(straight,!!p,forward)+note+'</g>','rvBlock')
  }
+ // Froggy in his paper hat. Waiting at the end of the river he has a belly and two feet, too.
+ function froggy(ashore=false){
+  return (ashore?'<ellipse cy="37" rx="25" ry="7" fill="#39543845"/>'+dot(0,17,19,'#427344')+dot(0,16,17.5,'#8ec555')+'<ellipse cy="19" rx="10.5" ry="12" fill="#e2f1b8"/>'+
+    '<path d="M-19 35q3-8 13-4v5ZM19 35q-3-8-13-4v5Z" fill="#8ec555" stroke="#427344" stroke-width="1.6" stroke-linejoin="round"/>':'')+
+   dot(0,0,21,'#427344')+dot(0,-3,19,'#8ec555')+dot(-11,-15,8,'#9acc68')+dot(11,-15,8,'#9acc68')+
+   dot(-11,-14,4,'#29372d')+dot(11,-14,4,'#29372d')+'<path d="M-8-4q8 6 16 0" stroke="#325a2f" stroke-width="2" fill="none" stroke-linecap="round"/>'+
+   '<path d="M-11-22L-4-37 9-23L11-17H-10Z" fill="#ffd370"/><path d="M-13-24L10-18 15-26 10-17H-9Z" fill="#fff5c5"/>'
+ }
  function boat(color=1,friend=false){
   const [light,base,shade]=sails[color];
   return '<ellipse cy="12" rx="38" ry="12" fill="#174b5880"/><path d="M-45-10L-25-18H23L45-10L24 18H-24Z" fill="'+shade+'" stroke="#723923" stroke-width="2"/>'+
    (!friend?'<path d="M-23-7L0-40 23-7Z" fill="'+light+'" stroke="#724421" stroke-width="1.8"/><path d="M0-40L23-7 0 2Z" fill="'+base+'"/>':
-    group(0,-16,.9,dot(0,0,21,'#427344')+dot(0,-3,19,'#8ec555')+dot(-11,-15,8,'#9acc68')+dot(11,-15,8,'#9acc68')+
-    dot(-11,-14,4,'#29372d')+dot(11,-14,4,'#29372d')+'<path d="M-8-4q8 6 16 0" stroke="#325a2f" stroke-width="2" fill="none" stroke-linecap="round"/>'+
-    '<path d="M-11-22L-4-37 9-23L11-17H-10Z" fill="#ffd370"/><path d="M-13-24L10-18 15-26 10-17H-9Z" fill="#fff5c5"/>'))+
+    group(0,-16,.9,froggy()))+
    '<path d="M-46-11L25 18H-25Z" fill="'+light+'"/><path d="M46-11L-25 18H25Z" fill="'+base+'"/><path d="M46-11L-25 18M-46-11L-25 18H25L46-11" stroke="'+shade+'" fill="none" stroke-width="1.7"/>'+
    '<path d="M-38-6L-24 14M12 2L38-8" stroke="#fffbd4" stroke-width="2.4" stroke-linecap="round"/>'+dot(14,9,4,'#fff6ae')
  }
@@ -26436,12 +26442,12 @@ const RiverArt=(()=>{
    range(10).map(j=>'<g transform="rotate('+36*j+')"><path d="M-4-32H4V0H-4Z" fill="#75391f"/><rect x="-8" y="-42" width="16" height="14" rx="3" fill="#f5ad55" stroke="#864521" stroke-width="2"/><path d="M-6-39h12" stroke="#ffe79d" stroke-width="2"/></g>').join('')+
    dot(0,0,14,'#ffcd72')+dot(0,0,9,'#8e4626')+dot(-2,-2,5,'#d07d36')+'</g>'
  }
- function banks(m,open){
+ function banks(m,open,away=false){
   const x=m.w*120,start=Math.floor(m.start/m.w)*120+60,end=Math.floor(m.end/m.w)*120+60;
   return group(0,start,1,'<path d="M0-48H-27Q-62-45-62 0T-27 49H0Z" fill="#ece1a1"/><path d="M0-37H-19Q-59-36-59 0T-19 37H0Z" fill="#52c6cc"/>'+
    '<path d="M-35-53V-98M-34-96l29 11-29 10Z" fill="#e95a3e" stroke="#732f28" stroke-width="3"/>'+dot(-35,-98,4,'#fedb7f'))+
    group(x,end,1,'<path d="M0-35H25Q60-28 60 0T25 35H0Z" fill="'+(open?'#4dc4d3':'#c9b47f')+'"/>'+
-   '<path d="M18 3V-55L36-79 52-57V3Z" fill="#ffda8e" stroke="#9c4327" stroke-width="3.2"/><path d="M9-53L35-85 60-53Z" fill="#c34e34" stroke="#84351e" stroke-width="4"/><rect x="31" y="-47" width="10" height="18" rx="4" fill="#542b17"/>'+group(32,2,.73,wheel()))
+   '<path d="M18 3V-55L36-79 52-57V3Z" fill="#ffda8e" stroke="#9c4327" stroke-width="3.2"/><path d="M9-53L35-85 60-53Z" fill="#c34e34" stroke="#84351e" stroke-width="4"/><rect x="31" y="-47" width="10" height="18" rx="4" fill="#542b17"/>'+group(32,2,.73,wheel())+(away?'':group(33,78,.8,froggy(true))))
  }
  return {svg,group,tile,banks,boat,bell,notes};
 })();
@@ -27212,7 +27218,7 @@ modules['little-rivers']=(opts={})=>{
   const travel=phase==='sailing',walking=phase==='stepping',there=phase==='arrived',reverse=there&&!backward,song=Play.reduced&&mode===2;
   stage.classList.toggle('sailing',travel);stage.classList.toggle('plain',plain);part('.rvField').classList.toggle('flows',!!course.finish);
   say(part('.rvSign'),m.name);tiles();
-  const land=part('.rvLand'),bare=plain&&!world?.flat,ground=bare?tray+'|'+!!course.finish:'';if((land.dataset.face||'')!==ground){land.dataset.face=ground;land.innerHTML=bare?A.banks(m,course.finish):''}
+  const land=part('.rvLand'),bare=plain&&!world?.flat,ground=bare?tray+'|'+!!course.finish+'|'+captain:'';if((land.dataset.face||'')!==ground){land.dataset.face=ground;land.innerHTML=bare?A.banks(m,course.finish,captain):''}
   const craft=plain?color+'|'+captain:'';const hull=el('rvHull');if((hull.dataset.face||'')!==craft){hull.dataset.face=craft;hull.innerHTML=plain?A.boat(color,captain):''}
   say(part('#rvLine'),message);
   const [next,go,step,hintB]=part('.rvActions').children,ready=!!course.finish&&!there;
