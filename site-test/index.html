@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Test page: Wavelength Psychology</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#FCF8F1">
+<meta name="color-scheme" content="light">
+<link rel="icon" href="img/icon.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="img/touch-icon.png">
+
+
+<script>/* js: scripts are on. gl: this browser can draw the live line; without it the page shows still paintings instead. */
+(d=>{d.classList.add('js');try{document.createElement('canvas').getContext('webgl2')&&d.classList.add('gl')}catch(e){}})(document.documentElement)</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Sora:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="site.css?v=t1">
+<link rel="preload" href="img/brush.webp?v=t1" as="image" type="image/webp">
+<link rel="preload" href="img/garden.webp?v=t1" as="image" type="image/webp">
+
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top" id="top">
+  <div class="bar">
+    <a class="logo" href="#home"><img src="img/logo.webp" width="967" height="220" alt="Wavelength Psychology, home"></a>
+    <nav id="nav" aria-label="Main">
+      <a href="#meet-zainub">About me</a>
+      <a href="#my-approach">My approach</a>
+      <a href="#insurance">Insurance</a>
+      <a href="#faq">FAQ</a>
+      <a href="/site-test/resources">Resources</a>
+      <a href="#connect">Let&rsquo;s connect</a>
+    </nav>
+    <a class="btn small" href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">Book<span class="wide"> a consultation</span></a>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav"><span class="sr">Menu</span><svg viewBox="0 0 28 22" aria-hidden="true"><path d="M2 4q4-4 8 0t8 0 8 0M2 11q4-4 8 0t8 0 8 0M2 18q4-4 8 0t8 0 8 0"/><path class="shut" d="M6 3.500q2 5 8 7.500t8 7.500M22 3.500q-2 5-8 7.500t-8 7.500"/></svg></button>
+  </div>
+  <i class="progress" aria-hidden="true"></i>
+</header>
+
+<main id="main">
+
+<!-- First screen: a clearing. The poem appears a phrase at a time while the line paints itself and the garden grows up around the words -->
+<section class="hero" id="home">
+  <img class="hills" src="img/hills.webp" width="1500" height="350" alt="">
+  <canvas id="c-hero" aria-hidden="true"></canvas>
+  <picture class="still" aria-hidden="true"><source media="(max-width: 450px)" srcset="img/still-hero-s.webp"><img src="img/still-hero.webp" alt="" loading="lazy"></picture>
+  <div class="wrap copy">
+    <p class="poem"><span>A space for</span> <span>every mind</span><br> <span>to <em>heal,</em></span> <span><em>grow,</em></span> <br class="s"><span>and <em>play.</em></span></p>
+    <h1>Clinical psychologist for all ages in Spring, Texas, and by telehealth across Texas</h1>
+    <p class="who">Dr.&nbsp;Zainub Mallick, PsyD <b aria-hidden="true">&middot;</b> Licensed&nbsp;Psychologist</p>
+    <p class="acts"><a class="btn" href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">Book a 15-minute consultation</a> <a class="more" href="#meet-zainub">Meet Dr.&nbsp;Z</a></p>
+  </div>
+  <p class="hint" aria-hidden="true">Tap the line to grow flowers.</p>
+</section>
+
+<!-- Three kinds of mind on one painted line, all in view at once: nothing to press and nothing to wait for -->
+<section class="minds" id="minds">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><linearGradient id="blend"><stop offset=".12" stop-color="#FBEDD0"/><stop offset=".5" stop-color="#FBE3D8"/><stop offset=".88" stop-color="#ECE4F5"/></linearGradient><path d="M0 46C180 6 330 4 520 34s330 44 520 14 290-34 400-8v41H0z"/><path class="rim" d="M0 46C180 6 330 4 520 34s330 44 520 14 290-34 400-8"/></svg>
+  <div class="wrap"><h2>Every mind has its own wavelength.</h2></div>
+  <div class="stage"><canvas id="c-minds" aria-hidden="true"></canvas><img class="still" src="img/still-minds.webp" alt="" loading="lazy"></div>
+  <div class="wrap">
+    <ul class="kinds">
+      <li><h3>Some minds <i>race</i></h3><p>Anxious thoughts that prevent a good night’s sleep.</p></li>
+      <li><h3>Some minds <i>leap</i></h3><p>Emotions that go from ‘zero to one hundred’ in an instant.</p></li>
+      <li><h3>Some minds <i>wander</i></h3><p>Daydreaming that gets in the way of everyday life.</p></li>
+    </ul>
+    <p class="creed">All are welcome.</p>
+  </div>
+  <svg class="edge low" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v38c-170 34-330 42-520 16S590 12 400 36 130 74 0 52z"/></svg>
+</section>
+
+<!-- Dr. Z: one line runs through her story and then under her photo, home -->
+<section class="drz" id="meet-zainub">
+  <canvas id="c-story" aria-hidden="true"></canvas>
+  <div class="wrap duo">
+    <figure>
+      <picture><source media="(max-width: 760px)" srcset="img/portrait-close.webp"><img class="face" src="img/portrait-640.webp" srcset="img/portrait-640.webp 640w, img/portrait-1100.webp 1100w" sizes="25rem" width="640" height="960" alt="Dr. Zainub Mallick in Houston" loading="lazy"></picture>
+      <img class="ground" src="img/thin-hum.webp" width="2000" height="162" alt="" loading="lazy">
+    </figure>
+    <div class="story">
+      <h2>Meet Dr.&nbsp;Z.</h2>
+      <p class="degree">PsyD, School-Clinical Child Psychology</p>
+      <ol class="path">
+        <li><span class="bead"><img src="img/bead-coral.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 2.500 9.500 12 14l9.500-4.500zM6.500 11.500v4.300c1.500 1.500 3.400 2.200 5.500 2.200s4-.7 5.500-2.200v-4.300M21.500 9.500v5"/></svg></span><p><span>Dr.&nbsp;Zainub Mallick was raised in the suburbs of Houston, Texas.</span> <span>She is a graduate of <b>University of Houston</b> (Go&nbsp;Coogs!) and received her doctoral degree in <b>School-Clinical Child Psychology</b> from Ferkauf Graduate School of Psychology in Bronx,&nbsp;NY.</span></p></li>
+        <li><span class="bead"><img src="img/bead-gold.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.500C10 5 7.200 4.500 4 4.800v13c3.200-.3 6 .2 8 1.700 2-1.500 4.800-2 8-1.700v-13c-3.200-.3-6 .2-8 1.700zM12 6.500v13"/></svg></span><p><span>Her training spans community mental health, inpatient care, and substance abuse treatment.</span> <span>She completed her doctoral internship at <b>Through the Looking Glass</b>, a disability-justice-informed community mental health clinic in Berkeley,&nbsp;CA, and her post-doctoral fellowship at <b>Connections Child and Family Center</b> in Spring, Texas.</span></p></li>
+        <li><span class="bead"><img src="img/bead-violet.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.500 12 4.500l8 7M6.500 9.500V19h11V9.500M10 19v-5h4v5"/></svg></span><p>She currently practices in Houston, Texas, and is happy to be <b>back home</b>.</p></li>
+      </ol>
+    </div>
+  </div>
+  <div class="wrap">
+    <div class="expect">
+      <h3>What families can expect</h3>
+      <ul>
+        <li><span class="bead"><img src="img/bead-teal.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.600" cy="8" r="3"/><circle cx="16.200" cy="9" r="2.400"/><path d="M3 19c.3-4 2.600-6 5.600-6s5.300 2 5.600 6M15.200 13.600c3-.6 5.400 1.300 5.800 5.400"/></svg></span>A collaborative relationship with caregivers</li>
+        <li><span class="bead"><img src="img/bead-gold.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M4 12h16M12 4c5 5 5 11 0 16M12 4c-5 5-5 11 0 16"/></svg></span>Care that honors culture, development, and context</li>
+        <li><span class="bead"><img src="img/bead-coral.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19.500C6.500 15.800 4 13 4 9.700 4 7.300 5.800 5.500 8 5.500c1.700 0 3.100.9 4 2.500.9-1.600 2.300-2.500 4-2.500 2.200 0 4 1.800 4 4.200 0 3.300-2.500 6.100-8 9.800z"/></svg></span>Relational and evidence-based treatment</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Approach: one long picture on wide screens, a piece of it per step on phones -->
+<section class="approach" id="my-approach">
+  <div class="wrap"><h2>How we&rsquo;ll work together.</h2></div>
+  <div class="way" aria-hidden="true"><img src="img/way.webp" width="2800" height="521" alt="" loading="lazy"></div>
+  <div class="wrap">
+    <ul class="trio">
+      <li><img src="img/scene-observe.webp" width="960" height="608" alt="" loading="lazy"><h3>Observe</h3><p class="say">Notice what lives underneath.</p><p>Together, we look beneath the surface to understand stress, developmental needs, and what behavior may be communicating.</p></li>
+      <li><img src="img/scene-collab.webp" width="960" height="608" alt="" loading="lazy"><h3>Collaborate</h3><p class="say">Work with families, not around them.</p><p>Families and caregivers are part of the process, so therapy feels more connected to real life and less like something happening in isolation.</p></li>
+      <li><img src="img/scene-adapt.webp" width="960" height="608" alt="" loading="lazy"><h3>Adapt</h3><p class="say">Use evidence in service of connection.</p><p>Developmental science and evidence-based practices guide the work, and the way they are used is always tailored to you and your circumstances.</p></li>
+    </ul>
+    <!-- One line from her letter, and the way to the rest of it -->
+    <details class="letter" id="letter"><summary><span class="said">We’ll take the time to understand what’s happening and move forward together.</span> <span class="read">Read the whole letter</span></summary>
+      <div class="sheet">
+        <p>Sometimes you know you could use a little support long before you know how to explain what’s been going on. That’s a perfectly good place to begin.</p>
+        <p>Our time together will give you room to think out loud, make sense of what’s been difficult, and explore what you might need. I’ll share what I’m noticing along the way, and I’ll be curious about what I might be missing, too.</p>
+        <p>When I work with families, I often talk about how children communicate through their behavior and play. You can know your child so well and still feel unsure of what they’re trying to tell you. We’ll approach those moments with patience and curiosity.</p>
+        <p>My work is grounded in evidence-based practices and developmental science. I take the time to get to know you and understand what matters to you.</p>
+        <p>Whether you’re seeking support for yourself or your child, I’d be honored to work with you.</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- Getting started: the line hops from one step to the next -->
+<section class="start" id="start">
+  <canvas id="c-steps" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <h2>Three small steps to start.</h2>
+    <ol class="steps">
+      <li><span class="bead"><img src="img/bead-teal.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v10H11l-4.500 4v-4H4z"/><path d="M8 9.200h8M8 12h5"/></svg></span><h3>A <span class="nw">15-minute</span> hello</h3><p>A chance for you to see if Dr.&nbsp;Mallick is a good fit for what you or your family may need.</p></li>
+      <li><span class="bead"><img src="img/bead-gold.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8.600" cy="8" r="3"/><circle cx="16.200" cy="9" r="2.400"/><path d="M3 19c.3-4 2.600-6 5.600-6s5.300 2 5.600 6M15.200 13.600c3-.6 5.400 1.300 5.800 5.400"/></svg></span><h3>A first meeting</h3><p>We’ll talk about what brings you in. For children, this may begin with a parent or caregiver.</p></li>
+      <li><span class="bead"><img src="img/bead-coral.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20c0-5 0-7 .2-9.500M12.200 11C8.500 11.200 6 9 5.800 5.200 9.700 5.200 12 7.400 12.200 11zM12.200 13.500c.2-3 2.400-5 6-5 0 3.200-2.200 5.200-6 5z"/></svg></span><h3>Ongoing sessions</h3><p>Sessions are around 50 minutes. We’ll discuss frequency based on your needs.</p></li>
+    </ol>
+  </div>
+</section>
+
+<!-- Insurance and rates on one sheet: the plans come first and largest, the self-pay rate is plain text, and the late fee folds away -->
+<section class="costs" id="insurance">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 52C200 8 380 0 560 28s340 40 520 10 250-26 360-6v49H0z"/><path class="rim" d="M0 52C200 8 380 0 560 28s340 40 520 10 250-26 360-6"/></svg>
+  <div class="wrap">
+    <h2>Insurance &amp; rates.</h2>
+    <div class="money">
+      <div class="net">
+        <h3>In-network</h3>
+        <ul class="plans">
+          <li><span class="bead"><img src="img/bead-teal.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.600c1.700 1.500 2.900 2.900 4.100 4.700C12 12.800 14.600 9.400 18.300 6.600"/></svg></span>Aetna</li>
+          <li><span class="bead"><img src="img/bead-gold.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.600c1.700 1.500 2.900 2.900 4.100 4.700C12 12.800 14.600 9.400 18.300 6.600"/></svg></span>Cigna</li>
+          <li><span class="bead"><img src="img/bead-coral.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.600c1.700 1.500 2.900 2.900 4.100 4.700C12 12.800 14.600 9.400 18.300 6.600"/></svg></span>Optum / UnitedHealthcare</li>
+          <li><span class="bead"><img src="img/bead-violet.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.600c1.700 1.500 2.900 2.900 4.100 4.700C12 12.800 14.600 9.400 18.300 6.600"/></svg></span>Blue Cross Blue Shield of&nbsp;Texas</li>
+        </ul>
+      </div>
+      <div class="other">
+        <p class="note">Dr.&nbsp;Mallick uses <a href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">Alma</a> for scheduling and insurance verification. <a href="https://secure.helloalma.com/check-my-insurance-coverage/?provider=zainub-mallick&amp;providerFirstName=Zainub&amp;providerOffersSlidingScale=true" target="_blank" rel="noopener">Check your estimated cost through Alma</a>.</p>
+        <div class="self"><h3>Self-pay</h3><p>$175 per session. Superbills can be provided for out&#8209;of&#8209;network reimbursement.</p><p>You have the right to a <a href="/site-test/notices#estimate">good faith estimate</a> of the cost.</p></div>
+        <details><summary>Late cancellation</summary><p>Cancellations made less than 24 hours in advance are subject to a $100 late cancellation fee.</p></details>
+      </div>
+    </div>
+  </div>
+  <svg class="edge low" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v44c-150 28-320 34-500 8S640 4 440 28 150 70 0 40z"/></svg>
+</section>
+
+<!-- Questions -->
+<section class="questions" id="faq">
+  <div class="wrap ask">
+    <div class="stay">
+      <h2>Frequently asked questions.</h2>
+      <p class="intro">A few practical questions people often ask before getting started.</p>
+    </div>
+    <div class="list">
+      <details name="faq" open><summary>What ages do you work with?</summary><p>Dr. Mallick works with children and adults ages 3+.</p></details>
+      <details name="faq"><summary>What should I expect when I reach out?</summary><p>The first step is a brief 15-minute consultation. It&rsquo;s a chance to share what brings you in and see if Dr. Mallick is a good fit for what you or your family may need. She&rsquo;ll explain what getting started could look like. For children, the first meeting may begin with a parent or caregiver.</p></details>
+      <details name="faq"><summary>How long are sessions and how often do we meet?</summary><p>Sessions are around 50 minutes. Most people begin with weekly sessions, though frequency is adjusted based on individual needs and progress.</p></details>
+      <details name="faq"><summary>Do you work with children of divorced or separated parents?</summary><p>Yes. Dr. Mallick regularly works with families navigating divorce or separation and is committed to supporting the child&rsquo;s wellbeing throughout the process. Please note that Dr. Mallick requires consent from both parents or legal guardians before beginning therapy with a child. This policy ensures that the child&rsquo;s therapeutic space is supported by everyone involved in their care. Consent and communication arrangements are discussed at the outset.</p></details>
+      <details name="faq"><summary>Do you provide crisis or emergency services?</summary><p>Dr. Mallick does not provide crisis or emergency services. If your child is in immediate danger or experiencing a mental health emergency, please call 911 or go to your nearest emergency room. You can also reach the <a href="tel:988">988 Suicide and Crisis Lifeline</a> by calling or texting 988.</p></details>
+      <details name="faq"><summary>Do you take commercial insurance?</summary><p>Dr. Mallick is an in-network provider with Aetna, Cigna, Optum / UnitedHealthcare, and Blue Cross Blue Shield of Texas. For clients using other plans, sessions are available at a self-pay rate of $175 per session. Superbills can be provided for out-of-network reimbursement.</p></details>
+      <details name="faq"><summary>How do I schedule or verify my insurance coverage?</summary><p>Dr. Mallick uses Alma for scheduling and insurance verification. Booking and coverage verification are handled through <a href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">her online consultation page</a> during the consultation process.</p></details>
+      <details name="faq"><summary>Do you provide telehealth services?</summary><p>Yes. Dr. Mallick provides telehealth services to individuals and families throughout the state of Texas. Dr. Mallick is also authorized through PSYPACT to provide out-of-pocket telehealth to people in <a href="https://psypact.gov/page/psypactmap" target="_blank" rel="noopener">participating states</a>.</p></details>
+      <details name="faq"><summary>What is your cancellation policy?</summary><p>Cancellations made less than 24 hours in advance are subject to a $100 late cancellation fee.</p></details>
+      <details name="faq"><summary>What is the best way to get in contact?</summary><p>The easiest way to get started is to book through <a href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">her online consultation page</a>, or to send a message with the form below. If you prefer, you can also show her email address and phone number in the <a href="#connect">Let&rsquo;s Connect section</a>. Please allow up to two business days for a response.</p></details>
+      <p class="else">Don&rsquo;t see your question? <a href="#connect">Reach out</a> and we&rsquo;ll help you from there.</p>
+    </div>
+  </div>
+</section>
+
+<!-- The approaches she draws from: all of them in the open, along one line. Each has a flower, and it opens up when you come to it -->
+<section class="draws" id="modalities">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 34c160 36 320 40 500 14S840 0 1020 22s290 42 420 12v47H0z"/><path class="rim" d="M0 34c160 36 320 40 500 14S840 0 1020 22s290 42 420 12"/></svg>
+  <canvas id="c-grows" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <div class="lead-in">
+      <h2>Evidence-based approaches I draw from.</h2>
+      <p class="intro">Depending on your needs and what works best for you or your child, our work together may draw from any combination of the following approaches.</p>
+    </div>
+    <ul class="grows">
+      <li data-k="leap"><img class="still" src="img/p-pop1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Play Therapy</h3><p>Play is a child&rsquo;s natural language. In play therapy, children can process emotions, experiences, and relationships in a way that feels safe and developmentally appropriate.</p></li>
+      <li data-k="wander"><img class="still" src="img/p-lav1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Narrative Therapy</h3><p>A collaborative approach that helps individuals separate themselves from their problems, recognizing that people are always more than the difficulties they carry.</p></li>
+      <li data-k="hum"><img class="still" src="img/p-delph1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Cognitive Behavioral Therapy (CBT)</h3><p>Helps individuals understand the connection between their thoughts, feelings, and behaviors, and gives them practical skills to manage anxiety, mood challenges, and unhelpful thinking patterns.</p></li>
+      <li data-k="race"><img class="still" src="img/p-mim1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Acceptance and Commitment Therapy (ACT)</h3><p>ACT helps individuals notice difficult thoughts and feelings, make space for them, and move toward actions that align with what matters to them.</p></li>
+      <li data-k="leap"><img class="still" src="img/p-cup1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Trauma-Focused CBT (TF-CBT)</h3><p>An evidence-based approach designed to help children and adolescents process traumatic experiences gradually and with support, at a pace that respects their readiness.</p></li>
+      <li data-k="wander"><img class="still" src="img/p-day1.webp" alt="" loading="lazy"><i class="spot" aria-hidden="true"></i><h3>Relational Psychotherapy</h3><p>Focuses on the relationship between therapist and client as a foundation for change, emphasizing safety, attunement, and authenticity.</p></li>
+    </ul>
+  </div>
+  <svg class="edge low" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0h1440v38c-170 34-330 42-520 16S590 12 400 36 130 74 0 52z"/></svg>
+</section>
+
+<!-- Free tools -->
+<section class="tools" id="tools">
+  <div class="wrap">
+    <h2>Something to take with you.</h2>
+    <div class="cards">
+      <a class="card r" href="/site-test/resources#parents"><img src="img/thin-race.webp" width="2000" height="162" alt="" loading="lazy"><h3>Guides for parents</h3><span>Self-paced guides on how kids’ brains work, and what helps at home, at school, and in the family. The first one is about ADHD.</span><span class="go">See the guides &rarr;</span></a>
+      <a class="card w" href="/games/"><img src="img/thin-wander.webp" width="2000" height="162" alt="" loading="lazy"><h3>Games for kids</h3><span>Private, ad-free games that help kids practice calming skills.</span><span class="go">Play &rarr;</span></a>
+    </div>
+    <p class="all"><a href="/site-test/resources">Explore free resources<span aria-hidden="true">&rarr;</span></a></p>
+  </div>
+</section>
+
+<!-- Contact -->
+<section class="connect" id="connect">
+  <svg class="edge" viewBox="0 0 1440 80" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40c170-34 340-40 520-12s350 42 530 12 270-28 390-4v45H0z"/><path class="rim" d="M0 40c170-34 340-40 520-12s350 42 530 12 270-28 390-4"/></svg>
+  <div class="wrap duo">
+    <div>
+      <h2>Reach out when you&rsquo;re ready.</h2>
+      <p class="lead">You don&rsquo;t need the whole story organized. We can start with a simple conversation.</p>
+      <ul class="ways">
+        <li><span class="bead"><img src="img/bead-teal.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.500 6.500h15v13h-15zM4.500 10.500h15M8.500 4v4M15.500 4v4M9 15l2 2 4-4"/></svg></span><div><a href="https://secure.helloalma.com/providers/zainub-mallick/" target="_blank" rel="noopener">Book a 15-minute consultation</a><span>Opens Dr.&nbsp;Mallick&rsquo;s scheduling page on Alma, where insurance is also&nbsp;verified.</span></div></li>
+        <li><span class="bead"><img src="img/bead-gold.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16v11.500H4zM4.300 7l7.700 6 7.700-6"/></svg></span><div id="direct" aria-live="polite"><button type="button" class="link">Show email and phone</button><span>Please allow up to two business days for a response.</span></div></li>
+        <li><span class="bead"><img src="img/bead-coral.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c4.200-4.800 6.300-8.300 6.300-11.200A6.300 6.300 0 0 0 5.700 9.800C5.700 12.700 7.800 16.200 12 21z"/><circle cx="12" cy="9.800" r="2.300"/></svg></span><div><b>6601 Cypresswood&nbsp;Dr, Suite&nbsp;112</b><span>Spring, TX 77379 <i aria-hidden="true">&middot;</i> <a class="mini" href="https://www.google.com/maps/dir/?api=1&amp;destination=6601+Cypresswood+Dr+Suite+112%2C+Spring%2C+TX+77379" target="_blank" rel="noopener">Get directions</a></span></div></li>
+        <li><span class="bead"><img src="img/bead-violet.webp" alt="" loading="lazy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 7h11v10h-11zM14.500 10.500l6-3v9l-6-3z"/></svg></span><div><b>Telehealth across Texas</b><span>For individuals and families throughout the state.</span><span class="also">Through PSYPACT, out-of-pocket telehealth is also available to people in <a class="mini" href="https://psypact.gov/page/psypactmap" target="_blank" rel="noopener">participating states</a>.</span></div></li>
+      </ul>
+    </div>
+    <form id="contactForm" onsubmit="return false">
+      <h3>Send a message</h3>
+      <p class="sub">For a consultation, a question, or a <a href="/site-test/notices#complaints">records request</a>. Dr.&nbsp;Mallick replies within two business days.</p>
+      <div class="trap" aria-hidden="true"><label for="company">Company</label><input type="text" id="company" name="company" tabindex="-1" autocomplete="off"></div>
+      <label for="type">What is this about?</label>
+      <select id="type" name="type" required><option value="consultation" selected>A consultation</option><option value="records">A records request</option><option value="general">A general question</option></select>
+      <div class="half">
+        <div><label for="name">Name *</label><input type="text" id="name" name="name" required placeholder="Your name" autocomplete="name"></div>
+        <div><label for="email">Email *</label><input type="email" id="email" name="email" required placeholder="name@example.com" autocomplete="email"></div>
+      </div>
+      <label for="phone">Mobile phone (optional)</label>
+      <input type="tel" id="phone" name="phone" autocomplete="tel" aria-describedby="smsNote">
+      <p class="fine" id="smsNote">By entering your phone number, you agree to receive informational SMS messages from Wavelength Psychology. Msg frequency varies. Msg &amp; data rates may apply. Reply STOP to opt out, HELP for help. <a href="/site-test/sms-privacy">SMS Privacy Policy</a></p>
+      <label for="message" id="messageLabel">How can we help?</label>
+      <textarea id="message" name="message" rows="3" placeholder="A sentence or two is plenty." aria-describedby="messageHint"></textarea>
+      <p class="fine" id="messageHint">Please don&rsquo;t include health details here. This form is not for emergencies.</p>
+      <button class="btn" type="submit" id="send">Send message</button>
+      <p class="fine" id="recordsNote" hidden></p>
+      <p class="sent" id="sent" role="status"></p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="stage"><canvas id="c-foot" aria-hidden="true"></canvas><picture class="still" aria-hidden="true"><source media="(max-width: 450px)" srcset="img/still-foot-s.webp"><img src="img/still-foot.webp" alt="" loading="lazy"></picture></div>
+  <div class="under"><div class="wrap">
+    <img class="sig" src="img/sig.webp" width="1407" height="320" alt="Wavelength Psychology" loading="lazy">
+    <div>
+      <p class="crisis">In crisis? Call or text <a href="tel:988">988</a> <span>for 24/7 support.</span></p>
+      <p class="poem2">A space for every mind to heal, grow, rest, and play.</p>
+      <nav aria-label="Footer"><a href="#meet-zainub">About me</a><a href="#my-approach">Approach</a><a href="#modalities">Modalities</a><a href="#faq">FAQ</a><a href="#connect">Connect</a><a href="/site-test/resources">Resources</a></nav>
+      <nav class="rights" aria-label="Client notices"><a href="/site-test/notices#complaints">Complaints and records</a><a href="/site-test/notices#estimate">Good faith estimate</a><a href="/site-test/notices#privacy">Privacy notice</a></nav>
+      <p class="legal"><b>Dr.&nbsp;Zainub Mallick, PsyD</b><br><span class="nw">6601 Cypresswood Dr, Suite 112,</span> <span class="nw">Spring, TX 77379</span><br>&copy; <span id="year">2026</span> Wavelength Psychology</p>
+    </div>
+  </div></div>
+</footer>
+
+<script src="garden.js?v=t1"></script>
+<script src="living.js?v=t1"></script>
+<script src="site.js?v=t1"></script>
+</body>
+</html>
