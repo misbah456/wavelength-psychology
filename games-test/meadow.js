@@ -26910,7 +26910,7 @@ const RiverWorld=(()=>{
    if(spot)bellPost(T,px,py,lift,bell,front)
   }
   function paintBoat(){
-   const c=Math.cos(boat.angle||0),dir=boat.back?-1:1,wide=(view.wide?.55:.53)*(.35+.65*boat.pop),name=(frog.on?'boatcap':'boat')+s.color,cut=cuts[name];
+   const c=Math.cos(boat.angle||0),dir=boat.back?-1:1,wide=(view.wide?.60:.64)*(.35+.65*boat.pop),name=(frog.on?'boatcap':'boat')+s.color,cut=cuts[name];
    const x=boat.x+Math.cos(boat.angle||0)*boat.bump*.05,y=boat.y+mix(.06,.115,Math.abs(c))+Math.sin(boat.angle||0)*boat.bump*.05,turn=boat.turn*mix(.70,1,Math.abs(c)),h=wide*cut[3]/cut[2];
    const rot=boat.roll*.16+Math.sin(s.t*1.9)*.030+boat.power*.050*Math.sin(s.t*6.1)-Math.sin(boat.angle||0)*dir*.10*boat.power*boat.face,squash=1+clamp(-boat.z*1.6,-.12,.12);
    shade(x+.015,y+.012,wide*Math.max(.55,Math.abs(turn))*.98,.15,.42,y-.001);
@@ -26922,17 +26922,18 @@ const RiverWorld=(()=>{
    const w=h*cut[2]/cut[3];for(const [ex,ey,er] of eyes){const dx=(ex-cut[4])*w*sx,dy=(ey-cut[5])*h*sy,ca=Math.cos(rot),sa=Math.sin(rot);put('lid',x+dx*ca-dy*sa,y,er*h*2.25,{up:up-(dx*sa+dy*ca),rot,key})}
   }
   function paintFrog(){
-   const size=view.wide?.46:.42,cut=cuts.toad;
+   // The river is for him, so he is easy to find, on a phone too. In the boat he sits a little smaller.
+   const big=view.wide?.58:.64,aboard=.50,cut=cuts.toad;
    if(frog.p>=1){
     if(frog.on||frog.want)return;
     const [x,y]=bank(),j=frog.joy>0?Math.abs(Math.sin(frog.joy*6))*.13*Math.min(1,frog.joy):0,q=1+.022*Math.sin(s.t*2.1)+clamp(frog.squash,-.3,.3)-(j<.02&&frog.joy>0?.06:0);
-    shade(x,y+.01,size*.72,.10,.30*(1-j*3),y-.002);put('toad',x,y,size,{up:j,sx:1/q,sy:q,key:y});if(blinking())lids(x,y,size,j,1/q,q,0,cut,y+.0005,EYES.toad);return
+    shade(x,y+.01,big*.72,.10,.30*(1-j*3),y-.002);put('toad',x,y,big,{up:j,sx:1/q,sy:q,key:y});if(blinking())lids(x,y,big,j,1/q,q,0,cut,y+.0005,EYES.toad);return
    }
    // A leap. If the boat is far away he dives in here and pops up beside it.
    let a=frog.p,from=frog.from,to=frog.in?[boat.x,boat.y+.08]:frog.to,high=.62;
    if(frog.dive){const q=frog.in?[bank()[0]-.10,row(m.end)+.05]:[boat.x+.2,boat.y+.1],r=frog.in?[boat.x-.26,boat.y+.14]:[frog.to[0]-.10,row(m.end)+.05];if(a<.42){a/=.42;to=q;high=.42}else if(a<.52)return;else{a=(a-.52)/.48;from=r;high=.55}}
-   const x=mix(from[0],to[0],a),y=mix(from[1],to[1],a),z=high*4*a*(1-a),v=1-2*a,q=1+.22*Math.abs(v);
-   put('toad',x,y,size*.92,{up:z,sx:1/q,sy:q,rot:(to[0]>from[0]?1:-1)*(.35-.7*a)*.7,key:y+.4})
+   const x=mix(from[0],to[0],a),y=mix(from[1],to[1],a),z=high*4*a*(1-a),v=1-2*a,q=1+.22*Math.abs(v),size=frog.in?mix(big,aboard,frog.p):mix(aboard,big,frog.p);
+   put('toad',x,y,size*.96,{up:z,sx:1/q,sy:q,rot:(to[0]>from[0]?1:-1)*(.35-.7*a)*.7,key:y+.4})
   }
   function scenery(on){
    const V=view;
@@ -27030,7 +27031,7 @@ const RiverWorld=(()=>{
     const behind=V.T+ye>1.34,mw=behind?Math.min(1.80,Math.max(1.5,V.R+.10)):Math.min(1.62,V.R-.22),mh=mw*.749,bottom=behind?ye-.24:ye+.40+mh,mx=behind?w+.10+mw/2:w+V.R-.02-mw/2;
     V.mill={x:mx,y:bottom-.02,smoke:[mx+mw*(.5-.654),bottom-mh*1.0]};if(behind)P('pines',w+V.R*.86,bottom-mh*.72,.95);P('mill',mx,bottom-mh*.105,mh,{flip:true,base:.0});
     V.wheel=behind?{x:w+.50,y:ye-.15,r:.36}:{x:w+.62,y:ye-.02,r:.36};V.flag={x:-.15,y:ys-.27,h:.70};
-    frog.home=[w+.20,behind?ye+.60:ye+.56];
+    frog.home=[w+.22,behind?ye+.66:ye+.62];
     const from=behind?ye+.54:bottom+.10;beds(w+(behind?.44:.30),from,w+V.R-.10,Math.min(from+1.78,h+Math.min(V.B-.30,.42)));
     P('hay',w-.55,-.07,.44,{shade:.5});P('butter',w*.36,-.05,.36,{sway:.2,shade:.3});P('clump',w*.62,-.04,.38,{sway:.12,shade:.34});
     P('clump',w*.30,h+V.B-.04,.42,{sway:.12,shade:.4});P('butter',w*.80,h+V.B-.02,.40,{sway:.2,shade:.34});P('reeds',.12,h+V.B-.06,.42,{sway:.3,fade:.1})
@@ -27038,7 +27039,7 @@ const RiverWorld=(()=>{
     const T=V.T,mw=Math.min(1.72,(T+.05)/.80),mh=mw*.749,mx=w+Math.min(V.R,.62)-mw/2+.06;
     if(T>.95){const pw=clamp((T-58/V.u-.02)/.52,.95,1.75);P('pond',-V.L+.10+pw*cuts.pond[4],-.03-pw*.509*.123,pw*.509,{base:0});if(mx-mw/2-pw+V.L>.72)P(tree,(mx-mw/2+pw-V.L)/2+.05,-.08,Math.min(1.16,T-.16),{shade:.7})}
     V.mill={x:mx,y:-.05,smoke:[mx-mw*(.5-.654),-.05-mh]};P('mill',mx,-.05-mh*.105,mh,{base:0});
-    V.wheel={x:w+.335,y:ye-.09,r:.30};V.flag={x:-.17,y:ys-.27,h:.62};frog.home=[w+.30,ye+.66];
+    V.wheel={x:w+.335,y:ye-.09,r:.30};V.flag={x:-.17,y:ys-.27,h:.62};frog.home=[w+.34,Math.min(ye+.80,h+.21)];
     P('clump',w+.40,-.0+Math.max(.2,ye-.62),.36,{sway:.12,shade:.3});
     beds(-V.L+(V.B>1?.92:.30),h+.24,w+V.R-.16,h+Math.min(V.B-.10,1.20));
     if(V.B>1)P('sheep',-V.L+.42,h+V.B*.62,.46,{shade:.7});P('reeds',-V.L+.13,ys+.62,.40,{sway:.4,fade:.1})
@@ -28484,7 +28485,7 @@ modules['lead-the-fish']=(opts={})=>{
   hasWork:()=>stage==='build'&&(draft.rocks.size>0||draft.little.length>0)||custom,
   ways:()=>[
    ['How do you want to play?','fWay',[['see','See the path','','Your arrows show on the water.'],['picture','Picture the path','','Your arrows wait in a row. Good for older kids.'],['make','Make a pond','','You decide where the rocks go.']],custom||stage==='build'?'make':see?'see':'picture'],
-   ['Which pond?','fPond',P.maps.map((m,i)=>[i,i+1])]
+   ['Which pond?','fPond',P.maps.map((m,i)=>[i,i+1]),custom||stage==='build'?-1:k]
   ],
   onPause(){drag=null},onResume(){},dispose(){disposed=true;clearTasks()}}
 };
