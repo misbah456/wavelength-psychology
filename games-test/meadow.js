@@ -32495,7 +32495,7 @@ const Family=(()=>{
  const cdc='https://www.cdc.gov/parenting-toddlers/communication/child-led-play.html';
  function help(){
   const H=W.help;
-  return ground('how','<img class="howPic" src="'+asset('art/round/together.webp')+'" width="780" height="541" alt="" draggable="false"><h2 id="how" tabindex="-1">'+safe(H.title)+'</h2>'+(H.line?'<p class="say">'+safe(H.line)+'</p>':'')+tips()+
+  return ground('how','<img class="howPic" src="'+asset('art/round/together.webp')+'" width="780" height="541" alt="" draggable="false"><h2 id="how" tabindex="-1">'+safe(H.title)+'</h2>'+(H.line?'<p class="say">'+safe(H.line).replace(/(\d+) to (\d+) /g,'$1&nbsp;to&nbsp;$2&nbsp;')+'</p>':'')+tips()+
    (H.source?'<p class="src">'+(typeof bundledArt==='undefined'?'<a href="'+cdc+'" target="_blank" rel="noopener noreferrer">'+safe(H.source)+'</a>':safe(H.source))+'</p>':''))
  }
  const tabButton=d=>b('fmTab',safe(W[d].name),'fmTab '+d,d,'role="tab" id="tab-'+d+'" aria-controls="pane-'+d+'" aria-selected="'+(d===tab)+'" tabindex="'+(d===tab?0:-1)+'"');
