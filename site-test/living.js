@@ -25,11 +25,11 @@ const SHAPES = {
     const [a, b, c, d = 1e9] = o.cut.map(v => v * W), s = .03 * W, L = c - b, pad = 40, y0 = H - o.up, R = o.race, D = o.leap, X = o.wander, cr = (a + b) / 2, xw = c + W * (o.late || .078), end = pad + X[1] + 2 * o.hw; /* the last loop pulls the line back, so it has to run on further, or its end shows at the right edge */
     const s1 = .55 * Math.sin(t * .42), s2 = .8 * Math.sin(t * .6 + 1), s3 = 1 + .11 * Math.sin(t * .8), s4 = .32 * Math.sin(t * .5 + 2);
     for (let i = 0; i < N; i++) {
-      const u = -pad + (W + pad + end) * i / (N - 1), z = st(d - s, d + s, u), eh = 1 - st(a - s, a + s, u) + z, er = st(a - s, a + s, u) * (1 - st(b - 1.2 * s, b + .6 * s, u)), el = st(b - .6 * s, b + s, u) * (1 - st(c - s, c + .8 * s, u)), ew = st(c - .6 * s, c + 1.6 * s, u) * (1 - z);
-      const pr = TAU * (u - a) / R[0] - s2, th = TAU * (u - xw) / X[0] - s4;
+      const u = -pad + (W + pad + end) * i / (N - 1), z = st(d, d + 2.4 * s, u), eh = 1 - st(a - s, a + s, u) + z, er = st(a - s, a + s, u) * (1 - st(b - 1.2 * s, b + .6 * s, u)), el = st(b - .6 * s, b + s, u) * (1 - st(c - s, c + .8 * s, u)), ew = st(c - .6 * s, c + 1.6 * s, u) * (1 - z);
+      const pr = TAU * (u - a) / R[0] - s2, th = Math.min(TAU * (u - xw) / X[0] - s4, d < 1e9 ? 3 * Math.PI : 1e9), am = R[1] + R[2] * env(u, cr, (b - a) * .27); /* th: with a calm end, the last loop stops at the bottom of its turn and runs on from there. am: small wiggles are plain waves, tall ones lean out like a coil */
       const yl = s3 * (-D[0] * env(u, b + L * .36, L * .125) + D[1] * env(u, b + L * .62, L * .115) - D[2] * env(u, b + L * .84, L * .10));
-      P[2 * i] = u - er * R[0] * .107 * Math.sin(2 * pr) - ew * X[1] * Math.sin(th);
-      P[2 * i + 1] = y0 + eh * o.hum[0] * Math.sin(TAU * (u + 30) / o.hum[1] - s1) + er * (R[1] + R[2] * env(u, cr, (b - a) * .27)) * Math.sin(pr) + el * yl - ew * X[2] * (Math.cos(th) - .25);
+      P[2 * i] = u - er * R[0] * .107 * am / (R[1] + R[2]) * Math.sin(2 * pr) - ew * X[1] * Math.sin(th);
+      P[2 * i + 1] = y0 + eh * o.hum[0] * Math.sin(TAU * (u + 30) / o.hum[1] - s1 + (u > c ? o.hum[2] || 0 : 0)) + er * am * Math.sin(pr) + el * yl - ew * X[2] * (Math.cos(th) - .25);
     } return o.hw;
   },
   hum(P, W, H, t, o) { const A = two(W, 25, 48), L = two(W, 310, 640), y = o.y || H * .58; for (let i = 0; i < N; i++) { const x = -60 + (W + 120) * i / (N - 1); P[2 * i] = x; P[2 * i + 1] = y + A * Math.sin(TAU * x / L + .4 - t * .4) + A * .16 * Math.sin(x / 190 - t * .22); } return two(W, 8, 17) * (o.thin || 1); },

@@ -1,4 +1,4 @@
-/* Everything around the line: the gardens, the three minds, Dr. Z's story, the steps, the approaches, the menu, the questions and the message form.
+/* Everything around the line: the gardens, Dr. Z's story, the steps, the approaches, the menu, the questions and the message form.
    Shared by the homepage, /resources and /sms-privacy, so each part first checks that the page has it. */
 {
 const $ = (s, e = document) => e.querySelector(s), $$ = (s, e = document) => [...e.querySelectorAll(s)], { trace, CALM, clamp, two } = LIVING, root = document.documentElement;
@@ -44,36 +44,38 @@ const touchable = (area, line, kindAt, size) => {
   });
 };
 
-/* first screen: a clearing. One line under the words, low flowers in the middle and tall ones to either side */
+/* first screen: a clearing. One line under the words, low flowers in the middle and tall ones to either side.
+   On a computer it races, leaps and wanders right above the three captions of the next section, and is calm at both ends */
 const hero = $('.hero');
 if (hero) {
-  const c = $('#c-hero'), words = $$('.poem, h1, .who, .acts', hero);
-  const fit = (W, H) => ({ ceil: under(words.map(e => text(c, e)), phone(W) ? 12 : 22), ...(phone(W)
-    ? { hw: 3.1, up: H < 660 ? 134 : 142, hum: [7, 118], race: [22, 3.6, 13], leap: [28, 15, 10], wander: [W * .125, W * .034, 10], cut: [.25, .49, .745], late: .058 } /* loops spaced so the edge of the screen falls between two */
-    : (k => ({ hw: 4.9 * k, up: H < 680 ? 142 : 164, hum: [14 * k, W * .22], race: [W * .032, 5.6 * k, 22 * k], leap: [45 * k, 25 * k, 16 * k], wander: [W * .1, W * .0265, 19 * k], cut: [.28, .48, .72] }))(clamp(W / 1440, .62, 1.15))) });
+  const c = $('#c-hero'), words = $$('.poem, h1, .who, .acts', hero); let parts = [], coil;
+  const fit = (W, H) => {
+    const ceil = under(words.map(e => text(c, e)), phone(W) ? 12 : 22);
+    if (phone(W)) { parts = [.25, .49, .745]; return { ceil, hw: 3.1, up: H < 660 ? 134 : 142, hum: [7, 118], race: [22, 3.6, 13], leap: [28, 15, 10], wander: [W * .125, W * .034, 10], cut: parts, late: .058 }; } /* loops spaced so the edge of the screen falls between two */
+    const k = clamp(W / 1440, .62, 1.15), hw = 4.9 * k, L = W * .22, [p, q, r] = $$('.kinds li').map(from(c)), col = q.l - p.l, turn = col * .37, late = col * .255, loop = col * .106;
+    const a = p.l, b = (p.r + q.l) / 2, d = (q.r + r.l) / 2, e = d + late + turn * 1.5; /* two loops, and calm again from the bottom of the second */
+    parts = [a, b, d, e].map(x => x / W); coil = col * .13;
+    const on = x => (x + 40) / (W + 80 + loop + 2 * hw), mid = (x, y) => on((x + y) / 2);
+    const up = Math.max(H < 680 ? 142 : 164, H - from(c)($('.hint', hero)).t + 6 + 28 * k + hw); /* the low point of the leap stays clear of the words under it */
+    return { ceil, hw, up, hum: [14 * k, L, Math.PI / 2 - Math.PI * 2 * ((e + W * .036 + 30) / L % 1)], race: [coil, 5.6 * k, 22 * k], leap: [45 * k, 25 * k, 16 * k], wander: [turn, loop, 19 * k], cut: parts, late: late / W,
+      ink: [[0, '#A9D3D2'], [on(a) * .55, '#3D8E92'], [on(a), '#7CB59A'], [on(a) + .035, '#DDA345'], [mid(a, b), '#C97A3C'], [on(b) - .02, '#E0A24E'], [on(b) + .05, '#D07A58'], [mid(b, d), '#B9573F'], [on(d) - .035, '#9C4B62'], [on(d) + .02, '#8E5A8E'], [mid(d, e), '#6F5690'], [on(e) - .03, '#2F4377'], [on(e) + .04, '#2F7D82'], [1, '#3D8E92']] };
+  };
   const small = [['spr1', .03, 60], ['delph1', .085, 132], ['lav1', .155, 84], ['mim1', .31, 80], ['cos1', .415, 58], ['pop1', .6, 104], ['cup2', .69, 62], ['lav2', .79, 88], ['delph2', .885, 140], ['spr1', .955, 74]];
-  const large = [['spr1', .01, 104], ['delph1', .04, 336], ['lav1', .084, 226], ['delph2', .128, 246], ['day1', .158, 104], ['spr1', .195, 76], ['cos2', .232, 84], ['mim1', .298, 124], ['cos1', .345, 84], ['mim2', .432, 116, -1], ['cup1', .507, 92], ['pop1', .558, 178], ['pop2', .614, 122], ['fern1', .666, 80],
-    ['lav1', .744, 128], ['day1', .785, 88], ['delph1', .826, 250], ['lav2', .872, 178], ['delph2', .928, 330], ['cup2', .957, 116], ['lav1', .98, 226]];
-  const garden = (W, H) => { const k = phone(W) ? clamp((H - 430) / 290, .56, .94) : clamp(H / 880, .6, 1) * clamp(W / 1440, .62, 1.1) * .84; return (phone(W) ? small : large).map(([n, x, h, f]) => [n, x, h * k, f]); };
-  touchable(hero, make('#c-hero', { shape: 'master', ink: 'master', take: 3, fit, garden }), region, W => phone(W) ? [44, 80] : [70, 140]);
+  const large = [['spr1', .01, 104], ['delph1', .04, 336], ['lav1', .084, 226], ['delph2', .122, 240], ['spr1', .146, 70], ['mim1', .172, 118], ['cos2', .215, 78], ['cos1', .322, 84], ['mim2', .366, 112, -1], ['cup1', .415, 84], ['pop1', .464, 178], ['fern1', .516, 74], ['pop2', .592, 118],
+    ['lav1', .636, 112], ['day1', .732, 78], ['day1', .858, 84], ['lav1', .892, 196], ['delph1', .93, 300], ['lav2', .966, 212], ['spr1', .99, 96]];
+  /* those places are for a window 1440 wide. In others the small flowers move with the part of the line they stand on, and the ones on the coil stand on the tops of its turns */
+  const HOME = [0, .1417, .3766, .6234, .8232, 1], place = (x, W) => {
+    const P = [0, ...parts, 1], i = HOME.findLastIndex(h => h <= x), coiled = i === 1 && x > .15;
+    if (W > 1440 || i === 2 || i === 3) x = P[i] + (P[i + 1] - P[i]) * (x - HOME[i]) / (HOME[i + 1] - HOME[i]);
+    return coiled ? P[1] + coil / W * (Math.round((x - P[1]) * W / coil + .143) - .143) : x;
+  };
+  const garden = (W, H) => phone(W) ? small.map(([n, x, h]) => [n, x, h * clamp((H - 430) / 290, .56, .94)])
+    : large.filter(p => W > 1199 || p[1] !== .858).map(([n, x, h, f]) => [n, place(x, W), h * clamp(H / 880, .6, 1) * clamp(W / 1440, .62, 1.1) * .84, f]);
+  const kindAt = f => f < parts[0] || f > (parts[3] ?? 2) ? 'hum' : f < parts[1] ? 'race' : f < parts[2] ? 'leap' : 'wander';
+  touchable(hero, make('#c-hero', { shape: 'master', ink: 'master', take: 3, fit, garden }), kindAt, W => phone(W) ? [44, 80] : [70, 140]);
   /* the header button turns solid once the main one has scrolled away */
   new IntersectionObserver(es => $('#top').classList.toggle('past', !es.at(-1).isIntersecting && es.at(-1).boundingClientRect.top < 100), { rootMargin: '-68px 0px 0px' }).observe($('.btn', hero));
 } else $('#top')?.classList.add('past');
-
-/* three kinds of mind on one line: it races, leaps and wanders, each over its own words (on a phone the words are a list below) */
-const minds = $('.minds .stage');
-if (minds) {
-  const small = [['cos1', .075, 50], ['mim1', .135, 66], ['spr1', .335, 34], ['pop1', .455, 74], ['pop2', .6, 58], ['lav1', .70, 62], ['lav2', .905, 78]];
-  const large = [['spr1', .022, 48], ['delph1', .052, 132], ['lav1', .088, 92], ['mim1', .158, 82], ['cos1', .196, 58], ['mim2', .366, 84], ['pop1', .458, 112], ['cup2', .5, 62], ['pop2', .592, 88], ['lav1', .632, 96], ['day1', .838, 66], ['lav2', .902, 104], ['delph2', .94, 140], ['spr1', .974, 48]];
-  const fit = (W, H) => {
-    const m = clamp(W / 1440, .6, 1.12), at = from($('#c-minds')), [p, q, r] = $$('.kinds li').map(at), hw = phone(W) ? 3.5 : 5.6 * m, loop = W * (phone(W) ? .034 : .0262), LATE = phone(W) ? .066 : .063, turn = .0915;
-    const cut = (phone(W) ? [.035, .355, .665] : [p.l / W, (p.r + q.l) / 2 / W, (q.r + r.l) / 2 / W, (q.r + r.l) / 2 / W + LATE + 1.5 * turn]), /* two loops, and calm again from the bottom of the second */ end = 40 + loop + 2 * hw, on = x => (x * W + 40) / (W + 40 + end), [a, b, c, d = 1.04] = cut, mid = (x, y) => (x + y) / 2;
-    return { hw, cut, up: phone(W) ? 66 : 78 * m + 14, late: LATE, ceil: under([text($('#c-minds'), $('.minds h2'))], 12, 30), hum: [phone(W) ? 5 : 11 * m, W * .2],
-      race: phone(W) ? [W * .049, 5, 24] : [W * .0295, 7 * m, 44 * m], leap: phone(W) ? [44, 21, 13] : [72 * m, 34 * m, 21 * m], wander: [W * (phone(W) ? .115 : turn), loop, phone(W) ? 15 : 27 * m],
-      ink: [[0, '#A9D3D2'], [on(a) * .55, '#3D8E92'], [on(a), '#7CB59A'], [on(a) + .035, '#DDA345'], [on(mid(a, b)), '#C97A3C'], [on(b) - .02, '#E0A24E'], [on(b) + .05, '#D07A58'], [on(mid(b, c)), '#B9573F'], [on(c) - .035, '#9C4B62'], [on(c) + .02, '#8E5A8E'], [on(mid(c, d)), '#6F5690'], [on(d) - .03, '#2F4377'], ...(d < 1 ? [[on(d) + .04, '#2F7D82']] : []), [1, '#3D8E92']] };
-  };
-  touchable(minds, make('#c-minds', { shape: 'master', ink: 'master', take: 2.6, fit, garden: W => (phone(W) ? small : large).map(([n, x, h]) => [n, x, h * (phone(W) ? 1 : clamp(W / 1440, .6, 1.12))]) }), f => f < .36 ? 'race' : f < .65 ? 'leap' : 'wander', W => phone(W) ? [40, 70] : [60, 112]);
-}
 
 /* one line through a list of places: down Dr. Z's story and home under her photo; along the three steps; past each approach.
    It paints as far as the reader has got, and each bead opens when the line reaches it */

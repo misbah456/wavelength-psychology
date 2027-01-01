@@ -160,26 +160,22 @@ html:not(.gl) .hint{display:none}
 @media(max-width:374px){.who{font-size:13.1px}}
 @media(max-width:350px){.hero{min-height:clamp(560px,calc(100svh - var(--bar)),680px)}.who b{display:none}}
 
-/* ---------- three kinds of mind, on one line ---------- */
-/* each kind has its own color, and one runs into the next, above in the paint and behind in the paper */
+/* ---------- three kinds of mind ---------- */
+/* each kind has the color of its part of the line above, and one runs into the next in the paper behind */
 .minds{--mind:var(--leap);padding-block:clamp(22px,2.7vw,40px) clamp(22px,2.4vw,34px);background:linear-gradient(90deg,var(--t-race) 12%,var(--t-leap) 50%,var(--t-wander) 88%);text-align:center}
 .minds .edge path:not(.rim){fill:url(#blend)}
-.minds .stage{height:clamp(200px,19.5vw,286px);touch-action:pan-y pinch-zoom;cursor:crosshair}
-.minds .stage canvas{position:absolute;inset:-30px 0 0;height:calc(100% + 30px);pointer-events:none}
-.minds .still{position:absolute;inset:-30px 0 0;width:100%;max-width:none;height:calc(100% + 30px);object-fit:cover;object-position:50% 100%}
-.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,34px)}
+.kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(16px,2.4vw,34px);margin-top:clamp(22px,2.5vw,36px)}
 .kinds li:nth-child(1){--c:#8F5D10}.kinds li:nth-child(2){--c:#A94A34}.kinds li:nth-child(3){--c:#64499A}
 .kinds h3{font:500 italic clamp(1.16rem,1.4vw,1.28rem)/1 var(--serif);letter-spacing:0}
 .kinds i{display:block;margin-top:-.06em;font-weight:600;font-size:clamp(2.6rem,3.9vw,3.5rem);line-height:.98;letter-spacing:-.03em;color:var(--c)}
 .kinds p{max-width:15.5em;margin:10px auto 0;font:500 var(--say)/1.3 var(--serif);color:var(--ink)}
 .creed{margin-top:clamp(24px,2.7vw,40px);font:600 var(--h2)/1.04 var(--serif);letter-spacing:-.018em;color:var(--ink)}
-/* they arrive in turn, about as fast as the line is painted */
-.js .kinds li,.js .kinds+.creed{opacity:0;translate:0 14px;transition:opacity .8s calc(.42s*var(--n,0)) var(--glide),translate 1s calc(.42s*var(--n,0)) var(--glide)}
+/* they arrive in turn */
+.js .kinds li,.js .kinds+.creed{opacity:0;translate:0 14px;transition:opacity .8s calc(.24s*var(--n,0)) var(--glide),translate 1s calc(.24s*var(--n,0)) var(--glide)}
 .js .kinds.in li,.js .kinds.in+.creed{opacity:1;translate:none}
 @media(max-width:760px){
   .minds{padding-block:16px 20px;text-align:left}
-  .minds .stage{height:178px;margin-top:6px}
-  .kinds{grid-template-columns:minmax(0,1fr);gap:0;margin-top:2px}
+  .kinds{grid-template-columns:minmax(0,1fr);gap:0;margin-top:12px}
   .kinds li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 18px;align-items:center;padding:11px 0}
   .kinds li+li{border-top:1px solid rgb(22 37 63/.13)}
   .kinds h3{font-size:1.06rem}
