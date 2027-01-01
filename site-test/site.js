@@ -93,15 +93,15 @@ if (drz) {
   const beads = $$('.path .bead', drz), face = $('.face', drz), h2 = $('h2', drz); /* photo beside the words or above them: read from the page itself, because just after a sideways page loads, Safari on iPhone can give the wrong innerWidth */
   follow('#c-story', (W, H, at) => {
     const B = beads.map(b => at(b)), f = at(face), h = at(h2), holds = B.map(b => [b.x, b.y, 1]), a = B[0], z = B[2];
-    if (f.r < h.l) { const y = h.t - 38, g = Math.max(f.b + 26, z.y + 58); return { stops: beads, beads: [4, 5, 6],
+    if (f.r < h.l) { const y = h.t - 45, low = Math.max(f.b, at($('.story', drz)).b), g = low + (at($('.expect', drz)).t - low) * .46; /* halfway between her photo and the card under it */ return { stops: beads, beads: [4, 5, 6],
       pts: [[W + 60, y + 34], [W * .87, y - 4], [a.x + 170, y + 2], [a.x + Math.min(34, (h.l - a.x) * .35), y + 20], ...holds, [z.x - 10, z.y + (g - z.y) * .56], [z.x - Math.min(96, (g - z.y) * .9), g + 3], [f.x, g + 2], [f.l - 60, g + 6], [-60, g - 16]],
       ink: m => [[0, '#C3B3D8'], [m[2] * .7, '#8E5A8E'], [m[3], '#B9573F'], [m[4], '#C8674A'], [m[5], '#DDA345'], [m[6], '#6F5690'], [m[8], '#2F4377'], [m[8] + .06, '#2F7D82'], [m[9], '#3D8E92'], [m[10], '#1F6470'], [1, '#7CB59A']] }; }
-    const g = f.b + 16; return { stops: beads, beads: [5, 6, 7],
+    const g = f.b + 40; return { stops: beads, beads: [5, 6, 7],
       pts: [[W + 60, g - 8], [f.r - 6, g + 1], [f.x - 10, g], [f.l - 40, g + 5], [a.x + 34, g + 10], ...holds, [z.x - 3, z.y + 48], [-60, z.y + 88]],
       ink: m => [[0, '#7CB59A'], [m[1], '#2F7D82'], [m[2], '#1F6470'], [m[3], '#3D8E92'], [m[4], '#C97A3C'], [m[5], '#C8674A'], [m[6], '#DDA345'], [m[7], '#6F5690'], [1, '#B7A6CB']] };
   }, { take: 2.8, eye: .97, garden: (W, H, path, at) => { const f = at(face), m = path.marks, gap = at(beads[2]).x - f.r; /* room beside the photo: a poppy where there is space for one, or something slim */
-    return f.r < at(h2).l ? [['delph1', (f.l - 24) / W, 112, 1, [m[8], 1]], ['spr1', (f.l - 56) / W, 44, 1, [m[8], 1]], ['lav1', (f.l - 84) / W, 76, 1, [m[8], 1]], ['lav2', (f.r + gap * .38) / W, 78, 1, [m[7], 1]]].filter(p => p[1] * W > 14)
-      : [['lav1', (f.l - 14) / W, 64, 1, [m[2], m[4]]], ['spr1', (f.l - 32) / W, 32, 1, [m[2], m[4]]]]; } });
+    return f.r < at(h2).l ? [['delph1', (f.l - 32) / W, 112, 1, [m[8], 1]], ['spr1', (f.l - 64) / W, 44, 1, [m[8], 1]], ['lav1', (f.l - 92) / W, 76, 1, [m[8], 1]], ['lav2', (f.r + gap * .38) / W, 78, 1, [m[7], 1]]].filter(p => p[1] * W > 14)
+      : [['lav1', (f.l - 23) / W, 64, 1, [m[2], m[4]]], ['spr1', (f.l - 41) / W, 32, 1, [m[2], m[4]]]]; } });
 }
 
 const steps = $('.steps');
