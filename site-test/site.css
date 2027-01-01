@@ -186,21 +186,14 @@ html:not(.gl) .hint{display:none}
 @media print{.js .kinds li,.js .kinds+.creed{opacity:1;translate:none}}
 
 /* ---------- Dr. Z: her photo and her story share one screen ---------- */
-.drz{position:relative;padding-top:clamp(72px,5.9vw,88px);overflow-x:clip}
+.drz{position:relative;padding-top:72px;overflow-x:clip}
 .drz canvas{position:absolute;inset:0}
 /* the photo is as tall as the screen leaves room for, and the words take the rest of the width */
 .drz .duo{--tall:clamp(400px,min(100svh - var(--bar) - 146px,46vw),600px);position:relative;grid-template-columns:auto minmax(0,1fr);gap:clamp(30px,5.4vw,80px)}
 .drz figure{position:relative;height:var(--tall);margin:0}
 .face{width:auto;height:100%;max-width:none;aspect-ratio:2/3;object-fit:cover;object-position:50% 40%;border-radius:50% 50% 24px 24px/33.4% 33.4% 24px 24px}
-.ground{position:absolute;left:-20%;bottom:-88px;width:140%;max-width:none;height:auto;aspect-ratio:7.656/1;object-fit:cover}
+.ground{position:absolute;left:-20%;bottom:-150px;width:140%;max-width:none;height:auto;aspect-ratio:7.656/1;object-fit:cover}
 .gl .ground{display:none}
-/* on a computer her photo is as tall as her words, from her name to the last line, so the painted line has room to pass under both */
-@media(min-width:1001px){
-  .drz .duo{--w:clamp(300px,31vw,330px);grid-template-columns:var(--w) minmax(0,1fr);gap:clamp(30px,5.4vw,106px);align-items:stretch}
-  .drz figure{height:auto;margin-top:30px}
-  .face{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:calc(var(--w)/2) calc(var(--w)/2) 24px 24px}
-  .path p{max-width:35.5em}
-}
 .story{--col:clamp(58px,5.4vw,76px);padding-top:30px}
 .story h2,.degree{margin-left:var(--col)}
 .degree{margin-top:8px;font-size:14.5px;color:var(--soft)}
@@ -214,7 +207,7 @@ html:not(.gl) .path li:not(:last-child)::before{content:"";position:absolute;lef
 .gl .path .bead,.gl .steps .bead{scale:.5;opacity:.0;transition:scale .8s cubic-bezier(.3,1.35,.5,1),opacity .4s}
 .gl .path .bead.on,.gl .steps .bead.on{scale:1;opacity:1}
 /* one card under the photo, with the three things side by side in it */
-.expect{position:relative;margin-top:150px;padding:clamp(22px,2.3vw,32px) clamp(22px,2.8vw,40px) clamp(24px,2.5vw,36px);border-radius:clamp(22px,2.2vw,30px);background:var(--t-hum) url(img/wash.webp) 50% 0/1500px}
+.expect{position:relative;margin-top:clamp(210px,16.4vw,244px);padding:clamp(22px,2.3vw,32px) clamp(22px,2.8vw,40px) clamp(24px,2.5vw,36px);border-radius:clamp(22px,2.2vw,30px);background:var(--t-hum) url(img/wash.webp) 50% 0/1500px}
 .expect h3{font-size:var(--h3)}
 .expect ul{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(20px,2.8vw,42px);margin-top:clamp(12px,1.3vw,18px)}
 .expect li{--under:var(--t-hum);position:relative;display:flex;align-items:center;gap:14px;font:500 var(--say)/1.26 var(--serif);color:var(--ink)}
@@ -234,8 +227,8 @@ html:not(.gl) .path li:not(:last-child)::before{content:"";position:absolute;lef
   .degree{max-width:13em;margin:7px 0 8px;font-size:14.5px;line-height:1.5}
   .drz figure{grid-area:1/2/3/3;height:auto}
   .face{width:auto;height:clamp(130px,58vw - 40px,216px);aspect-ratio:4/5;object-position:50% 50%;border-radius:50% 50% 18px 18px/40% 40% 18px 18px}
-  .path{--col:50px;grid-column:1/-1;gap:28px;margin-top:78px}
-  .ground{bottom:-46px}
+  .path{--col:50px;grid-column:1/-1;gap:28px;margin-top:116px}
+  .ground{bottom:-80px}
   .path .bead{width:38px;height:38px;margin-top:-5px}
   .path p{font-size:16px;line-height:1.6;text-wrap:pretty}
   .path p span{display:block}

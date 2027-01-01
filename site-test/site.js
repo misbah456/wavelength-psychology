@@ -93,10 +93,10 @@ if (drz) {
   const beads = $$('.path .bead', drz), face = $('.face', drz), h2 = $('h2', drz); /* photo beside the words or above them: read from the page itself, because just after a sideways page loads, Safari on iPhone can give the wrong innerWidth */
   follow('#c-story', (W, H, at) => {
     const B = beads.map(b => at(b)), f = at(face), h = at(h2), holds = B.map(b => [b.x, b.y, 1]), a = B[0], z = B[2];
-    if (f.r < h.l) { const y = h.t - 45, low = Math.max(f.b, at($('.story', drz)).b), g = low + (at($('.expect', drz)).t - low) * .46; /* halfway between her photo and the card under it */ return { stops: beads, beads: [4, 5, 6],
+    if (f.r < h.l) { const y = h.t - 45, low = Math.max(f.b, at($('.story', drz)).b), g = low + (at($('.expect', drz)).t - low) * .56; /* well below her photo, and clear of the card under it */ return { stops: beads, beads: [4, 5, 6],
       pts: [[W + 60, y + 34], [W * .87, y - 4], [a.x + 170, y + 2], [a.x + Math.min(34, (h.l - a.x) * .35), y + 20], ...holds, [z.x - 10, z.y + (g - z.y) * .56], [z.x - Math.min(96, (g - z.y) * .9), g + 3], [f.x, g + 2], [f.l - 60, g + 6], [-60, g - 16]],
       ink: m => [[0, '#C3B3D8'], [m[2] * .7, '#8E5A8E'], [m[3], '#B9573F'], [m[4], '#C8674A'], [m[5], '#DDA345'], [m[6], '#6F5690'], [m[8], '#2F4377'], [m[8] + .06, '#2F7D82'], [m[9], '#3D8E92'], [m[10], '#1F6470'], [1, '#7CB59A']] }; }
-    const g = f.b + 40; return { stops: beads, beads: [5, 6, 7],
+    const g = f.b + 70; return { stops: beads, beads: [5, 6, 7],
       pts: [[W + 60, g - 8], [f.r - 6, g + 1], [f.x - 10, g], [f.l - 40, g + 5], [a.x + 34, g + 10], ...holds, [z.x - 3, z.y + 48], [-60, z.y + 88]],
       ink: m => [[0, '#7CB59A'], [m[1], '#2F7D82'], [m[2], '#1F6470'], [m[3], '#3D8E92'], [m[4], '#C97A3C'], [m[5], '#C8674A'], [m[6], '#DDA345'], [m[7], '#6F5690'], [1, '#B7A6CB']] };
   }, { take: 2.8, eye: .97, garden: (W, H, path, at) => { const f = at(face), m = path.marks, gap = at(beads[2]).x - f.r; /* room beside the photo: a poppy where there is space for one, or something slim */
