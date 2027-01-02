@@ -376,7 +376,7 @@ function listen(ms=7000){
  calm();clearTimeout(quiet);
  quiet=setTimeout(()=>{
   if(paused||document.hidden||begun&&openPlay.has(current))return;
-  const found=game?.next?.(),node=typeof found==='string'?el('app').querySelector(found):found;
+  const found=game?.next?.(),node=found&&typeof found==='string'?el('app').querySelector(found):found;
   if(node?.isConnected&&!node.disabled&&node.getClientRects().length){glowing=node;node.classList.add('glow')}
  },ms)
 }
@@ -25323,17 +25323,17 @@ modules['story-stage']=(config={})=>{
  const most=board?12:32;
  function boardHead(){
   const sc=page(),p=actor(),n=p&&castName(p),now=step(),i=sections.findIndex(([k])=>k===now),last=book.length-1;
-  const ask=style&&p?{feel:'How does '+n+' feel?',pose:'What is '+n+' doing?',hold:'What is '+n+' holding?',move:drawing?'Draw a path for '+n+'.':p.o?'Move '+n+'.':'Where does it go?'}[style]||'How does '+n+' look?':
+  const ask=style&&p?{feel:'How does '+n+' feel?',pose:'What is '+n+' doing?',hold:'What is '+n+' holding?',move:drawing?p.o?'Where will '+n+' go?':'Where will it go?':p.o?'Move '+n+'.':'Where does it go?'}[style]||'How does '+n+' look?':
    now==='speech'?isVoice()?'What do they say?':'What’s happening?':now==='place'?'Where are they?':now==='prop'?'What else is there?':at?'What happens next?':'Who’s in your story?';
   preserve(el('stAsk'),ask);
-  preserve(el('stLine'),sc.caption?'<strong>'+sc.caption+'</strong>':sc.items.length?'Drag to move. Tap to change.':'');
+  preserve(el('stLine'),sc.caption?'<strong>'+sc.caption+'</strong>':sc.items.length&&!drawing?'Drag to move. Tap to change.':'');
   const round=(c,name,on)=>btn(c,ico(c.toLowerCase()),'','circle','aria-label="'+name+'"'+(on?'':' disabled'));
   const ready=last>0||made.people(sc)||sc.items.length>0;
   preserve(el('stTop'),round('Undo','Undo',undo.length)+round('Redo','Redo',redo.length)+btn('Watch',ico('play')+'<span>Play</span>','','soft stWatch',ready?'':'disabled')+b('ways',icon('ways'),'circle stWays','','aria-label="More ways to play"'));
   // Three pictures make a story. There is always room for one more.
   preserve(el('stMore'),last+1<most?btn('More','<i>+</i>','','stGhost','aria-label="Add picture '+(last+2)+'"')+(last<1?'<span class="stGhost" aria-hidden="true">3</span>':''):'');
   // One main button, always in the same place.
-  preserve(el('stOn'),style&&p?btn('Tray','Done','','primary big'):!last&&i<3?btn('Step','Next',sections[i+1][0],'primary big'):at<last||last<2?btn('Next','Next picture','','primary big'):btn('Watch','Play my story','','primary big'))
+  preserve(el('stOn'),style&&p?drawing?btn('Path','Finish the path','','primary big'):btn('Tray','Done','','primary big'):!last&&i<3?btn('Step','Next',sections[i+1][0],'primary big'):at<last||last<2?btn('Next','Next picture','','primary big'):btn('Watch','Play my story','','primary big'))
  }
 function header(){
   if(board)return boardHead();
@@ -25503,7 +25503,9 @@ function shelf(){
      grid+='<div class="stSpoken"><strong>Inside the chest</strong>'+(p.inside?btn('Take','Take out','','soft'):'')+'</div><div class="stContents">'+
       A.contents.map(id=>pickBtn('Inside',token(id),id,p.inside===id,'stTile','aria-label="Put '+titleOf(id)+' in the chest"')).join('')+'</div>'
     }
-    if(drawing)grid+=btn('Path','Finish the path','','primary');
+    // While a path is being drawn there is one thing to do and one button.
+    if(board&&drawing){beside='';grid='<div class="stTip stDraw">'+ico('path')+'<span>Drag it, or tap a few spots.</span></div>'}
+    else if(drawing)grid+=btn('Path','Finish the path','','primary');
     else{
      const same=thumb(p);
      const launch=p.path?(Play.reduced?'':btn('PlayPath',ico('play')+'Try this path','','stBtn stLaunch')):launchButton(p);
@@ -26053,7 +26055,7 @@ function shelf(){
    book.length>1?['This picture','stDrop',[['','Take it out']]]:null
   ]
  }
- const next=()=>board&&mode==='edit'?page().items.length?'#stOn .primary':'#stStock .stTile':mode==='intro'?'.stDoor':mode==='edit'?page().items.length?'[data-c=stNext]':'.stTile':'#stPlayback .primary';
+ const next=()=>board&&mode==='edit'?drawing&&!actor()?.path?'':page().items.length?'#stOn .primary':'#stStock .stTile':mode==='intro'?'.stDoor':mode==='edit'?page().items.length?'[data-c=stNext]':'.stTile':'#stPlayback .primary';
  return {render:sheet,act,key,ways,next,hasWork:()=>touched,
   confirmLeave(){touched?ask('leave'):openGame()},
   confirmReset(){touched?ask('reset'):openGame(board?'storyboard':'story-stage')},

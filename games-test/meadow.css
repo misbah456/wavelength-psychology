@@ -17,6 +17,8 @@ img,svg{display:block}img{object-fit:contain;max-width:100%;-webkit-user-drag:no
 #status{top:0;left:0}
 h1,.display,.adult h2,.adult h3{font:600 clamp(32px,3.55vw,55px)/1.06 var(--serif);letter-spacing:-.022em;text-wrap:balance}
 h1 em{color:var(--teal)}h2{font:700 clamp(23px,2.3vw,32px)/1.16 var(--body);letter-spacing:-.025em;text-wrap:balance}
+/* On its side, a phone keeps its camera at one edge. --cam is how far to stay away from it, and 0 on everything else. */
+:root{--cam:max(env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--across:calc(100vw - 2*var(--cam))}
 #page{max-width:1250px;padding:0 clamp(18px,4.5vw,64px);margin:auto}
 #bar{border:0}.barInner,footer,.welcome,.tools,.row,.choose,.seg{display:flex;align-items:center}
 .barInner,footer,.welcome{justify-content:space-between}
@@ -174,6 +176,8 @@ friend-art canvas{display:block}
 .glow{animation:glow 1.7s ease-in-out infinite;z-index:3}
 @keyframes glow{0%,100%{outline:4px solid #ffce5a4d;outline-offset:1px}50%{outline:5px solid #ffc53d;outline-offset:5px}}
 .low .glow{outline:5px solid #ffc53d;outline-offset:3px}
+/* In a row that is swiped, the ring is drawn inside the tile, so the row's edge can't cut it off. */
+@keyframes glowIn{0%,100%{outline:4px solid #ffce5a80;outline-offset:-4px}50%{outline:5px solid #ffc53d;outline-offset:-5px}}
 /* A phone on its side has little height to give away. */
 @media(max-height:540px) and (orientation:landscape){:root{--bar-h:54px;--end:8px}.circle,.back{min-height:44px;height:44px}.circle{width:44px}.barInner h1{font-size:26px}}
 /* Inside a game the page is the header and the game. Each game draws itself to this height. */
@@ -1111,7 +1115,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 /* Six stories, then one stage. Each card is a corner of the place its story happens in (calm.js). */
 .tlShelf,.tlScene{--pine:var(--deep);--tint:var(--pale);--rim:var(--line)}
 .tlScene.tlLate{--pine:#3c3a72;--tint:var(--t-wander);--rim:#ddd6ea}
-.tlShelf{--tall:calc(100svh - var(--bar-h) - max(var(--end),8px));--wide:min(calc(100vw - 36px),((var(--tall) - 160px)/2 - 62px)*4.5 + 44px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);min-height:var(--tall);display:grid;align-content:center;justify-items:center;gap:clamp(10px,2svh,20px)}
+.tlShelf{--tall:calc(100svh - var(--bar-h) - max(var(--end),8px));--wide:min(calc(var(--across) - 36px),((var(--tall) - 160px)/2 - 62px)*4.5 + 44px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);min-height:var(--tall);display:grid;align-content:center;justify-items:center;gap:clamp(10px,2svh,20px)}
 .tlShelf h2{font-size:clamp(26px,3vw,40px)}
 .tlRack{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.75vw,22px);width:100%}
 .tlCard{display:grid;grid-template-columns:minmax(0,1fr);justify-items:stretch;grid-template-rows:auto minmax(0,1fr);gap:0;padding:0;min-width:0;overflow:hidden;background:#fff;color:var(--ink);border-radius:24px;box-shadow:0 0 0 1.5px var(--line),0 4px 0 #e6dfd1,0 14px 22px #17394b12;transition:transform .2s,box-shadow .2s}
@@ -1124,7 +1128,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 
 /* One story: a paper stage beside the words. Every row beside it keeps its
    place from one turn to the next, so nothing slides away under a finger. */
-.tlScene{--wide:min(calc(100vw - 36px),1420px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2)}
+.tlScene{--wide:min(calc(var(--across) - 36px),1420px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2)}
 .tlBook{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);align-items:start;padding-top:clamp(0px,calc((100svh - var(--bar-h) - 640px)/2.4),90px);gap:clamp(22px,2.8vw,46px)}
 .tlTheatre{position:relative;container-type:inline-size;padding:0 0 24px;width:min(100%,(100svh - var(--bar-h) - 62px)*1.5);justify-self:end}
 .tlStage.stScene{position:relative;width:auto;aspect-ratio:1.5;border-radius:26px;background:#e6f0f2;box-shadow:0 2px 2px #3e392415,0 8px 24px #17393617;overflow:hidden;isolation:isolate}
@@ -1233,12 +1237,12 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 }
 /* Upright: the stage goes edge to edge, then the words, then the two answers. */
 @media(max-aspect-ratio:1/1){
- .tlShelf{--wide:calc(100vw - 24px)}
+ .tlShelf{--wide:calc(var(--across) - 24px)}
  .tlRack{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,1.6svh,20px)}
  .tlCard{grid-template-rows:minmax(0,1fr) auto;height:clamp(124px,calc((100svh - var(--bar-h) - max(var(--end),8px) - 136px)/3),340px)}
  .tlCard .tlArt{aspect-ratio:auto;height:100%}
  .tlTag{min-height:44px;padding:5px 9px;gap:6px}.tlTag strong{font-size:clamp(15px,2.9vw,24px)}.tlTag :is(img,.tlFace){height:34px;width:31px}
- .tlScene{--wide:100vw}
+ .tlScene{--wide:var(--across)}
  .tlBook{grid-template-columns:minmax(0,1fr);gap:0;padding-top:0}
  .tlTheatre{width:100%;padding-bottom:16px}
  .tlStage.stScene{border-radius:0 0 24px 24px;aspect-ratio:auto;height:min(57vw,calc((100svh - var(--bar-h))*.375))}
@@ -1270,7 +1274,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
  .tlStage.stScene{height:min(57vw,calc((100svh - var(--bar-h))*.42))}
  .tlLines{padding:0 34px;gap:14px}.tlHead{min-height:68px}.tlHead .tlEar{min-height:60px;font-size:20px;padding-inline:22px}.tlEar .ic{width:26px;height:26px}.tlName{font-size:30px}
  .tlLine{font-size:21px}.tlLine :is(img,.tlFace){height:54px;width:49px}.tlLines .tlText{font-size:27px;line-height:1.32;min-height:3.96em}.tlTurn{font-size:26px}
- .tlFork{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.tlFork:not(.tlFree){grid-auto-rows:minmax(0,1fr)}.tlFork:not(.tlFree) .tlPick{flex-direction:column}.tlPic{width:100%;flex:0 1 calc((100vw - 86px)/3.8);min-height:80px}.tlPic+span{flex:none}.tlPick{font-size:23px}.tlPic+span{padding:12px 20px 15px;min-height:3.6em}
+ .tlFork{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.tlFork:not(.tlFree){grid-auto-rows:minmax(0,1fr)}.tlFork:not(.tlFree) .tlPick{flex-direction:column}.tlPic{width:100%;flex:0 1 calc((var(--across) - 86px)/3.8);min-height:80px}.tlPic+span{flex:none}.tlPick{font-size:23px}.tlPic+span{padding:12px 20px 15px;min-height:3.6em}
  .tlFoot{min-height:72px}.tlFoot .soft{min-height:66px;font-size:21px;padding-inline:26px}.tlFoot .soft .ic{width:30px;height:30px}.tlFoot .moreWays{font-size:19px!important}
  .tlLanding{gap:16px}.tlLanding>:is(.primary,.soft){min-height:76px;font-size:23px}.tlWho span{font-size:20px;padding:11px 14px 11px 20px}.tlWho .ic{width:26px;height:26px}.tlWho{height:calc(var(--tall)*1cqw*var(--k,1) + 24px)}.tlAside{font-size:22px;padding:14px 10px 15px 26px;top:22px;left:22px;right:22px}.tlAside b{font-size:18px}
  .tlCard{height:clamp(124px,calc((100svh - var(--bar-h) - max(var(--end),8px) - 196px)/3),340px)}
@@ -1299,10 +1303,10 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 }
 /* A phone on its side. */
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- .tlShelf{--wide:calc(100vw - 20px);gap:6px}.tlShelf h2{font-size:20px}.tlRack{gap:8px 10px}
+ .tlShelf{--wide:calc(var(--across) - 20px);gap:6px}.tlShelf h2{font-size:20px}.tlRack{gap:8px 10px}
  .tlCard{grid-template-rows:minmax(0,1fr) auto;height:calc((100svh - var(--bar-h) - 84px)/2);border-radius:18px}.tlCard .tlArt{aspect-ratio:auto;height:100%}
  .tlTag{min-height:32px;padding:3px 10px}.tlTag strong{font-size:15.5px}.tlTag :is(img,.tlFace){height:26px;width:24px}.tlShelf .moreWays{min-height:28px;padding-block:0}
- .tlScene{--wide:calc(100vw - 20px)}.tlBook{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:15px}
+ .tlScene{--wide:calc(var(--across) - 20px)}.tlBook{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:15px}
  .tlTheatre{width:100%;padding-bottom:15px}.tlStage.stScene{border-radius:18px;max-height:calc(100svh - var(--bar-h) - 24px)}
  .tlWho span{font-size:14.5px;padding:6px 8px 6px 12px}.tlWho .ic{width:18px;height:18px}.tlWho{height:calc(var(--tall)*1cqw*var(--k,1) + 15px)}
  .tlAside{top:9px;left:9px;right:9px;font-size:15px;line-height:1.3;padding:5px 2px 6px 14px;border-radius:18px}
@@ -1482,7 +1486,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 
 /* Side by side: laptops and wide tablets */
 @media(min-width:860px) and (min-height:521px) and (min-aspect-ratio:1/1){
- .pkBook{--side:clamp(272px,24vw,360px);--w:min((100svh - var(--head) - var(--bar) - max(var(--end),12px) - 12px)*1.5,100vw - var(--side) - 46px);width:calc(var(--w) + var(--side) + 14px);margin:0 0 0 calc(50% - (var(--w) + var(--side) + 14px)/2);grid-template-columns:calc(var(--w) + 14px) minmax(0,1fr)}
+ .pkBook{--side:clamp(272px,24vw,360px);--w:min((100svh - var(--head) - var(--bar) - max(var(--end),12px) - 12px)*1.5,var(--across) - var(--side) - 46px);width:calc(var(--w) + var(--side) + 14px);margin:0 0 0 calc(50% - (var(--w) + var(--side) + 14px)/2);grid-template-columns:calc(var(--w) + 14px) minmax(0,1fr)}
  .pkBook:before{content:"";position:absolute;z-index:1;pointer-events:none;top:0;bottom:0;left:calc(var(--w) - 4px);width:52px;background:linear-gradient(90deg,transparent,#5a421c12 26%,#5a421c30 34%,#fff8 37%,#5a421c24 40%,#5a421c10 58%,transparent)}
  .pkCard{padding:7px 7px 0}
  .pkReading{grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);column-gap:0}
@@ -1509,7 +1513,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 
 /* One above the other: phones held upright, and tablets */
 @media(max-width:859px) and (min-height:521px),(max-width:539px),(max-aspect-ratio:1/1){
- .pkBook{--bar:52px;--w:min(100vw,(100svh - var(--head) - var(--end) - 288px)*1.5);display:flex;flex-direction:column;width:var(--w);min-width:min(100vw,420px);margin:0 0 0 calc(50% - max(var(--w),min(100vw,420px))/2);border-radius:0;box-shadow:none;background:none}
+ .pkBook{--bar:52px;--w:min(var(--across),(100svh - var(--head) - var(--end) - 288px)*1.5);display:flex;flex-direction:column;width:var(--w);min-width:min(var(--across),420px);margin:0 0 0 calc(50% - max(var(--w),min(var(--across),420px))/2);border-radius:0;box-shadow:none;background:none}
  .pkMat .pkStage{border-radius:0 0 18px 18px}
  .pkCard{width:var(--w);align-self:center}
  .pkRail,.pkBar{margin-inline:0}
@@ -1536,13 +1540,13 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
  .pkTray[data-panel=flap] .pkStickers{height:clamp(56px,13svh,96px)}
 }
 @media(max-width:859px) and (min-height:760px),(max-aspect-ratio:1/1) and (min-height:760px){
- .pkBook{--w:min(100vw,(100svh - var(--head) - var(--end) - 370px)*1.5)}
+ .pkBook{--w:min(var(--across),(100svh - var(--head) - var(--end) - 370px)*1.5)}
  .pkStickers{grid-template-columns:repeat(3,minmax(0,1fr));padding:7px;gap:5px}
  .pkTray{gap:10px}
  .pkTray[data-panel=flap] .pkStickers{height:clamp(150px,26svh,260px)}
 }
 @media(min-width:561px) and (max-width:859px) and (min-height:760px),(min-width:561px) and (max-aspect-ratio:1/1) and (min-height:760px){
- .pkBook{--w:min(100vw,(100svh - var(--head) - var(--end) - 446px)*1.5)}
+ .pkBook{--w:min(var(--across),(100svh - var(--head) - var(--end) - 446px)*1.5)}
  .pkReading>:not(.pkCard),.pkTray{width:min(100% - 28px,640px);align-self:center;margin-inline:0}
  .pkReading{gap:18px}
  .pkReading #pkBookTitle{margin-top:14px;font-size:42px}.pkReading #pkPrompt{font-size:23px}
@@ -1553,7 +1557,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
  .pkMake,.pkMake .soft{min-height:66px}.pkMake .soft{font-size:20px}.pkEdit .soft,.pkTray .row button{min-height:68px;font-size:20px}
 }
 @media(max-width:539px) and (max-height:600px){
- .pkBook{--bar:48px;--w:min(100vw,(100svh - var(--head) - 253px)*1.5)}
+ .pkBook{--bar:48px;--w:min(var(--across),(100svh - var(--head) - 253px)*1.5)}
  .pkReading,.pkTray{gap:4px}
  .pkReading #pkBookTitle{font-size:21px}
  .pkReading #pkPrompt{font-size:15px;line-height:1.2;min-height:2.4em}
@@ -1571,7 +1575,7 @@ body[data-game="stop-and-go"]:not([data-game=""]) #page{--side:clamp(14px,2.2vw,
 
 /* Side by side in a low window: phones on their side */
 @media(max-height:540px) and (min-width:540px){
- .pkBook{--bar:48px;--w:min((100svh - var(--head) - var(--bar) - 10px)*1.5,56vw);width:calc(100vw - 20px);margin:0 0 0 calc(50% - 50vw + 10px);display:grid;grid-template-columns:var(--w) minmax(0,1fr);border-radius:12px;background:none;box-shadow:none}
+ .pkBook{--bar:48px;--w:min((100svh - var(--head) - var(--bar) - 10px)*1.5,var(--across)*.56);width:calc(var(--across) - 20px);margin:0 0 0 calc(50% - var(--across)/2 + 10px);display:grid;grid-template-columns:var(--w) minmax(0,1fr);border-radius:12px;background:none;box-shadow:none}
  .pkReading{grid-template-rows:minmax(0,1fr) auto auto auto minmax(0,1fr);gap:6px}
  .pkReading>*{grid-column:2;margin-inline:16px 6px}
  .pkReading .pkCard{grid-column:1;grid-row:1/-1;margin:0}
@@ -2003,8 +2007,8 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 @media(max-aspect-ratio:1/1){
  .schoolLayout{--rim:14px;--side:0px;--low:min(400px,38vh);margin-inline:calc(-1*var(--gut))}
  .schoolView,#schoolStage:after{border-radius:0}
- .schoolStage{translate:none;left:0;width:100%;top:max(-24px,calc((var(--tall) - var(--low) - 100vw/1.55)/2))}
- #schoolStage.page12{top:max(0px,calc((var(--tall) - var(--low) - 100vw/1.55)/2))}
+ .schoolStage{translate:none;left:0;width:100%;top:max(-24px,calc((var(--tall) - var(--low) - var(--across)/1.55)/2))}
+ #schoolStage.page12{top:max(0px,calc((var(--tall) - var(--low) - var(--across)/1.55)/2))}
  #schoolStory{width:auto;justify-self:stretch;text-align:center}#schoolStory p{text-wrap:balance}
  .schoolOptions{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
  .step12{flex-direction:column;justify-content:center;gap:5px;padding:9px 6px 11px;text-align:center}
@@ -2091,11 +2095,13 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 /* On its side a phone has no height to spare: the day lies over the top of the picture, clear of the card. */
 @media(max-height:540px) and (min-aspect-ratio:1/1){
  body[data-game="room-12"]{--gut:clamp(10px,1.6vw,20px);--day:0px}
- .schoolLayout{--card:clamp(262px,42vw,380px);--rim:8px;--tall:max(270px,calc(100svh - var(--bar-h) - var(--end)))}
+ .schoolLayout{--card:clamp(262px,42vw,380px);--rim:8px;--tall:max(236px,calc(100svh - var(--bar-h) - max(var(--end),7px)))}
  .schoolView,#schoolStage:after{border-radius:18px}
  .schoolStage{width:min(100% - var(--side),(var(--tall) - 30px)*1.55);top:calc((var(--tall) + 40px)/2)}
  #schoolStage.page12{width:min(100% - var(--side) - 24px,(var(--tall) - 74px)*1.55);top:calc((var(--tall) + 50px)/2)}
- .dayBar{position:absolute;z-index:4;left:calc(var(--gut) + 8px);width:calc(100vw - 2*var(--gut) - clamp(262px,42vw,380px) - 30px);top:calc(var(--bar-h) + 7px);height:46px;gap:8px;padding:0 4px;border-radius:24px;background:#fffdf9f0;box-shadow:0 0 0 1.5px var(--line)}
+ .dayBar{position:absolute;z-index:4;left:calc(max(var(--gut),var(--cam),18px) + 9px);width:calc(var(--across) - 2*var(--gut) - clamp(262px,42vw,380px) - 30px);top:calc(var(--bar-h) + 7px);height:46px;gap:8px;padding:0 4px;border-radius:24px;background:#fffdf9f0;box-shadow:0 0 0 1.5px var(--line)}
+ /* A story on its own has no parts to pick, so only the break button lies over the picture. */
+ .dayBar:has(.dayStrip.away){width:auto;padding:0;background:none;box-shadow:none}.dayBar .dayStrip.away{display:none}.dayBar:has(.dayStrip.away) .breakBtn{min-height:44px;background:#fff;box-shadow:0 0 0 1.5px var(--line)}
  .dayLine{top:10px;height:22px;stroke-width:3.5}
  .dayStop{min-height:44px;gap:0}.dayStop i{width:32px;height:32px}.dayStop .stamp12{width:24px}
  .dayStop span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -2116,11 +2122,16 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
  .power12 input{margin:-8px 0}.power12 label{font-size:14px}
  #busActions .ticket12{font-size:15px;padding:5px 10px;min-height:2.9em;line-height:1.22}#schoolStory .ticket12 .stamp12{width:36px}
 }
+/* An iPhone on its side, in Safari: about 290 of height. */
+@media(max-height:345px) and (min-aspect-ratio:1/1){
+ #schoolStory{padding:8px 12px 3px;gap:5px}#schoolStory h2{font-size:18.5px;line-height:1.15}#schoolStory p{line-height:1.24}
+ #schoolStory .next12{min-height:44px}.step12,.toolGrid .step12,.findList .step12{min-height:68px}
+}
 
 /* pip.css */
 /* Pip's painting fills the room. The words sit at the top, one main button at
    the bottom, and Back always waits in the same corner. */
-.ppWorld{--tall:calc(100svh - var(--bar-h) - max(var(--end),8px));--wide:min(calc(100vw - 36px),var(--tall)*1.9);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);height:var(--tall);position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:#b8e4d8;box-shadow:0 2px 2px #3e392415,0 8px 24px #17393617;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:8px;padding:clamp(14px,2.6svh,26px) 24px clamp(14px,2.6svh,28px)}
+.ppWorld{--tall:calc(100svh - var(--bar-h) - max(var(--end),8px));--wide:min(calc(var(--across) - 36px),var(--tall)*1.9);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);height:var(--tall);position:relative;isolation:isolate;overflow:hidden;border-radius:30px;background:#b8e4d8;box-shadow:0 2px 2px #3e392415,0 8px 24px #17393617;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:8px;padding:clamp(14px,2.6svh,26px) 24px clamp(14px,2.6svh,28px)}
 .ppBg{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background-size:cover;background-position:center;pointer-events:none;z-index:-2}
 .ppBg.ppPaper{z-index:-3;overflow:hidden}
 /* The painting that moves lies on the still one. Pip's sheet covers the whole
@@ -2210,7 +2221,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 
 /* Upright: the painting runs to the edges of the screen. */
 @media(max-aspect-ratio:1/1){
- .ppWorld{--tall:calc(100svh - var(--bar-h) - var(--end));--wide:100vw;border-radius:0;padding:14px 14px max(18px,env(safe-area-inset-bottom))}
+ .ppWorld{--tall:calc(100svh - var(--bar-h) - var(--end));--wide:var(--across);border-radius:0;padding:14px 14px max(18px,env(safe-area-inset-bottom))}
  .ppWorld:has(.ppBack){padding-top:70px}
  .ppBack,.ppRead{top:12px;left:12px;min-height:46px;font-size:16px;padding:5px 16px 5px 9px}.ppRead{left:auto;right:12px;padding:5px 14px;min-width:100px}
  .ppMessage{max-width:100%;padding:12px 20px 14px;border-radius:24px;gap:12px}.ppMessage h2{font-size:clamp(24px,5.4vw,44px)}.ppMessage p{font-size:clamp(16px,2.7vw,24px)}
@@ -2233,7 +2244,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 }
 /* A phone on its side. */
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- .ppWorld{--tall:calc(100svh - var(--bar-h) - 9px);--wide:calc(100vw - 16px);border-radius:22px;padding:9px 12px 11px;gap:3px}
+ .ppWorld{--tall:calc(100svh - var(--bar-h) - 9px);--wide:calc(var(--across) - 16px);border-radius:22px;padding:9px 12px 11px;gap:3px}
  .ppBack,.ppRead{top:9px;left:10px;min-height:42px;font-size:15px;padding:4px 14px 4px 8px}.ppRead{left:auto;right:10px;padding:4px 13px;min-width:92px}
  .ppMessage{padding:7px 20px 8px;border-radius:20px;max-width:calc(100% - 236px)}.ppMessage h2{font-size:21px}.ppMessage p{font-size:15px;margin-top:1px;line-height:1.22}.ppMessage:after{height:11px}
  .ppSenseIcon{width:46px;height:46px;margin-left:-8px}.ppSenseIcon .ppIcon{height:32px;max-width:36px}
@@ -2251,7 +2262,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 .stArt,.stPrint{display:block;width:100%;height:100%;overflow:hidden}
 
 /* Three doors: hands, a picture of your own, or somebody else’s story. */
-.stOpening{--wide:min(calc(100vw - 36px),1240px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);min-height:calc(100svh - var(--bar-h) - max(var(--end),8px));display:grid;align-content:center;justify-items:center;gap:clamp(12px,2.6svh,26px)}
+.stOpening{--wide:min(calc(var(--across) - 36px),1240px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);min-height:calc(100svh - var(--bar-h) - max(var(--end),8px));display:grid;align-content:center;justify-items:center;gap:clamp(12px,2.6svh,26px)}
 .stOpening h2{font-size:clamp(26px,3vw,42px)}
 .stDoors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(12px,1.9vw,26px);width:min(100%,(100svh - var(--bar-h) - 220px)*2.35)}
 .stDoor{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;justify-items:center;gap:0;padding:0 0 clamp(14px,2.4svh,24px);border-radius:28px;background:#fff;color:var(--ink);overflow:hidden;box-shadow:0 0 0 1.5px var(--line),0 5px 0 #e6dfd1,0 16px 26px #17394b14;transition:transform .2s,box-shadow .2s}
@@ -2272,7 +2283,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 
 /* The picture on one side, one drawer of pieces on the other. */
 :is(#stTop,.stSub,.stSpeakers,.stSpoken,.stDesk,#stPlayback,#stStrip,#stBar){display:flex;align-items:center;gap:9px;min-width:0}
-.stRoom{--wide:min(calc(100vw - 36px),1480px);--side:clamp(322px,26vw,430px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);display:grid;grid-template:"work shelf" minmax(0,1fr) "work ways" auto/minmax(0,auto) var(--side);justify-content:center;gap:8px 18px}
+.stRoom{--wide:min(calc(var(--across) - 36px),1480px);--side:clamp(322px,26vw,430px);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);display:grid;grid-template:"work shelf" minmax(0,1fr) "work ways" auto/minmax(0,auto) var(--side);justify-content:center;gap:8px 18px}
 .stWork{grid-area:work;width:min(var(--wide) - var(--side) - 18px,(100svh - var(--bar-h) - max(var(--end),8px) - 122px)*1.6);display:flex;flex-direction:column;gap:9px;min-width:0}
 .stShelf{grid-area:shelf}.stRoom>.moreWays{grid-area:ways;justify-self:center}
 .stCanvas,.stScreen{position:relative;isolation:isolate;overflow:hidden;background:#eaf0e3;width:100%;border-radius:24px;box-shadow:0 2px 2px #3e392415,0 5px 21px #1739360a}
@@ -2390,7 +2401,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 /* One main button at a time: with something in hand, that is Done. */
 .stRoom:has(#stTabs.stHeld) #stTop .primary{background:var(--pale);color:var(--deep);box-shadow:none}
 @media(max-aspect-ratio:1/1){
- .stRoom{--wide:100vw;height:calc(100svh - var(--bar-h) - max(var(--end),4px));grid-template:"work" auto "shelf" minmax(0,1fr) "ways" auto/minmax(0,1fr);gap:6px}
+ .stRoom{--wide:var(--across);height:calc(100svh - var(--bar-h) - max(var(--end),4px));grid-template:"work" auto "shelf" minmax(0,1fr) "ways" auto/minmax(0,1fr);gap:6px}
  .stWork{width:100%;gap:6px}
  .stWork .stCanvas{border-radius:0 0 22px 22px;width:min(100%,46svh*1.6);align-self:center}
  .stDesk{padding:0 12px;min-height:54px}#stStrip{display:none}
@@ -2438,7 +2449,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 }
 /* A phone on its side. */
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- .stRoom{--wide:calc(100vw - 20px);--side:minmax(0,1fr);height:calc(100svh - var(--bar-h) - max(var(--end),6px));gap:2px 12px}
+ .stRoom{--wide:calc(var(--across) - 20px);--side:minmax(0,1fr);height:calc(100svh - var(--bar-h) - max(var(--end),6px));gap:2px 12px}
  .stWork{width:min(56vw,(100svh - var(--bar-h) - 82px)*1.6);gap:4px}
  .stWork .stCanvas{border-radius:18px}#stLine{font-size:14.5px;min-height:1.2em;line-height:1.2}
  .stDesk{min-height:46px}#stStrip{display:none}#stTop{width:100%;gap:6px}#stTop button{min-height:44px;font-size:15px;padding-inline:12px}#stTop .primary{flex:1;min-width:0;font-size:16px}
@@ -2454,7 +2465,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 }
 
 /* Watching. */
-.stCinema{--wide:min(calc(100vw - 36px),(100svh - var(--bar-h) - max(var(--end),8px) - 236px)*1.6);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);text-align:center}
+.stCinema{--wide:min(calc(var(--across) - 36px),(100svh - var(--bar-h) - max(var(--end),8px) - 236px)*1.6);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);text-align:center}
 .stScreen{border-radius:24px 24px 6px 6px}
 #stTimer{width:100%;height:6px;border-radius:0 0 6px 6px;background:#e9dfd0;overflow:hidden}
 #stTimer i{display:block;height:100%;background:var(--teal);transform-origin:left}
@@ -2470,13 +2481,13 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 #stPlayback .primary{min-width:176px}#stPlayback .primary .ic{width:22px;height:22px}
 #stPlayback .soft{min-height:56px;font-size:17px;white-space:nowrap}
 @media(max-aspect-ratio:1/1){
- .stCinema{--wide:100vw}.stScreen{border-radius:0}.stConsole{padding:14px 14px 0;gap:10px}.stSub{min-height:2.6em}#stInvite{min-height:2.7em}
+ .stCinema{--wide:var(--across)}.stScreen{border-radius:0}.stConsole{padding:14px 14px 0;gap:10px}.stSub{min-height:2.6em}#stInvite{min-height:2.7em}
  #stPlayback{flex-wrap:wrap;gap:10px;max-width:420px}#stPlayback .primary{flex:1;min-width:150px}#stPlayback .soft{order:4;flex-basis:100%}
 }
 @media(min-width:700px) and (max-aspect-ratio:1/1){.stConsole{gap:18px;padding-top:26px}.stSub{font-size:33px}#stInvite{font-size:24px}#stPlayback{max-width:620px}#stPlayback .circle{width:78px;height:78px}#stPlayback .primary{min-height:78px;font-size:25px}#stPlayback .soft{min-height:72px;font-size:22px}.stConsole .moreWays{font-size:19px!important}}
 @media(max-aspect-ratio:1/1) and (max-height:600px){.stConsole{padding-top:8px;gap:5px}.stSub{font-size:17px}#stInvite{font-size:15px;min-height:1.4em}#stPlayback .primary,#stPlayback .soft{min-height:46px}#stPlayback .circle{width:46px;height:46px}}
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- .stCinema{--wide:calc(100vw - 20px);display:grid;grid-template-columns:minmax(0,min(60vw,(100svh - var(--bar-h) - 20px)*1.6)) minmax(0,1fr);gap:16px;align-items:center;justify-content:center}
+ .stCinema{--wide:calc(var(--across) - 20px);display:grid;grid-template-columns:minmax(0,min(60vw,(100svh - var(--bar-h) - 20px)*1.6)) minmax(0,1fr);gap:16px;align-items:center;justify-content:center}
  .stConsole{padding:0;gap:8px}.stSub{font-size:17px;min-height:2.6em}#stInvite{font-size:15px;min-height:2.7em}
  #stPlayback{flex-wrap:wrap;gap:8px;margin:0}#stPlayback .circle{width:46px;height:46px}#stPlayback .primary{flex:1;min-width:104px;min-height:48px;padding-inline:8px;font-size:17px}#stPlayback .soft{order:4;flex-basis:100%;min-height:44px;font-size:15px}
 }
@@ -2593,7 +2604,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 
 /* puppets.css */
 /* Toast and Jam. The show fills the width, and each puppet keeps its own three buttons on its own side. */
-#hands{--wide:min(calc(100vw - 36px),(100svh - var(--bar-h) - max(var(--end),8px) - 234px)*2);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);display:grid;justify-items:center;gap:10px;color:var(--ink)}
+#hands{--wide:min(calc(var(--across) - 36px),(100svh - var(--bar-h) - max(var(--end),8px) - 234px)*2);width:var(--wide);margin:0 0 0 calc(50% - var(--wide)/2);display:grid;justify-items:center;gap:10px;color:var(--ink)}
 .handFrame{width:100%;overflow:hidden;border-radius:26px;box-shadow:0 3px 0 #794025,0 8px 16px #53291f16}
 #handBoard{container-type:inline-size;position:relative;isolation:isolate;aspect-ratio:2;overflow:hidden;background:#12425a;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #handPicture,#handBoard .handCurtains,.handSide{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -2644,7 +2655,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 @media(hover:hover){.handBtn:enabled:hover{filter:brightness(.97)}}
 /* Upright, the curtains slide off both sides and the two puppets come closer. */
 @media(max-aspect-ratio:1/1){
- #hands{--wide:100vw;gap:9px}.handFrame{border-radius:0 0 26px 26px}
+ #hands{--wide:var(--across);gap:9px}.handFrame{border-radius:0 0 26px 26px}
  #handBoard{width:128%;margin-left:-14%}
  .handDesk{grid-template:"a b" auto "toss toss" auto "head head" auto/minmax(0,1fr) minmax(0,1fr);gap:10px;padding:0 14px;max-width:760px}
  .handToss{width:100%}.handBtn{min-height:52px;padding-inline:8px;font-size:16px}.handWing .handName{min-height:58px}.handToss{min-height:54px;font-size:18px}
@@ -2660,7 +2671,7 @@ body[data-game="room-12"][data-game] #page{max-width:1760px;padding-inline:var(-
 @media(max-aspect-ratio:1/1) and (max-height:600px){#hands{gap:5px}#handHint{font-size:15px}.handDesk{gap:6px}.handBtn{min-height:42px}.handWing{gap:6px}.handWing .handName{min-height:44px;font-size:18px}.handToss{min-height:42px}.handShow #handBeats{inset:0 0 calc(100% - 90px)}#hands .moreWays{min-height:26px;padding-block:0}}
 /* A phone on its side: the show, then one column of buttons. */
 @media(max-height:540px) and (min-aspect-ratio:1/1){
- #hands{--wide:calc(100vw - 20px);grid-template:"show desk" auto "hint ways" auto/minmax(0,min(62vw,(100svh - var(--bar-h) - 40px)*2)) minmax(0,1fr);gap:4px 14px;align-items:center}
+ #hands{--wide:calc(var(--across) - 20px);grid-template:"show desk" auto "hint ways" auto/minmax(0,min(62vw,(100svh - var(--bar-h) - 40px)*2)) minmax(0,1fr);gap:4px 14px;align-items:center}
  .handFrame{border-radius:18px}#handHint{font-size:14.5px;grid-area:hint;min-height:1.2em}#hands .moreWays{grid-area:ways;min-height:32px;padding-block:2px}
  .handDesk{grid-area:desk;grid-template:"a b" auto "toss toss" auto "head head" auto/minmax(0,1fr) minmax(0,1fr);gap:7px 9px}
  .handWing{gap:6px}.handBtn{min-height:46px;padding:4px 6px;font-size:14.5px;gap:5px}.handBtn .ic{width:21px;height:21px}.handWing .handName{min-height:50px;font-size:17px}
@@ -3121,6 +3132,10 @@ body{overflow-x:clip}
 }
 /* No room for the garden: leave it out whole. */
 @media(max-width:559px) and (max-height:719px),(min-width:560px) and (max-height:740px){.garden{display:none}}
+/* An iPhone on its side: too low for the whole map at once, so the map keeps its size and the page scrolls. */
+@media(max-height:345px) and (orientation:landscape){
+ body[data-home="map"] #page{max-width:calc(560px + 2*max(var(--side),var(--cam)));padding-inline:max(var(--side),var(--cam))}
+}
 
 /* stillwater.css */
 /* The dock is one continuous play surface. It takes all the room the header and
@@ -3290,6 +3305,11 @@ section.stillwater{--deck:clamp(140px,19svh,180px);--water:calc(100svh - var(--b
  .rrDo{display:grid;height:58px}.rrHow{justify-self:center;padding:3px 24px;border-radius:20px}.rrHow svg{width:auto;height:52px;aspect-ratio:320/130}
  .room.rrGame .rrGo button{min-height:0;font-size:18px}
  .rrPads{gap:0 4px}.rrPad{width:min(100%,46px)}.rrPad b{font-size:17px}.rrBloom{display:none}.room.rrGame .roomFoot{min-height:20px;font-size:15px}
+}
+/* An iPhone on its side, in Safari: about 290 of height. */
+@media(max-height:345px) and (min-aspect-ratio:1/1){
+ .room.rrGame .rrCard{gap:5px;padding:7px 12px 5px}.room.rrGame .rrSay{height:50px;align-content:center}.room.rrGame .rrSay h2{line-height:1.1}.room.rrGame .rrSay .okMark{width:36px;margin:2px 4px}
+ .rrDo{height:54px}.rrHow svg{height:46px}.rrPad{width:min(100%,42px)}.room.rrGame .roomFoot{min-height:18px}
 }
 /* On small screens the check mark stands beside the words. */
 @media(max-aspect-ratio:1/1),(max-height:540px){.room.rrGame[data-phase=done] .rrSay{grid-template-columns:auto auto;justify-content:center;column-gap:12px;justify-items:start;text-align:left}.rrSay .okMark{grid-row:1/span 2;align-self:center}.room.rrGame[data-phase=done] .rrSay h2:last-child{grid-row:1/span 2;align-self:center}}
@@ -3734,7 +3754,7 @@ body:is([data-home=home],[data-home=sessions]) #page{max-width:none;min-height:1
 body:is([data-home=home],[data-home=sessions]) #app{flex:1;display:flex;flex-direction:column}
 body:is([data-home=home],[data-home=sessions]) .barInner{height:auto}
 .fmBar{flex:1;display:flex;justify-content:center;padding-top:20px}.fmBar img{width:auto;height:38px}
-.gp{--pad:18px;flex:1;display:flex;flex-direction:column;container-type:inline-size;color:#36435b;text-align:center}
+.gp{--pad:max(18px,var(--cam));flex:1;display:flex;flex-direction:column;container-type:inline-size;color:#36435b;text-align:center}
 .gp .in{width:min(1150px,100% - 2*var(--pad));margin-inline:auto}
 .gp ul{list-style:none;margin:0;padding:0}
 .gp .ttl{margin-top:16px;color:var(--ink);font-size:clamp(26px,8.9cqw,72px);font-weight:500;line-height:1.04;letter-spacing:-.022em}
@@ -3881,9 +3901,9 @@ body:is([data-home=home],[data-home=sessions]) .barInner{height:auto}
 :root:has(body[data-game=brain-buttons]){--ground:#f4d6f0;--soft:#fbebf9}
 :root:has(body:is([data-game=first-day],[data-game=room-12])){--ground:#fff0bf;--soft:#fff8e0}
 :root:has(body:is([data-game=storyboard],[data-game=story-trails],[data-game=show-and-tell],[data-game=weather-maker],[data-game=copy-cat],[data-game=stop-and-go],[data-game=lead-the-fish],[data-game=build-it],[data-game=little-rivers],[data-game=brain-buttons],[data-game=first-day],[data-game=room-12],[data-game=a-haircut],[data-game=a-checkup],[data-game=fire-drill],[data-game=a-new-plan],[data-game=friend-match],[data-game=three-in-a-row])){
- --page:1760px;--pad:clamp(16px,2.6vw,40px);--paper:var(--ground);--pale:var(--soft);
+ --page:1760px;--pad:max(clamp(16px,2.6vw,40px),var(--cam));--paper:var(--ground);--pale:var(--soft);
  --card:0 1px 2px #2b2a5514,0 16px 34px -18px #2b2a5547}
-body[data-game]:not([data-game=""]) #page{max-width:var(--page,1190px);padding-inline:var(--pad,clamp(18px,4.5vw,64px))}
+body[data-game]:not([data-game=""]) #page{max-width:var(--page,1190px);padding-inline:max(var(--pad,clamp(18px,4.5vw,64px)),var(--cam))}
 #bar :is(.back,.circle){background:#ffffffd9}
 .barInner h1{white-space:nowrap}
 
@@ -3967,12 +3987,15 @@ span.stGhost{opacity:.62}
 .stBoard .stTile[aria-pressed=true],.stBoard .stChip[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 3.5px var(--ink)}
 .stBoard #stStock.stPlaces{grid-template-columns:repeat(2,minmax(0,1fr))}.stBoard #stStock.stPlaces .stTile{min-height:0;font-size:17px}.stBoard #stStock.stPlaces .stTile svg{height:auto}
 .stBoard #stStock.stFour{grid-template:repeat(2,minmax(64px,130px))/repeat(2,minmax(0,1fr))}.stBoard #stStock.stFour>.stBtn{font-size:clamp(18px,1.5vw,21px)}
+.stBoard #stStock.stMoves{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(88px,140px);align-content:center}.stBoard .stMoves .stTile{min-height:0}.stBoard .stMoves .stTile>:is(.ic,.stSame){flex:1 1 0;min-height:0}.stBoard .stMoves .stTile>.ic{height:auto;padding:8px}.stBoard .stMoves .stSame svg{width:100%;height:100%}
+.stBoard .stDraw{align-self:center;display:grid;justify-items:center;gap:10px;font-size:clamp(18px,1.5vw,21px);color:var(--ink)}.stBoard .stDraw .ic{width:84px;height:84px;color:var(--teal)}
 .stBoard #stStock.stPhrases>.stBtn[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 3.5px var(--ink)}
 .stBoard .stSubTool{min-height:66px;font-size:15.5px;background:var(--soft);color:var(--ink)}.stBoard .stSubTool[aria-pressed=true]{background:var(--ink);color:#fff}
 .stBoard #stTabs.stHeld{min-height:86px}.stBoard .stName{font-size:24px;gap:12px}.stBoard .stName .stArt{width:62px;height:66px}.stBoard #stTabs .stAway{min-height:54px;font-size:17px;padding-inline:18px}
 .stBoard .stWays{display:none}
 .stBoard #stOn{display:grid}.stBoard #stOn .primary{width:100%}
 .stBoard .moreWays{min-height:30px;padding-block:0}
+.stBoard #stStock .glow{animation-name:glowIn}.low .stBoard #stStock .glow{outline-offset:-5px}
 /* On a phone: one row of big tiles to swipe through, and the question sits between the two arrows. */
 @media(max-aspect-ratio:1/1),(max-height:540px){
  .stBoard .stWork{gap:7px;position:relative}
@@ -3998,7 +4021,7 @@ span.stGhost{opacity:.62}
  .stBoard #stStock.stPlaces{grid-auto-columns:min(150px,30svh)!important}
  .stBoard .stTile{min-height:0;height:100%;font-size:14.5px;border-radius:17px;padding:5px 2px;gap:3px}.stBoard .stTile>svg{flex:1 1 0;min-height:0;height:auto}.stBoard .stTile>.stSame{flex:1 1 0;min-height:0}.stBoard .stSame svg{width:100%;height:100%}
  .stBoard #stStock.stPlaces .stTile{font-size:14.5px;padding-bottom:6px}.stBoard #stStock.stPlaces .stTile .stArt{flex:1 1 0;height:auto;aspect-ratio:auto}
- .stBoard #stStock.stMoves{grid-auto-columns:minmax(0,1fr)!important}.stBoard #stStock.stColors{grid-template-rows:minmax(0,74px)!important;grid-auto-columns:66px!important}.stBoard .stChip{min-height:0;padding:4px}
+ .stBoard #stStock.stMoves{grid-auto-columns:minmax(0,1fr)!important;grid-auto-rows:auto}.stBoard .stMoves .stTile>.ic{padding:2px}.stBoard .stDraw{gap:4px}.stBoard .stDraw .ic{width:clamp(38px,9svh,72px);height:clamp(38px,9svh,72px)}.stBoard #stStock.stColors{grid-template-rows:minmax(0,74px)!important;grid-auto-columns:66px!important}.stBoard .stChip{min-height:0;padding:4px}
  .stBoard #stStock>:is(.stSpoken,.stContents){grid-column:auto;width:max-content;flex-wrap:nowrap;display:flex}.stBoard .stContents .stTile{width:72px}
  .stBoard #stStock.stFour{display:grid;grid-auto-flow:column;grid-template:minmax(0,66px)/none;grid-auto-columns:44%;align-content:center;gap:8px;overflow:auto hidden;scrollbar-width:none}.stBoard #stStock.stFour>.stBtn{min-height:0;font-size:17px;border-radius:17px;padding:3px 8px}.stBoard #stStock.stFour:not(.stPhrases){grid-template:minmax(0,1fr)/repeat(4,minmax(0,1fr));grid-auto-flow:row}
  .stBoard #stTabs.stHeld{min-height:46px}.stBoard .stName{font-size:19px;gap:8px}.stBoard .stName .stArt{width:40px;height:44px}.stBoard #stTabs .stAway{min-height:44px;width:auto;padding:0 14px!important}.stBoard .stHeld .stAway span{display:inline;font-size:15px}
@@ -4016,6 +4039,7 @@ span.stGhost{opacity:.62}
  .stBoard #stTop button{min-height:66px;font-size:21px}.stBoard #stTop .circle{width:66px;height:66px}.stBoard #stTop .circle .ic{width:28px;height:28px}.stBoard #stTop [data-c=stRedo]{display:inline-flex}.stBoard #stTop .stWatch{width:auto;padding:0 26px}.stBoard #stTop .stWatch span{display:inline}
  .stBoard .stShelf{padding:18px;gap:12px;border-radius:34px}.stBoard .stTool{min-height:68px;font-size:21px;gap:9px;border-radius:22px}.stBoard .stTool .ic{width:30px;height:30px}.stMark{min-width:28px;height:28px;font-size:15px}.stBoard .stMark .ic{width:17px;height:17px}
  .stBoard #stBar{min-height:64px}.stBoard .stGo{width:64px;height:64px;min-height:64px}.stBoard #stAsk{font-size:28px;padding-top:0}.stBoard #stBar>strong{font-size:18px}
+ .stBoard .stDraw{font-size:25px;gap:12px}.stBoard .stDraw .ic{width:96px;height:96px}
  .stBoard #stStock:not(.stFour,.stSentence,:has(>.stTip)){grid-template-rows:minmax(0,190px);grid-auto-columns:132px;gap:12px}.stBoard #stStock.stPlaces{grid-auto-columns:220px!important}
  .stBoard .stTile,.stBoard #stStock.stPlaces .stTile{font-size:19px;border-radius:22px}.stBoard #stStock.stFour.stPhrases{grid-template:minmax(0,104px)/none;grid-auto-columns:30%;gap:12px}.stBoard #stStock.stFour>.stBtn{font-size:24px;border-radius:22px}.stBoard .stSubTool{min-height:72px;font-size:18px}.stBoard .stSubTool .ic{width:28px;height:28px}
  .stBoard #stBar .stWho{min-height:64px;min-width:64px;font-size:19px}.stBoard #stBar .stWho .stArt{width:46px;height:48px}.stBoard .stLeaf .stGo{width:60px;height:56px}.stBoard #stBar .stLeaf strong{font-size:23px}
@@ -4027,6 +4051,7 @@ span.stGhost{opacity:.62}
 @media(max-height:540px) and (min-aspect-ratio:1/1){
  .stBoard.stRoom{--side:minmax(0,48%)}.stBoard .stWork .stCanvas{width:min(100%,(var(--tall) - 56px)*1.6);border-radius:20px}
  .stBoard .stDesk{width:100%;min-height:46px}.stBoard .stShelf{padding:8px 10px;gap:5px;border-radius:22px}.stBoard .stTool{min-height:40px}.stBoard #stOn .primary{min-height:44px}
+ .stBoard .stLeaf{min-width:0}.stBoard .stLeaf:has(.stGive~.stLaunch){flex-wrap:nowrap;gap:6px}.stBoard .stLeaf:has(.stGive~.stLaunch) .stGive{min-width:0;gap:5px}.stBoard .stLeaf:has(.stGive~.stLaunch) .stLaunch{flex:none;min-height:42px;padding-inline:8px;gap:4px;font-size:14.5px}.stBoard .stLeaf .stLaunch .ic{width:18px;height:18px}.stBoard .stLeaf:has(.stGive~.stLaunch) .stGive strong{font-size:15px}.stBoard #stBar .stLeaf:has(.stGive~.stLaunch) .stWho{font-size:0;gap:0}
 }
 /* Watching it back. */
 [data-game=storyboard] .stCinema{--tall:calc(100svh - var(--bar-h) - max(var(--end),10px));--wide:min(100%,(var(--tall) - 232px)*1.6);width:var(--wide);margin:0 auto}
@@ -4186,7 +4211,7 @@ span.stGhost{opacity:.62}
 .biBoard::before{content:"";position:absolute;inset:0;border-radius:6.5%;box-shadow:var(--card)}.biMat{position:relative;display:block;width:100%;height:100%;overflow:visible;touch-action:none}
 .biPiece{cursor:grab;outline:none;touch-action:none;transition:transform .16s ease-out}.biPiece.held{cursor:grabbing;transition:none}.holding .biMat{cursor:grabbing}
 /* The picture turns over, the way a card would. */
-[data-stage=look] .biMat{animation:biOver .32s ease-out}@keyframes biOver{from{transform:perspective(1200px) rotateY(88deg)}}.low [data-stage=look] .biMat{animation:none}
+[data-stage=look] .biMat{animation:biOver .32s ease-out}@keyframes biOver{from{transform:perspective(var(--deep,1200px)) rotateY(88deg)}}.low [data-stage=look] .biMat{animation:none}
 .biTurn{transition:rotate .2s ease-out}.low :is(.biPiece,.biTurn){transition:none}
 .biRing{opacity:0}.biPiece.on .biRing{opacity:1}
 .biTop{display:grid;grid-template-columns:clamp(92px,8.4vw,128px) minmax(0,1fr);align-items:center;gap:18px}
@@ -4482,6 +4507,36 @@ span.stGhost{opacity:.62}
 /* A main button that isn't ready yet is the game's own color instead of gray. */
 .together .primary:disabled{opacity:1;background:var(--ground);color:#16253f8c;box-shadow:none}.together .primary:disabled :is(svg,img){opacity:.55}
 
+/* ---------- An iPhone on its side ---------- */
+/* Safari leaves 290 to 330 of height, so rows sit closer, and two short rows become one. */
+@media(max-height:345px) and (min-aspect-ratio:1/1){
+ :root{--bar-h:48px;--end:6px}
+ .room{--tall:calc(100svh - var(--bar-h) - 7px)}.roomCard{padding:8px 12px;gap:5px}
+ /* Storyboard */
+ .stBoard .stShelf{padding:8px 9px 7px;gap:4px}.stBoard .stTool{min-height:36px}.stBoard #stBar{min-height:36px}.stBoard .stGo{width:40px;height:36px;min-height:36px}.stBoard #stAsk{padding-top:0;font-size:17px}.stBoard #stBar>strong{padding-bottom:0}
+ .stBoard #stBar:has(.stLeaf){gap:3px}.stBoard #stBar .stWho{min-height:36px;min-width:40px;padding:1px 5px}.stBoard .stLeaf{min-height:34px}.stBoard .stLeaf .stGo{height:34px;min-height:34px}
+ .stBoard #stTabs.stHeld{min-height:38px}.stBoard .stName .stArt{width:34px;height:38px}.stBoard #stTabs .stAway{min-height:38px}.stBoard .stSubTool{min-height:42px}
+ .stBoard #stOn .primary{min-height:42px}.stBoard .stDesk{min-height:44px}.stBoard .stWork .stCanvas{width:min(100%,(var(--tall) - 54px)*1.6)}
+ [data-game=storyboard] .stCinema{--tall:calc(100svh - var(--bar-h) - 10px)}[data-game=storyboard] .stConsole{gap:6px;padding-block:0}[data-game=storyboard] .stSub{font-size:20px}[data-game=storyboard] #stPlayback{gap:6px}[data-game=storyboard] #stPlayback .soft{min-height:40px}
+ .stBoard .stLeaf:has(.stGive~.stLaunch) .stLaunch{min-height:36px}.stBoard #stStock.stFour:not(.stPhrases)>.stBtn{font-size:15.5px;line-height:1.1}
+ /* Lead the Fish: the arrows on one side, Swim and Undo on the other, the way an upright phone has them. */
+ .lfDeck{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:10px;align-items:stretch}.lfPad{grid-auto-rows:clamp(44px,18svh,58px);gap:7px}
+ .lfSend{grid-template:repeat(2,minmax(0,1fr))/minmax(0,1fr);gap:7px}.lfSend .lfSwim{order:-1;flex-direction:column}.roomCard .lfSend .primary{min-height:0;gap:1px;padding-block:3px;border-radius:20px}.roomCard .lfSend .soft{min-height:0;padding-block:0;border-radius:20px}
+ /* Picture stories: everybody the story can be about in one row. */
+ .psKids{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.psKids .psTile{border-radius:10px}.psKids .psTile svg{height:36px}.psKin .psTile svg{height:27px}.psKin .psTile{padding-block:1px}
+ /* Show and Tell: all sixteen faces at once. */
+ .sqFaces{gap:4px}.sqHead{width:calc((100% - 29px)/8);border-radius:11px}
+ .sqTile{flex-direction:row;justify-content:center;gap:4px;padding:2px;font-size:14px}.sqTile svg{flex:none;width:29px;height:34px}.sqTold>.hint:first-child{display:none}
+ .sqGame .roomSay:has(>.okMark){grid-template-columns:auto auto;justify-content:center;align-items:center;column-gap:10px}.sqGame .roomSay:has(>.okMark)>h2{white-space:nowrap}.sqGame .roomSay:has(>.okMark)>.hint{grid-column:1/-1}.sqGame .roomSay>.okMark{width:30px}
+ .biMat{--deep:3600px}
+ /* Story Trails: the picture beside the name, so all of it shows. */
+ .tlShelf .tlCard{grid-template:minmax(0,1fr)/minmax(0,1.12fr) minmax(0,1fr)}.tlShelf .tlTag{flex-direction:column;justify-content:center;gap:3px;padding:4px 6px;text-align:center}.tlShelf .tlTag :is(img,.tlFace){width:38px;height:40px}.tlShelf .tlTag strong{font-size:16px;line-height:1.12;text-wrap:balance}
+ /* Weather Maker: the picture sits beside its word. */
+ .wxKey{flex-direction:row;gap:5px;padding:1px 3px 8px;font-size:15px}.wxKey .skyIcon{height:clamp(22px,8.6svh,30px)}.wxMuch{bottom:3px}
+ .wxTool{gap:4px;padding-block:1px;font-size:14px}.wxTool .ic{height:18px}
+ .wxPair{min-height:calc(100svh - var(--bar-h) - 7px)}.wxPair h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.wxPair .moreWays{min-height:30px;padding-block:0}.wxBoth{min-width:0;max-width:calc((100svh - 152px)*3 + 14px)}.wxPair .soft{min-height:38px}
+}
+
 /* first-day.css */
 /* First Day. Six steps across the top, one big picture, one card. Every class here starts with fd. */
 .fdPage{--strip:clamp(60px,8.8svh,76px);--under:clamp(10px,1.7svh,16px)}
@@ -4651,6 +4706,17 @@ span.stGhost{opacity:.62}
  .fdCard .fdBreath h2{font-size:34px!important}.fdDots{gap:11px;margin-top:7px}.fdDots i{width:25px}
  .fdBubble.said>div{font-size:16px;padding:6px 12px;min-height:34px;border-radius:18px}.fdBubble>div{font-size:14px;padding:5px 10px;min-height:27px;min-width:36px;border-radius:15px}.fdBubble svg{width:40px}.fdBubble.drawn svg{width:36px;height:36px}.fdBubble.drawn>div{padding:6px 10px}
  .fdCard:has(.fdList){gap:6px;padding:8px 13px}.fdCard:has(.fdList) :is(.okMark,.hint){display:none}.fdList{gap:3px}.fdList li{min-height:26px;font-size:14.5px;padding:1px 9px;gap:9px;border-radius:11px}.fdList .fdIcon{width:22px}.fdList .fdTick{width:17px;height:17px}.fdCard:has(.fdList) .primary{min-height:40px!important}
+}
+
+/* An iPhone on its side, in Safari: about 290 of height. */
+@media(max-height:345px) and (min-aspect-ratio:1/1){
+ .fdPage{--strip:34px;--under:7px}.fdRoom{--tall:calc(100svh - var(--bar-h) - 7px - var(--strip) - var(--under))}
+ .fdDay button{padding-block:0}.fdDay .fdIcon{width:23px}.fdDay .fdTick{width:17px;height:17px}
+ .fdCard{gap:7px;padding:7px 13px}.fdTop{width:40px}.fdCard .okMark{width:32px;margin:2px 4px 0}.fdCard .roomSay{gap:3px}.fdCard h2{line-height:1.12}
+ .fdTwo{gap:7px}.fdTwo .fdTile{min-height:50px;padding-block:2px}.fdTwo .fdIcon{width:40px}
+ .fdFind .fdTile{min-height:84px;padding-block:4px}.fdFind .fdIcon{width:38px}.fdFind .fdTick{width:22px;height:22px}
+ .fdCard .fdBig{padding-block:0}.fdBig .fdPip{width:80px}
+ .fdCard:has(.fdList){gap:5px;padding-block:5px 7px}.fdCard:has(.fdList) h2{font-size:18px}.fdList{gap:2px}.fdList li{min-height:22px;font-size:14px;padding-block:0}.fdList .fdIcon{width:19px}.fdList .fdTick{width:15px;height:15px}.fdCard:has(.fdList) .primary{min-height:36px!important}
 }
 
 /* Less motion */
