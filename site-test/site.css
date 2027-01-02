@@ -491,11 +491,14 @@ form .btn{margin-top:14px}
 .shelf{padding-top:clamp(30px,3.6vw,54px)}
 .shelf h2{font-size:clamp(1.85rem,2.6vw,2.35rem)}
 .shelf .cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));margin-top:clamp(14px,1.6vw,22px)}
-.shelf .card h3{font-size:clamp(1.5rem,1.9vw,1.75rem)}
-.shelf .card.big{grid-column:1/-1}
-.shelf .card.big h3{font-size:clamp(1.7rem,2.5vw,2.2rem)}
-.shelf .card.big>span{max-width:44em}
-@media(min-width:760px){.shelf .card.big img{width:116%;margin-left:-8%}}
+.shelf .card{display:flex;flex-direction:column;align-items:flex-start}
+.shelf .card h3{font-size:clamp(1.5rem,1.8vw,1.7rem)}
+.shelf .card .go{margin-top:auto;padding-top:14px}
+#parents .cards{grid-template-columns:repeat(6,1fr)} /* the guides: three in a row, then two and one, then one by one */
+#parents .card{grid-column:span 2}
+@media(max-width:999px){#parents .card{grid-column:span 3}#parents .card:nth-child(3){grid-column:1/-1}}
+@media(min-width:660px) and (max-width:999px){#parents .card:nth-child(3) img{width:116%;margin-left:-8%}}
+@media(max-width:659px){#parents .card{grid-column:1/-1}}
 /* a few flowers stand in the empty place after the last card */
 .shelf .bunch{position:relative;z-index:0;display:flex;align-items:flex-end;align-self:end;justify-content:center;padding:0 6% 6.4%}
 .shelf .bunch img{width:22%;margin-left:-3%}
